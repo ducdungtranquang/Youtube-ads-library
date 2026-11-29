@@ -168,7 +168,7 @@ export default function PricingPage() {
             >
               <div className="text-xs sm:text-sm">Hàng tháng</div>
               <div className={`text-xs mt-0.5 ${billingCycle === 'monthly' ? 'text-indigo-600 font-extrabold' : 'text-slate-500 font-medium'}`}>
-                99k<span className="text-[10px]">/th</span>
+                119k<span className="text-[10px]">/th</span>
               </div>
             </button>
 
@@ -182,11 +182,11 @@ export default function PricingPage() {
                 }`}
             >
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold shadow-sm whitespace-nowrap">
-                TIẾT KIỆM 10%
+                TIẾT KIỆM 8%
               </span>
               <div className="text-xs sm:text-sm">Theo Quý (3T)</div>
               <div className={`text-xs mt-0.5 ${billingCycle === 'quarterly' ? 'text-emerald-600 font-extrabold' : 'text-emerald-700 font-medium'}`}>
-                89k<span className="text-[10px]">/th</span>
+                109k<span className="text-[10px]">/th</span>
               </div>
             </button>
 
@@ -200,11 +200,11 @@ export default function PricingPage() {
                 }`}
             >
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-[9px] font-extrabold shadow-md shadow-indigo-500/25 whitespace-nowrap">
-                TIẾT KIỆM 20% • BEST
+                TIẾT KIỆM 17% • BEST
               </span>
               <div className="text-xs sm:text-sm">Theo Năm (12T)</div>
               <div className={`text-xs mt-0.5 ${billingCycle === 'yearly' ? 'text-purple-600 font-extrabold' : 'text-purple-700 font-medium'}`}>
-                79k<span className="text-[10px]">/th</span>
+                99k<span className="text-[10px]">/th</span>
               </div>
             </button>
           </div>
@@ -333,7 +333,7 @@ export default function PricingPage() {
                 <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/80 border border-indigo-100">
                   <div className="flex items-baseline gap-2">
                     {billingCycle !== 'monthly' && (
-                      <span className="text-base font-bold text-slate-400 line-through">99.000₫</span>
+                      <span className="text-base font-bold text-slate-400 line-through">119.000₫</span>
                     )}
                     <span className="text-4xl sm:text-5xl font-black text-indigo-600 tracking-tight">
                       {activeCycle.monthlyPriceFormatted}
@@ -490,7 +490,7 @@ export default function PricingPage() {
                 <tr>
                   <th className="py-4 px-6">Tính năng</th>
                   <th className="py-4 px-6 text-center">Gói Miễn phí (0₫)</th>
-                  <th className="py-4 px-6 text-center bg-indigo-50/70 text-indigo-900">Gói Không Giới Hạn (Từ 79k/th)</th>
+                  <th className="py-4 px-6 text-center bg-indigo-50/70 text-indigo-900">Gói Không Giới Hạn (Từ 99k/th)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-600">

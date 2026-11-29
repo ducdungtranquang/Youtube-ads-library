@@ -286,7 +286,7 @@ Link đăng ký nhận lượt tìm kiếm: {{LINK}}`,
   const faqs = [
     {
       q: "Tỷ lệ hoa hồng là bao nhiêu và được tính thế nào?",
-      a: "Bạn được hưởng 20% hoa hồng trên TẤT CẢ các đơn hàng đăng ký gói trả phí (Gói Unlimited 1 tháng 99k, 3 tháng 267k hoặc 1 năm 948k) từ người dùng đăng ký qua link hoặc mã giới thiệu của bạn. Hoa hồng được cộng ngay vào tài khoản khi đơn hàng thanh toán thành công.",
+      a: "Bạn được hưởng 20% hoa hồng trên TẤT CẢ các đơn hàng đăng ký gói trả phí (Gói Unlimited 1 tháng 119k, 3 tháng 327k hoặc 1 năm 1.188k) từ người dùng đăng ký qua link hoặc mã giới thiệu của bạn. Hoa hồng được cộng ngay vào tài khoản khi đơn hàng thanh toán thành công.",
     },
     {
       q: "Cookie lưu trong bao lâu? Nếu khách không mua ngay thì sao?",

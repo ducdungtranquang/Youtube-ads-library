@@ -159,7 +159,7 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <div className="font-bold text-xs text-slate-700">Theo Tháng</div>
-                <div className="mt-1 text-lg font-black text-slate-900">99.000₫</div>
+                <div className="mt-1 text-lg font-black text-slate-900">119.000₫</div>
                 <div className="text-[11px] text-slate-500 font-medium">/ tháng</div>
                 <div className="mt-1 text-[11px] text-slate-400">Trả từng tháng</div>
               </button>
@@ -174,13 +174,13 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-xs">
-                  Tiết kiệm 10%
+                  Tiết kiệm 8%
                 </span>
                 <div className="font-bold text-xs text-slate-700">Theo Quý (3T)</div>
-                <div className="mt-1 text-lg font-black text-indigo-700">89.000₫</div>
+                <div className="mt-1 text-lg font-black text-indigo-700">109.000₫</div>
                 <div className="text-[11px] text-slate-500 font-medium">/ tháng</div>
                 <div className="mt-1 text-[11px] font-semibold text-emerald-700">
-                  267.000₫ / 3 tháng
+                  327.000₫ / 3 tháng
                 </div>
               </button>
 
@@ -194,13 +194,13 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-[10px] font-bold shadow-xs">
-                  Tiết kiệm 20%
+                  Tiết kiệm 17%
                 </span>
                 <div className="font-bold text-xs text-slate-700">Theo Năm (12T)</div>
-                <div className="mt-1 text-lg font-black text-indigo-700">79.000₫</div>
+                <div className="mt-1 text-lg font-black text-indigo-700">99.000₫</div>
                 <div className="text-[11px] text-slate-500 font-medium">/ tháng</div>
                 <div className="mt-1 text-[11px] font-semibold text-purple-700">
-                  948.000₫ / 12 tháng
+                  1.188.000₫ / 12 tháng
                 </div>
               </button>
             </div>

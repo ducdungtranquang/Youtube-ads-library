@@ -18,33 +18,33 @@ export const BILLING_CYCLES: Record<BillingCycle, BillingCycleDetail> = {
     id: 'monthly',
     name: '1 Tháng',
     months: 1,
-    monthlyPrice: 99000,
-    totalPrice: 99000,
-    monthlyPriceFormatted: '99.000₫',
-    totalPriceFormatted: '99.000₫',
-    label: '99k/tháng',
+    monthlyPrice: 119000,
+    totalPrice: 119000,
+    monthlyPriceFormatted: '119.000₫',
+    totalPriceFormatted: '119.000₫',
+    label: '119k/tháng',
   },
   quarterly: {
     id: 'quarterly',
     name: 'Theo Quý (3 Tháng)',
     months: 3,
-    monthlyPrice: 89000,
-    totalPrice: 267000, // 89k * 3
-    monthlyPriceFormatted: '89.000₫',
-    totalPriceFormatted: '267.000₫',
-    label: '89k/tháng (267k/quý)',
-    savings: 'Tiết kiệm 10%',
+    monthlyPrice: 109000,
+    totalPrice: 327000, // 109k * 3
+    monthlyPriceFormatted: '109.000₫',
+    totalPriceFormatted: '327.000₫',
+    label: '109k/tháng (327k/quý)',
+    savings: 'Tiết kiệm 8%',
   },
   yearly: {
     id: 'yearly',
     name: 'Theo Năm (12 Tháng)',
     months: 12,
-    monthlyPrice: 79000,
-    totalPrice: 948000, // 79k * 12
-    monthlyPriceFormatted: '79.000₫',
-    totalPriceFormatted: '948.000₫',
-    label: '79k/tháng (948k/năm)',
-    savings: 'Tiết kiệm 20% - Tối ưu nhất',
+    monthlyPrice: 99000,
+    totalPrice: 1188000, // 99k * 12
+    monthlyPriceFormatted: '99.000₫',
+    totalPriceFormatted: '1.188.000₫',
+    label: '99k/tháng (1.188k/năm)',
+    savings: 'Tiết kiệm 17% - Tối ưu nhất',
     popular: true,
   },
 }
@@ -71,7 +71,7 @@ export const SUBSCRIPTION_PLANS = {
   unlimited: {
     id: 'unlimited',
     name: 'Không Giới Hạn',
-    price: 99000,
+    price: 119000,
     description: 'Tìm kiếm không giới hạn, xem Winning Products & nhận 3–5 sản phẩm tiềm năng mỗi tuần',
     features: [
       'Tìm kiếm KHÔNG GIỚI HẠN (Unlimited searches)',
@@ -94,7 +94,7 @@ export const SUBSCRIPTION_PLANS = {
   personal: {
     id: 'personal',
     name: 'Không Giới Hạn',
-    price: 99000,
+    price: 119000,
     description: 'Gói Không Giới Hạn',
     features: [],
     searchLimit: -1,
@@ -103,7 +103,7 @@ export const SUBSCRIPTION_PLANS = {
   business: {
     id: 'business',
     name: 'Không Giới Hạn',
-    price: 99000,
+    price: 119000,
     description: 'Gói Không Giới Hạn',
     features: [],
     searchLimit: -1,
