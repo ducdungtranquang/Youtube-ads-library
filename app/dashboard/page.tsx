@@ -32,7 +32,7 @@ function DashboardPage() {
   };
   const { user } = useAuth()
   const { getFavoritesCounts, loading: countsLoading } = useFavorites()
-  const [counts, setCounts] = useState({ video: 0, offer: 0, affiliate: 0, brand: 0, company: 0, facebook_ad: 0 })
+  const [counts, setCounts] = useState({ video: 0, offer: 0, affiliate: 0, brand: 0, company: 0, facebook_ad: 0, winning_product: 0 })
   const [loading, setLoading] = useState(true)
   const [dbProfile, setDbProfile] = useState<UserProfile | null>(() => {
     if (typeof window !== "undefined") {
@@ -129,7 +129,7 @@ function DashboardPage() {
     ? Math.max(dbProfile?.daily_search_count || 0, localUsage.totalUsed)
     : localUsage.totalUsed;
   const searchesRemaining = isUnlimited ? -1 : Math.max(0, planLimit - searchesToday);
-  const totalFavorites = counts.video + counts.offer + counts.affiliate + counts.brand + counts.company + (counts.facebook_ad || 0)
+  const totalFavorites = counts.video + counts.offer + counts.affiliate + counts.brand + counts.company + (counts.facebook_ad || 0) + (counts.winning_product || 0)
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white">

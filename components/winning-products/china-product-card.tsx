@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { FavoriteButton } from "@/components/favorite-button";
+import { getWinningProductFavoriteId } from "@/lib/favorites";
 import {
   ShoppingBag,
   Repeat,
@@ -11,7 +13,6 @@ import {
   Lock,
   Sparkles,
   Calendar,
-  Package,
   ArrowUpRight,
 } from "lucide-react";
 import type { ChinaWinningProduct } from "@/types/winning-product";
@@ -21,6 +22,7 @@ interface ChinaProductCardProps {
   onViewDetails: (product: ChinaWinningProduct) => void;
   isLocked?: boolean;
   onLockedClick?: () => void;
+  winStatus?: "active" | "expired";
 }
 
 export function ChinaProductCard({
@@ -28,6 +30,7 @@ export function ChinaProductCard({
   onViewDetails,
   isLocked = false,
   onLockedClick,
+  winStatus,
 }: ChinaProductCardProps) {
   const [imgError, setImgError] = useState(false);
 
@@ -72,11 +75,21 @@ export function ChinaProductCard({
           )}
         </div>
 
-        {/* Top-right China Flag Badge */}
-        <div className="absolute top-3 right-3 z-10">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-bold border border-white/15">
-            🇨🇳 Trung Quốc
-          </span>
+        {/* Top-right China Flag or Win Status Badge */}
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+          {winStatus === "expired" ? (
+            <Badge className="bg-rose-600/95 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
+              ⚠️ Hàng hết Win
+            </Badge>
+          ) : winStatus === "active" ? (
+            <Badge className="bg-emerald-600/95 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
+              🔥 Đang Win
+            </Badge>
+          ) : (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-bold border border-white/15">
+              🇨🇳 Trung Quốc
+            </span>
+          )}
         </div>
 
         {/* Lock Overlay if Free Tier */}
@@ -161,32 +174,43 @@ export function ChinaProductCard({
             </span>
           </div>
 
-          <Button
-            type="button"
-            size="sm"
-            variant={isLocked ? "default" : "outline"}
-            onClick={(e) => {
-              e.stopPropagation();
-              handleCardClick();
-            }}
-            className={
-              isLocked
-                ? "h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer shrink-0"
-                : "h-8 px-3 rounded-xl border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer shrink-0"
-            }
-          >
-            {isLocked ? (
-              <>
-                <Sparkles className="h-3.5 w-3.5 mr-1" />
-                Mở khóa
-              </>
-            ) : (
-              <>
-                Chi tiết
-                <ArrowUpRight className="h-3.5 w-3.5 ml-1" />
-              </>
+          <div className="flex items-center gap-1 shrink-0">
+            {!isLocked && (
+              <FavoriteButton
+                itemType="winning_product"
+                itemId={getWinningProductFavoriteId(product.title, "china")}
+                itemData={{ ...product, product_kind: "china" }}
+                size="sm"
+                className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-rose-50"
+              />
             )}
-          </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={isLocked ? "default" : "outline"}
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCardClick();
+              }}
+              className={
+                isLocked
+                  ? "h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer shrink-0"
+                  : "h-8 px-3 rounded-xl border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer shrink-0"
+              }
+            >
+              {isLocked ? (
+                <>
+                  <Sparkles className="h-3.5 w-3.5 mr-1" />
+                  Mở khóa
+                </>
+              ) : (
+                <>
+                  Chi tiết
+                  <ArrowUpRight className="h-3.5 w-3.5 ml-1" />
+                </>
+              )}
+            </Button>
+          </div>
         </div>
       </div>
     </Card>

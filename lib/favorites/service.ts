@@ -132,7 +132,8 @@ export class FavoritesService {
         affiliate: 0,
         brand: 0,
         company: 0,
-        facebook_ad: 0
+        facebook_ad: 0,
+        winning_product: 0
       }
     }
 
@@ -142,7 +143,8 @@ export class FavoritesService {
       affiliate: 0,
       brand: 0,
       company: 0,
-      facebook_ad: 0
+      facebook_ad: 0,
+      winning_product: 0
     }
 
     if (data && Array.isArray(data)) {

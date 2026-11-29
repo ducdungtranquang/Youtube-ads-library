@@ -17,6 +17,8 @@ import {
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { FavoriteButton } from "@/components/favorite-button";
+import { getWinningProductFavoriteId } from "@/lib/favorites";
 import type { WinningProduct } from "@/types/winning-product";
 
 interface ProductCardProps {
@@ -24,6 +26,7 @@ interface ProductCardProps {
   onSelect: (product: WinningProduct) => void;
   isUnlimited?: boolean;
   onUpgrade?: () => void;
+  winStatus?: "active" | "expired";
 }
 
 export function ProductCard({
@@ -31,6 +34,7 @@ export function ProductCard({
   onSelect,
   isUnlimited = true,
   onUpgrade,
+  winStatus,
 }: ProductCardProps) {
   const [imageError, setImageError] = useState(false);
   const [flagError, setFlagError] = useState(false);
@@ -97,9 +101,17 @@ export function ProductCard({
             </div>
           )}
 
-          {/* Floating Ads Running Count on Media */}
-          {product.ads_running_count ? (
-            <div className="absolute top-2.5 right-2.5 z-10 pointer-events-none">
+          {/* Floating Ads Running Count or Expired Win Status on Media */}
+          <div className="absolute top-2.5 right-2.5 z-10 flex items-center gap-1.5 pointer-events-none">
+            {winStatus === "expired" ? (
+              <Badge className="font-bold text-[11px] px-2.5 py-1 rounded-full bg-rose-600/95 text-white border-0 shadow-md">
+                ⚠️ Hàng hết Win
+              </Badge>
+            ) : winStatus === "active" ? (
+              <Badge className="font-bold text-[11px] px-2.5 py-1 rounded-full bg-emerald-600/95 text-white border-0 shadow-md">
+                🔥 Đang Win
+              </Badge>
+            ) : product.ads_running_count ? (
               <Badge
                 variant="outline"
                 className="font-mono text-xs font-black px-2.5 py-1 rounded-full flex items-center gap-1 shadow-md backdrop-blur-md bg-slate-950/85 text-amber-300 border-amber-400/30"
@@ -107,8 +119,8 @@ export function ProductCard({
                 <Flame className="h-3.5 w-3.5 text-amber-400 fill-amber-400 animate-pulse" />
                 <span>{product.ads_running_count} ADS</span>
               </Badge>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </div>
 
         {/* Page / Brand & Platform Row */}
@@ -285,15 +297,24 @@ export function ProductCard({
           </span>
         )}
 
-        <button
-          type="button"
-          onClick={() => onSelect(product)}
-          className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-          title="Xem phân tích chi tiết sản phẩm"
-          aria-label="Xem chi tiết"
-        >
-          <ArrowUpRight className="h-4 w-4" />
-        </button>
+        <div className="flex items-center gap-1 shrink-0">
+          <FavoriteButton
+            itemType="winning_product"
+            itemId={getWinningProductFavoriteId(product.title, "ads", product.library_url)}
+            itemData={{ ...product, product_kind: "ads" }}
+            size="sm"
+            className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-rose-50"
+          />
+          <button
+            type="button"
+            onClick={() => onSelect(product)}
+            className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+            title="Xem phân tích chi tiết sản phẩm"
+            aria-label="Xem chi tiết"
+          >
+            <ArrowUpRight className="h-4 w-4" />
+          </button>
+        </div>
       </div>
     </Card>
   );

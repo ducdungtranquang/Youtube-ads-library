@@ -32,12 +32,18 @@ import {
   Building,
   LogIn,
   ArrowRight,
+  Trophy,
 } from "lucide-react";
 import { useFavorites, addFavoriteChangeListener, removeFavoriteChangeListener } from "@/hooks/use-favorites";
 import { VideoDetailModal } from "@/components/video-detail-modal";
 import { BrandDetailModal } from "@/components/brand-detail-modal";
 import { CompanyDetailModal } from "@/components/company-detail-modal";
 import { FacebookAdCard } from "@/components/facebook-ad-card";
+import { ProductCard } from "@/components/winning-products/product-card";
+import { ChinaProductCard } from "@/components/winning-products/china-product-card";
+import { ProductDetailModal } from "@/components/winning-products/product-detail-modal";
+import { ChinaProductDetailModal } from "@/components/winning-products/china-product-detail-modal";
+import type { WinningProduct, ChinaWinningProduct } from "@/types/winning-product";
 import { useAuth } from "@/contexts/auth-context";
 import {
   FavoriteType,
@@ -54,15 +60,20 @@ import { toast } from "sonner";
 export default function FavoritesPage() {
   const [activeTab, setActiveTab] = useState<FavoriteType>("video");
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
-  const [counts, setCounts] = useState<FavoriteCountsByType & { facebook_ad: number; [key: string]: number }>({
+  const [counts, setCounts] = useState<FavoriteCountsByType & { facebook_ad: number; winning_product: number; [key: string]: number }>({
     video: 0,
     offer: 0,
     affiliate: 0,
     brand: 0,
     company: 0,
     facebook_ad: 0,
+    winning_product: 0,
   });
   const [isLoading, setIsLoading] = useState(true);
+  const [winStatuses, setWinStatuses] = useState<Record<string, "active" | "expired">>({});
+  const [winFilter, setWinFilter] = useState<"all" | "active" | "expired">("all");
+  const [selectedWinProduct, setSelectedWinProduct] = useState<WinningProduct | null>(null);
+  const [selectedChinaWinProduct, setSelectedChinaWinProduct] = useState<ChinaWinningProduct | null>(null);
 
   const {
     getFavorites,
@@ -91,6 +102,28 @@ export default function FavoritesPage() {
       const favoritesData = await getFavorites(activeTab);
       if (favoritesData) {
         setFavorites(favoritesData.favorites);
+        if (activeTab === "winning_product" && favoritesData.favorites.length > 0) {
+          try {
+            const checkRes = await fetch("/api/products/check-win-status", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                items: favoritesData.favorites.map((fav) => ({
+                  id: fav.id,
+                  title: fav.item_data?.title || "",
+                  product_kind: fav.item_data?.product_kind || "ads",
+                  library_url: fav.item_data?.library_url || "",
+                })),
+              }),
+            });
+            const checkJson = await checkRes.json();
+            if (checkJson?.success && checkJson.statuses) {
+              setWinStatuses(checkJson.statuses);
+            }
+          } catch (err) {
+            console.error("Failed to check winning product status:", err);
+          }
+        }
       }
 
       setIsLoading(false);
@@ -215,6 +248,13 @@ export default function FavoritesPage() {
           actionText: "Duyệt Facebook Ads",
           actionUrl: "/facebook-ads-search",
         },
+        winning_product: {
+          icon: Trophy,
+          title: "Chưa có sản phẩm Win yêu thích",
+          description: "Lưu các sản phẩm tiềm năng từ Kho Sản Phẩm Win để theo dõi trạng thái còn Win hay đã hết Win",
+          actionText: "Khám phá Winning Products",
+          actionUrl: "/winning-products",
+        },
       };
 
       const config = emptyConfig[activeTab];
@@ -241,9 +281,14 @@ export default function FavoritesPage() {
       );
     }
 
+    const visibleFavorites =
+      activeTab === "winning_product" && winFilter !== "all"
+        ? favorites.filter((fav) => (winStatuses[fav.id] || "active") === winFilter)
+        : favorites;
+
     return (
       <div className="grid gap-4 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
-        {favorites.map((favorite) => {
+        {visibleFavorites.map((favorite) => {
           switch (favorite.item_type) {
             case "video": {
               const videoData = favorite.item_data as VideoFavoriteData;
@@ -355,6 +400,28 @@ export default function FavoritesPage() {
                 <div key={favorite.id} className="w-full">
                   <FacebookAdCard ad={adData} />
                 </div>
+              );
+            }
+            case "winning_product": {
+              const prodData = favorite.item_data;
+              const status = winStatuses[favorite.id] || "active";
+              if (prodData?.product_kind === "china") {
+                return (
+                  <ChinaProductCard
+                    key={favorite.id}
+                    product={prodData as ChinaWinningProduct}
+                    winStatus={status}
+                    onViewDetails={(p) => setSelectedChinaWinProduct(p)}
+                  />
+                );
+              }
+              return (
+                <ProductCard
+                  key={favorite.id}
+                  product={prodData as WinningProduct}
+                  winStatus={status}
+                  onSelect={(p) => setSelectedWinProduct(p)}
+                />
               );
             }
             default:
@@ -479,6 +546,20 @@ export default function FavoritesPage() {
               </div>
             </CardContent>
           </Card>
+
+          <Card className="border-2 hover:shadow-lg transition-all">
+            <CardContent className="flex items-center gap-4 p-6">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br from-amber-500 to-orange-600 text-white">
+                <Trophy className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="text-sm text-muted-foreground">Sản phẩm Win</p>
+                <p className="text-2xl font-bold text-foreground">
+                  {counts.winning_product || 0}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
         <Tabs
@@ -511,6 +592,10 @@ export default function FavoritesPage() {
               <Heart className="mr-2 h-4 w-4" />
               Facebook Ads yêu thích
             </TabsTrigger>
+            <TabsTrigger value="winning_product" className="cursor-pointer">
+              <Trophy className="mr-2 h-4 w-4 text-amber-500" />
+              Sản phẩm Win yêu thích
+            </TabsTrigger>
           </TabsList>
 
           {[
@@ -520,8 +605,46 @@ export default function FavoritesPage() {
             "brand",
             "company",
             "facebook_ad",
+            "winning_product",
           ].map((type) => (
             <TabsContent key={type} value={type} className="space-y-4">
+              {type === "winning_product" && counts.winning_product > 0 && (
+                <div className="flex flex-wrap items-center gap-2 pb-1">
+                  <button
+                    type="button"
+                    onClick={() => setWinFilter("all")}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      winFilter === "all"
+                        ? "bg-slate-900 text-white border-slate-900"
+                        : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                    }`}
+                  >
+                    Tất cả ({favorites.length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWinFilter("active")}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      winFilter === "active"
+                        ? "bg-emerald-600 text-white border-emerald-600"
+                        : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
+                    }`}
+                  >
+                    🔥 Đang Win ({favorites.filter((f) => (winStatuses[f.id] || "active") === "active").length})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setWinFilter("expired")}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      winFilter === "expired"
+                        ? "bg-rose-600 text-white border-rose-600"
+                        : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
+                    }`}
+                  >
+                    ⚠️ Hàng hết Win ({favorites.filter((f) => winStatuses[f.id] === "expired").length})
+                  </button>
+                </div>
+              )}
               {counts[type] > 0 && (
                 <div className="mb-4 flex items-center justify-between">
                   <p className="text-sm text-muted-foreground">
@@ -612,6 +735,22 @@ export default function FavoritesPage() {
           onClose={async (companyId: string) => {
             // await refreshFavoriteStatus('company', companyId)
           }}
+        />
+
+        <ProductDetailModal
+          open={!!selectedWinProduct}
+          onOpenChange={(open) => {
+            if (!open) setSelectedWinProduct(null);
+          }}
+          product={selectedWinProduct}
+        />
+
+        <ChinaProductDetailModal
+          open={!!selectedChinaWinProduct}
+          onOpenChange={(open) => {
+            if (!open) setSelectedChinaWinProduct(null);
+          }}
+          product={selectedChinaWinProduct}
         />
       </main>
 

@@ -1,6 +1,6 @@
 // Favorites system types and utilities
 
-export type FavoriteType = 'video' | 'offer' | 'affiliate' | 'brand' | 'company' | 'facebook_ad'
+export type FavoriteType = 'video' | 'offer' | 'affiliate' | 'brand' | 'company' | 'facebook_ad' | 'winning_product'
 
 export interface FavoriteItem {
   id: string
@@ -82,7 +82,7 @@ export interface CompanyFavoriteData {
 export interface AddFavoriteRequest {
   item_type: FavoriteType
   item_id: string
-  item_data: VideoFavoriteData | OfferFavoriteData | AffiliateFavoriteData | BrandFavoriteData | CompanyFavoriteData
+  item_data: VideoFavoriteData | OfferFavoriteData | AffiliateFavoriteData | BrandFavoriteData | CompanyFavoriteData | Record<string, any>
 }
 
 export interface FavoriteCountsByType {
@@ -92,6 +92,7 @@ export interface FavoriteCountsByType {
   brand: number
   company: number
   facebook_ad: number
+  winning_product: number
 }
 
 export interface FavoritesResponse {
@@ -115,6 +116,10 @@ export const getFavoriteDisplayName = (type: FavoriteType): string => {
       return 'Thương hiệu yêu thích'
     case 'company':
       return 'Doanh nghiệp yêu thích'
+    case 'facebook_ad':
+      return 'Facebook Ads yêu thích'
+    case 'winning_product':
+      return 'Sản phẩm Win yêu thích'
     default:
       return 'Yêu thích'
   }
@@ -132,9 +137,25 @@ export const getFavoriteIcon = (type: FavoriteType): string => {
       return 'Building2'
     case 'company':
       return 'Building'
+    case 'winning_product':
+      return 'Trophy'
     default:
       return 'Heart'
   }
+}
+
+export function getWinningProductFavoriteId(
+  title: string,
+  kind: 'ads' | 'china' = 'ads',
+  libraryUrl?: string
+): string {
+  const normalized = `${kind}:${(title || '').trim().toLowerCase()}:${(libraryUrl || '').trim().toLowerCase()}`
+  let hash = 2166136261
+  for (let i = 0; i < normalized.length; i++) {
+    hash ^= normalized.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return `wp_${kind}_${(hash >>> 0).toString(36)}`
 }
 
 export const validateFavoriteData = (type: FavoriteType, data: any): boolean => {
@@ -153,6 +174,8 @@ export const validateFavoriteData = (type: FavoriteType, data: any): boolean => 
       const facebookAdId = data.id || data.ad_archive_id || data._id || data.adArchiveId || data.ad_id
       const facebookAdPageName = data.page_name || data.pageName || data.page || data.title || data.text || data.description
       return !!(facebookAdId && facebookAdPageName)
+    case 'winning_product':
+      return !!(data?.title)
     default:
       return false
   }

@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { FavoriteButton } from "@/components/favorite-button";
+import { getWinningProductFavoriteId } from "@/lib/favorites";
 import {
   ExternalLink,
   Flame,
@@ -164,8 +166,8 @@ export function ProductDetailModal({
               <Badge
                 variant="outline"
                 className={`text-xs font-bold px-2.5 py-1 rounded-full ${display.market_type === "VN"
-                    ? "bg-rose-50 text-rose-700 border-rose-200"
-                    : "bg-sky-50 text-sky-700 border-sky-200"
+                  ? "bg-rose-50 text-rose-700 border-rose-200"
+                  : "bg-sky-50 text-sky-700 border-sky-200"
                   }`}
               >
                 {display.market_type === "VN" ? "Thị trường Việt Nam" : "Thị trường Quốc tế"}
@@ -219,16 +221,25 @@ export function ProductDetailModal({
             </DialogDescription>
           </div>
 
-          {/* Pinned Large Close Button with Clear Hover and Cursor Pointer */}
-          <DialogClose asChild>
-            <button
-              type="button"
-              className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer border border-slate-200/80 shadow-2xs hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-              aria-label="Đóng chi tiết sản phẩm"
-            >
-              <X className="h-5 w-5 sm:h-6 sm:w-6" />
-            </button>
-          </DialogClose>
+          {/* Pinned Action & Close Buttons */}
+          <div className="flex items-center gap-2 shrink-0">
+            <FavoriteButton
+              itemType="winning_product"
+              itemId={getWinningProductFavoriteId(display.title, "ads", display.library_url)}
+              itemData={{ ...display, product_kind: "ads" }}
+              size="default"
+              className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-slate-100 hover:bg-rose-50 border border-slate-200/80 shadow-2xs"
+            />
+            <DialogClose asChild>
+              <button
+                type="button"
+                className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer border border-slate-200/80 shadow-2xs hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                aria-label="Đóng chi tiết sản phẩm"
+              >
+                <X className="h-5 w-5 sm:h-6 sm:w-6" />
+              </button>
+            </DialogClose>
+          </div>
         </div>
 
         {/* Scrollable Modal Body */}
@@ -427,8 +438,8 @@ export function ProductDetailModal({
                           {display.platform_type === "MESSENGER"
                             ? "Mở Tin Nhắn Messenger (Fanpage)"
                             : display.platform_type === "WHATSAPP"
-                            ? "Mở Chat WhatsApp"
-                            : "Mở Trang Đích (Landing Page)"}
+                              ? "Mở Chat WhatsApp"
+                              : "Mở Trang Đích (Landing Page)"}
                         </span>
                         <ExternalLink className="ml-1.5 h-3.5 w-3.5 text-slate-400" />
                       </a>
@@ -452,8 +463,8 @@ export function ProductDetailModal({
                           {display.platform_type === "MESSENGER"
                             ? "Mở Tin Nhắn Messenger"
                             : display.platform_type === "WHATSAPP"
-                            ? "Mở Chat WhatsApp"
-                            : "Mở Trang Đích (Landing Page)"}
+                              ? "Mở Chat WhatsApp"
+                              : "Mở Trang Đích (Landing Page)"}
                         </span>
                       </div>
                       <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">

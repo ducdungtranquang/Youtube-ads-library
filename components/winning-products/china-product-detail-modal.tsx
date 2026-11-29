@@ -7,6 +7,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { FavoriteButton } from "@/components/favorite-button";
+import { getWinningProductFavoriteId } from "@/lib/favorites";
 import {
   ShoppingBag,
   Repeat,
@@ -40,15 +42,24 @@ export function ChinaProductDetailModal({
       >
         {/* Pinned Header: Luôn cố định ở đầu modal, nút X không bị cuộn mất */}
         <div className="relative shrink-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-6 pr-12 text-white">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="absolute top-3.5 right-3.5 z-30 p-2 rounded-full text-white/90 hover:text-white bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md transition-all cursor-pointer border border-white/20 shadow-md"
-            aria-label="Đóng"
-            title="Đóng (ESC)"
-          >
-            <X className="h-5 w-5" />
-          </button>
+          <div className="absolute top-3.5 right-3.5 z-30 flex items-center gap-2">
+            <FavoriteButton
+              itemType="winning_product"
+              itemId={getWinningProductFavoriteId(product.title, "china")}
+              itemData={{ ...product, product_kind: "china" }}
+              size="sm"
+              className="h-9 w-9 rounded-full bg-white/15 hover:bg-white/25 text-white border border-white/20 shadow-md"
+            />
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="p-2 rounded-full text-white/90 hover:text-white bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md transition-all cursor-pointer border border-white/20 shadow-md"
+              aria-label="Đóng"
+              title="Đóng (ESC)"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
             <Badge className="bg-white/15 text-white border border-white/20 text-xs font-bold">
