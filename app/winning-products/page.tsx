@@ -6,9 +6,11 @@ import { toast } from "sonner";
 import { Header } from "@/components/header";
 import { SiteFooter } from "@/components/site-footer";
 import { ProductCard } from "@/components/winning-products/product-card";
+import { ChinaProductCard } from "@/components/winning-products/china-product-card";
 import { LockedProductSkeletonCard } from "@/components/winning-products/locked-product-card";
 import { ProductGridSkeleton } from "@/components/winning-products/product-skeleton";
 import { ProductDetailModal } from "@/components/winning-products/product-detail-modal";
+import { ChinaProductDetailModal } from "@/components/winning-products/china-product-detail-modal";
 import { useAuth } from "@/contexts/auth-context";
 import { useSearchQuota } from "@/hooks/use-search-quota";
 import { UpgradeModal } from "@/components/upgrade-modal";
@@ -40,7 +42,12 @@ import {
   ArrowUpDown,
 } from "lucide-react";
 import { VideoTutorialModal } from "@/components/tutorials/video-tutorial-modal";
-import type { WinningProduct, WinningProductSortOption } from "@/types/winning-product";
+import type {
+  WinningProduct,
+  WinningProductSortOption,
+  ChinaWinningProduct,
+  ChinaProductSortOption,
+} from "@/types/winning-product";
 
 function WinningProductsContent() {
   const router = useRouter();
@@ -58,6 +65,29 @@ function WinningProductsContent() {
 
   const isUnlimited = Boolean(quota?.isUnlimited);
   const isCheckingAccess = authLoading || quotaLoading;
+
+  // Main Category Tab: "ads" (Facebook Ads Winning) vs "china" (Hàng Win Trung Quốc)
+  const [activeTab, setActiveTab] = useState<"ads" | "china">(() => {
+    return searchParams.get("tab")?.toLowerCase() === "china" ? "china" : "ads";
+  });
+
+  // China Winning Products States
+  const [chinaQuery, setChinaQuery] = useState("");
+  const [chinaVnStatus, setChinaVnStatus] = useState<"ALL" | "NOT_IN_VN" | "IN_VN">("ALL");
+  const [chinaSortBy, setChinaSortBy] = useState<ChinaProductSortOption>("sales_desc");
+  const [chinaPage, setChinaPage] = useState(1);
+  const [chinaProducts, setChinaProducts] = useState<ChinaWinningProduct[]>([]);
+  const [chinaStats, setChinaStats] = useState({
+    total: 0,
+    not_in_vn_count: 0,
+    in_vn_count: 0,
+    high_repurchase_count: 0,
+  });
+  const [chinaTotal, setChinaTotal] = useState(0);
+  const [chinaTotalPages, setChinaTotalPages] = useState(1);
+  const [chinaLoading, setChinaLoading] = useState(false);
+  const [selectedChinaProduct, setSelectedChinaProduct] = useState<ChinaWinningProduct | null>(null);
+  const [chinaModalOpen, setChinaModalOpen] = useState(false);
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") || "");
@@ -153,8 +183,61 @@ function WinningProductsContent() {
     }
   }, []);
 
+  // Fetch China Winning Products from internal API
+  const fetchChinaProducts = useCallback(async (
+    qVal: string,
+    vnVal: "ALL" | "NOT_IN_VN" | "IN_VN",
+    sortVal: ChinaProductSortOption,
+    pageVal: number
+  ) => {
+    setChinaLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (qVal.trim()) params.set("q", qVal.trim());
+      if (vnVal !== "ALL") params.set("vnStatus", vnVal);
+      if (sortVal !== "sales_desc") params.set("sort", sortVal);
+      if (pageVal > 1) params.set("page", String(pageVal));
+      params.set("limit", "24");
+
+      const res = await fetch(`/api/products/china?${params.toString()}`);
+      const json = await res.json();
+
+      if (json?.success && Array.isArray(json?.data)) {
+        setChinaProducts(json.data);
+        if (json.pagination) {
+          setChinaTotal(json.pagination.total);
+          setChinaTotalPages(json.pagination.pages || 1);
+        }
+        if (json.stats) {
+          setChinaStats(json.stats);
+        }
+      } else {
+        setChinaProducts([]);
+        setChinaTotal(0);
+        setChinaTotalPages(1);
+      }
+    } catch (err) {
+      console.error("Error loading china winning products:", err);
+      setChinaProducts([]);
+    } finally {
+      setChinaLoading(false);
+    }
+  }, []);
+
   // Sync state to URL and fetch on change
   useEffect(() => {
+    if (activeTab === "china") {
+      fetchChinaProducts(chinaQuery, chinaVnStatus, chinaSortBy, chinaPage);
+      const params = new URLSearchParams();
+      params.set("tab", "china");
+      if (chinaQuery.trim()) params.set("q", chinaQuery.trim());
+      if (chinaVnStatus !== "ALL") params.set("vnStatus", chinaVnStatus);
+      if (chinaSortBy !== "sales_desc") params.set("sort", chinaSortBy);
+      if (chinaPage > 1) params.set("page", String(chinaPage));
+      window.history.replaceState(null, "", `/winning-products?${params.toString()}`);
+      return;
+    }
+
     fetchProducts(searchQuery, marketFilter, platformFilter, sortBy, page);
 
     const params = new URLSearchParams();
@@ -166,7 +249,20 @@ function WinningProductsContent() {
 
     const newUrl = params.toString() ? `/winning-products?${params.toString()}` : `/winning-products`;
     window.history.replaceState(null, "", newUrl);
-  }, [searchQuery, marketFilter, platformFilter, sortBy, page, fetchProducts]);
+  }, [
+    activeTab,
+    searchQuery,
+    marketFilter,
+    platformFilter,
+    sortBy,
+    page,
+    fetchProducts,
+    chinaQuery,
+    chinaVnStatus,
+    chinaSortBy,
+    chinaPage,
+    fetchChinaProducts,
+  ]);
 
   const handleSelectProduct = (product: WinningProduct) => {
     setSelectedProduct(product);
@@ -329,6 +425,346 @@ function WinningProductsContent() {
             </div>
           ) : (
             <div className="space-y-6">
+              {/* Top-Level Category Tab Switcher */}
+              <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-200/70 border border-slate-200 w-fit">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("ads")}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                    activeTab === "ads"
+                      ? "bg-white text-slate-950 shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <Trophy className="h-4 w-4 text-amber-500" />
+                  <span>Hàng Win Facebook Ads</span>
+                  <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                    {stats.total || 88}
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("china")}
+                  className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer ${
+                    activeTab === "china"
+                      ? "bg-slate-900 text-white shadow-sm"
+                      : "text-slate-600 hover:text-slate-900"
+                  }`}
+                >
+                  <span>🇨🇳 Hàng Win Trung Quốc</span>
+                  <span
+                    className={`text-[11px] font-mono px-2 py-0.5 rounded-full ${
+                      activeTab === "china"
+                        ? "bg-white/20 text-white"
+                        : "bg-rose-100 text-rose-700"
+                    }`}
+                  >
+                    {chinaStats.total > 0 ? chinaStats.total : "Mới"}
+                  </span>
+                </button>
+              </div>
+
+              {activeTab === "china" ? (
+                <div className="space-y-6">
+                  {/* China Winning Products Filter Toolbar */}
+                  <div className="p-4 sm:p-5 rounded-3xl border border-slate-200/90 bg-white shadow-xs space-y-4">
+                    <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                      <div className="flex items-center gap-1.5 p-1 rounded-2xl bg-slate-100 border border-slate-200/80 overflow-x-auto">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setChinaVnStatus("ALL");
+                            setChinaPage(1);
+                          }}
+                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                            chinaVnStatus === "ALL"
+                              ? "bg-white text-slate-950 shadow-xs"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          <span>Tất cả hàng Win TQ</span>
+                          <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-200 text-slate-700">
+                            {chinaStats.total || chinaTotal}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setChinaVnStatus("NOT_IN_VN");
+                            setChinaPage(1);
+                          }}
+                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                            chinaVnStatus === "NOT_IN_VN"
+                              ? "bg-emerald-600 text-white shadow-xs"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          <span>✨ Chưa bán ở VN</span>
+                          <span
+                            className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                              chinaVnStatus === "NOT_IN_VN"
+                                ? "bg-white/20 text-white"
+                                : "bg-emerald-100 text-emerald-800"
+                            }`}
+                          >
+                            {chinaStats.not_in_vn_count}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setChinaVnStatus("IN_VN");
+                            setChinaPage(1);
+                          }}
+                          className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                            chinaVnStatus === "IN_VN"
+                              ? "bg-amber-500 text-white shadow-xs"
+                              : "text-slate-600 hover:text-slate-900"
+                          }`}
+                        >
+                          <span>🔥 Đã có ở VN</span>
+                          <span
+                            className={`text-[10px] font-mono px-2 py-0.5 rounded-full ${
+                              chinaVnStatus === "IN_VN"
+                                ? "bg-white/20 text-white"
+                                : "bg-amber-100 text-amber-800"
+                            }`}
+                          >
+                            {chinaStats.in_vn_count}
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-2 justify-end text-xs text-slate-500">
+                        {isUnlimited ? (
+                          <span className="font-semibold">
+                            Hiển thị <strong>{chinaTotal}</strong> sản phẩm TQ
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleLockedAction(
+                                "Nâng cấp gói Unlimited để mở khóa toàn bộ kho Hàng Win Trung Quốc!"
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 font-semibold text-slate-700 hover:text-indigo-600 transition-colors cursor-pointer"
+                          >
+                            <span>
+                              Hiển thị <strong>1</strong> trong số{" "}
+                              <strong>{chinaStats.total || chinaTotal}</strong> sản phẩm
+                            </span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                              <Lock className="h-3 w-3 text-amber-600" />
+                              <span>Đã khóa {Math.max(0, (chinaStats.total || chinaTotal) - 1)} SP</span>
+                            </span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Search & Sort Row */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          setChinaPage(1);
+                        }}
+                        className="relative flex-1"
+                      >
+                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                        <Input
+                          type="text"
+                          value={chinaQuery}
+                          onChange={(e) => {
+                            setChinaQuery(e.target.value);
+                            setChinaPage(1);
+                          }}
+                          placeholder="Tìm kiếm sản phẩm Win Trung Quốc (vd: squishy, massage, giáng sinh)..."
+                          className="w-full h-11 pl-11 pr-10 rounded-2xl border-slate-200 bg-slate-50/60 focus:bg-white text-sm shadow-2xs transition-all"
+                        />
+                        {chinaQuery && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setChinaQuery("");
+                              setChinaPage(1);
+                            }}
+                            className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600 rounded-full cursor-pointer"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        )}
+                      </form>
+
+                      <div className="shrink-0">
+                        <Select
+                          value={chinaSortBy}
+                          onValueChange={(val) => {
+                            setChinaSortBy(val as ChinaProductSortOption);
+                            setChinaPage(1);
+                          }}
+                        >
+                          <SelectTrigger className="h-11 px-3.5 rounded-2xl border-slate-200 bg-slate-50/60 hover:bg-slate-100/80 text-xs sm:text-sm font-semibold text-slate-800 shadow-2xs gap-2 w-full sm:w-[240px] cursor-pointer">
+                            <ArrowUpDown className="h-4 w-4 text-indigo-600 shrink-0" />
+                            <SelectValue placeholder="Sắp xếp theo" />
+                          </SelectTrigger>
+                          <SelectContent className="rounded-2xl border-slate-200 shadow-lg bg-white z-50">
+                            <SelectItem value="sales_desc" className="rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+                              🔥 Lượt bán TQ: Cao nhất
+                            </SelectItem>
+                            <SelectItem value="repurchase_desc" className="rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+                              🔁 Tỷ lệ mua lại: Cao nhất
+                            </SelectItem>
+                            <SelectItem value="price_desc" className="rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+                              💎 Giá bán VN: Cao đến thấp
+                            </SelectItem>
+                            <SelectItem value="price_asc" className="rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+                              🏷️ Giá bán VN: Thấp đến cao
+                            </SelectItem>
+                            <SelectItem value="date_desc" className="rounded-xl text-xs sm:text-sm font-medium cursor-pointer">
+                              📅 Ngày quét: Mới nhất
+                            </SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* China Product Grid */}
+                  {chinaLoading ? (
+                    <ProductGridSkeleton count={12} />
+                  ) : chinaProducts.length === 0 ? (
+                    <Card className="p-12 text-center rounded-3xl border-dashed border-slate-200 bg-white shadow-2xs">
+                      <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-500 mx-auto mb-4">
+                        <PackageSearch className="h-8 w-8" />
+                      </div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Không tìm thấy sản phẩm phù hợp
+                      </h3>
+                      <p className="text-xs text-slate-500 mt-1.5 max-w-md mx-auto">
+                        Hãy thử xóa từ khóa hoặc chuyển sang bộ lọc khác.
+                      </p>
+                      <Button
+                        type="button"
+                        onClick={() => {
+                          setChinaQuery("");
+                          setChinaVnStatus("ALL");
+                          setChinaSortBy("sales_desc");
+                          setChinaPage(1);
+                        }}
+                        className="mt-5 h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" />
+                        <span>Đặt lại bộ lọc</span>
+                      </Button>
+                    </Card>
+                  ) : (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                      {isUnlimited ? (
+                        chinaProducts.map((item) => (
+                          <ChinaProductCard
+                            key={item.id}
+                            product={item}
+                            onViewDetails={(p) => {
+                              setSelectedChinaProduct(p);
+                              setChinaModalOpen(true);
+                            }}
+                          />
+                        ))
+                      ) : (
+                        <>
+                          {chinaProducts.length > 0 && (
+                            <ChinaProductCard
+                              key={chinaProducts[0].id}
+                              product={chinaProducts[0]}
+                              onViewDetails={(p) => {
+                                setSelectedChinaProduct(p);
+                                setChinaModalOpen(true);
+                              }}
+                            />
+                          )}
+                          {Array.from({ length: 5 }).map((_, idx) => (
+                            <LockedProductSkeletonCard
+                              key={`china-locked-${idx}`}
+                              index={idx + 1}
+                              onUpgrade={() =>
+                                handleLockedAction(
+                                  `Mở khóa sản phẩm Win Trung Quốc #${idx + 2} với gói Unlimited!`
+                                )
+                              }
+                            />
+                          ))}
+                        </>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Free User Upgrade Banner for China Tab */}
+                  {!isUnlimited && chinaProducts.length > 0 && (
+                    <div className="mt-8 p-6 sm:p-8 rounded-3xl border border-indigo-200/80 bg-gradient-to-br from-indigo-950 via-slate-900 to-indigo-900 text-white shadow-xl relative overflow-hidden">
+                      <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
+                        <div className="space-y-2 max-w-xl">
+                          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/30 text-amber-300 text-xs font-bold">
+                            <Lock className="h-3.5 w-3.5" />
+                            <span>Mở khóa toàn bộ {chinaStats.total || chinaTotal} Hàng Win Trung Quốc</span>
+                          </div>
+                          <h3 className="text-xl sm:text-2xl font-black text-white">
+                            Bạn đang xem bản dùng thử (1 sản phẩm)
+                          </h3>
+                          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                            Nâng cấp lên gói Unlimited để xem toàn bộ danh sách hàng Win Trung Quốc, tỷ lệ mua lại, giá nhập và các sản phẩm chưa bán tại Việt Nam.
+                          </p>
+                        </div>
+
+                        <Button
+                          type="button"
+                          onClick={() =>
+                            handleLockedAction(
+                              "Nâng cấp gói Unlimited để mở khóa toàn bộ kho Hàng Win Trung Quốc!"
+                            )
+                          }
+                          className="h-12 px-7 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-500 hover:to-amber-600 text-slate-950 font-black text-sm shadow-lg shadow-amber-500/25 cursor-pointer shrink-0"
+                        >
+                          <Sparkles className="h-4 w-4 mr-2 text-slate-950 fill-slate-950" />
+                          <span>Nâng cấp Unlimited ngay</span>
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Pagination for China Tab */}
+                  {isUnlimited && !chinaLoading && chinaTotalPages > 1 && (
+                    <div className="flex justify-center items-center gap-3 pt-6 pb-4">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={chinaPage <= 1}
+                        onClick={() => setChinaPage(Math.max(chinaPage - 1, 1))}
+                        className="h-9 px-4 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-40"
+                      >
+                        Trang trước
+                      </Button>
+                      <span className="text-xs text-slate-600 font-semibold px-2">
+                        Trang <strong className="text-slate-900">{chinaPage}</strong> / {chinaTotalPages}
+                      </span>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        disabled={chinaPage >= chinaTotalPages}
+                        onClick={() => setChinaPage(Math.min(chinaPage + 1, chinaTotalPages))}
+                        className="h-9 px-4 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-40"
+                      >
+                        Trang sau
+                      </Button>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
               {/* Filter Toolbar: Market Tabs & Search Bar */}
               <div className="p-4 sm:p-5 rounded-3xl border border-slate-200/90 bg-white shadow-xs space-y-4">
                 <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
@@ -698,6 +1134,8 @@ function WinningProductsContent() {
                   </Button>
                 </div>
               )}
+                </>
+              )}
             </div>
           )}
         </section>
@@ -711,6 +1149,13 @@ function WinningProductsContent() {
         product={selectedProduct}
         isUnlimited={isUnlimited}
         onUpgrade={() => handleLockedAction("Vui lòng nâng cấp gói Unlimited để mở link xem chi tiết!")}
+      />
+
+      {/* China Product Detail Modal */}
+      <ChinaProductDetailModal
+        product={selectedChinaProduct}
+        open={chinaModalOpen}
+        onOpenChange={setChinaModalOpen}
       />
 
       {/* Upgrade Plan Modal */}

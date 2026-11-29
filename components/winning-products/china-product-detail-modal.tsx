@@ -1,0 +1,184 @@
+"use client";
+
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Badge } from "@/components/ui/badge";
+import {
+  ShoppingBag,
+  Repeat,
+  TrendingUp,
+  Calendar,
+  Package,
+  CheckCircle2,
+  Sparkles,
+  X,
+} from "lucide-react";
+import type { ChinaWinningProduct } from "@/types/winning-product";
+
+interface ChinaProductDetailModalProps {
+  product: ChinaWinningProduct | null;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+export function ChinaProductDetailModal({
+  product,
+  open,
+  onOpenChange,
+}: ChinaProductDetailModalProps) {
+  if (!product) return null;
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent
+        showCloseButton={false}
+        className="max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden rounded-3xl p-0 border-slate-200"
+      >
+        {/* Pinned Header: Luôn cố định ở đầu modal, nút X không bị cuộn mất */}
+        <div className="relative shrink-0 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 p-5 sm:p-6 pr-12 text-white">
+          <button
+            type="button"
+            onClick={() => onOpenChange(false)}
+            className="absolute top-3.5 right-3.5 z-30 p-2 rounded-full text-white/90 hover:text-white bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md transition-all cursor-pointer border border-white/20 shadow-md"
+            aria-label="Đóng"
+            title="Đóng (ESC)"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          <div className="flex flex-wrap items-center gap-2 mb-2.5">
+            <Badge className="bg-white/15 text-white border border-white/20 text-xs font-bold">
+              🇨🇳 Hàng Win Trung Quốc
+            </Badge>
+            {!product.sold_in_vn ? (
+              <Badge className="bg-emerald-500 text-white border-0 text-xs font-bold">
+                ✨ Chưa bán tại Việt Nam
+              </Badge>
+            ) : (
+              <Badge className="bg-amber-500 text-white border-0 text-xs font-bold">
+                🔥 Đã có mặt tại Việt Nam
+              </Badge>
+            )}
+          </div>
+
+          <DialogHeader>
+            <DialogTitle className="text-lg sm:text-xl font-black text-white leading-snug text-left">
+              {product.title}
+            </DialogTitle>
+          </DialogHeader>
+        </div>
+
+        {/* Scrollable Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5">
+          {product.thumbnail && (
+            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 max-h-72 flex items-center justify-center">
+              <img
+                src={product.thumbnail}
+                alt={product.title}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-contain max-h-72"
+              />
+            </div>
+          )}
+
+          {/* Sales & Repurchase Metrics */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-2xl bg-rose-50 border border-rose-100 p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-700 uppercase">
+                <ShoppingBag className="h-3.5 w-3.5" />
+                <span>Lượt bán TQ</span>
+              </div>
+              <p className="mt-1 text-lg font-black text-slate-900">
+                {product.sales_volume_cn}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-indigo-50 border border-indigo-100 p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 uppercase">
+                <Repeat className="h-3.5 w-3.5" />
+                <span>Tỷ lệ mua lại</span>
+              </div>
+              <p className="mt-1 text-lg font-black text-slate-900">
+                {product.repurchase_rate}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 uppercase">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>Thời điểm bán</span>
+              </div>
+              <p className="mt-1 text-sm font-bold text-slate-900">
+                {product.launch_time}
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 uppercase">
+                <Package className="h-3.5 w-3.5" />
+                <span>Thị trường</span>
+              </div>
+              <p className="mt-1 text-sm font-bold text-slate-900">
+                🇨🇳 Trung Quốc
+              </p>
+            </div>
+          </div>
+
+          {/* Pricing & Profit Analysis */}
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800">
+              <TrendingUp className="h-4 w-4" />
+              <span>Phân tích giá vốn &amp; giá bán đề xuất</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="rounded-xl bg-white border border-slate-200/80 p-3">
+                <p className="text-xs text-slate-500">Giá gốc tại TQ</p>
+                <p className="text-base font-bold text-slate-900 mt-0.5">{product.price_cn}</p>
+              </div>
+              <div className="rounded-xl bg-white border border-slate-200/80 p-3">
+                <p className="text-xs text-slate-500">Giá nhập ước tính về VN</p>
+                <p className="text-base font-bold text-slate-900 mt-0.5">
+                  {product.estimated_import_price}
+                </p>
+              </div>
+              <div className="rounded-xl bg-emerald-600 text-white p-3 shadow-xs">
+                <p className="text-xs text-emerald-100">Giá bán tại VN ước tính</p>
+                <p className="text-lg font-black mt-0.5">{product.estimated_vn_price}</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Market Status Note */}
+          <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-start gap-3 text-xs text-slate-600">
+            {!product.sold_in_vn ? (
+              <Sparkles className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
+            ) : (
+              <CheckCircle2 className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            )}
+            <div className="space-y-1">
+              <p className="font-bold text-slate-900">
+                Tình trạng thị trường Việt Nam: {product.sold_in_vn_label}
+              </p>
+              <p className="leading-relaxed">
+                {!product.sold_in_vn
+                  ? "Sản phẩm này hiện chưa phổ biến tại Việt Nam nhưng đang có lượt bán tốt tại Trung Quốc — cơ hội rất tốt để test sớm và chiếm lĩnh thị trường."
+                  : "Sản phẩm đã có người bán tại Việt Nam và có nhu cầu thực tế. Bạn có thể kiểm tra quảng cáo của đối thủ trên Facebook Ads để tối ưu creative."}
+              </p>
+              {product.scan_date && (
+                <p className="text-[11px] text-slate-400">
+                  Ngày cập nhật dữ liệu: {product.scan_date}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}
+

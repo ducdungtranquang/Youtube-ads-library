@@ -1,0 +1,195 @@
+"use client";
+
+import { useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  ShoppingBag,
+  Repeat,
+  TrendingUp,
+  Lock,
+  Sparkles,
+  Calendar,
+  Package,
+  ArrowUpRight,
+} from "lucide-react";
+import type { ChinaWinningProduct } from "@/types/winning-product";
+
+interface ChinaProductCardProps {
+  product: ChinaWinningProduct;
+  onViewDetails: (product: ChinaWinningProduct) => void;
+  isLocked?: boolean;
+  onLockedClick?: () => void;
+}
+
+export function ChinaProductCard({
+  product,
+  onViewDetails,
+  isLocked = false,
+  onLockedClick,
+}: ChinaProductCardProps) {
+  const [imgError, setImgError] = useState(false);
+
+  if (!product.thumbnail || imgError) {
+    return null;
+  }
+
+  const handleCardClick = () => {
+    if (isLocked && onLockedClick) {
+      onLockedClick();
+      return;
+    }
+    onViewDetails(product);
+  };
+
+  return (
+    <Card
+      onClick={handleCardClick}
+      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs hover:shadow-xl hover:border-indigo-300/80 transition-all duration-300 cursor-pointer"
+    >
+      {/* Top Visual / Thumbnail */}
+      <div className="relative w-full h-44 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 overflow-hidden shrink-0">
+        <img
+          src={product.thumbnail}
+          alt={product.title}
+          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+          loading="lazy"
+          referrerPolicy="no-referrer"
+          onError={() => setImgError(true)}
+        />
+
+        {/* Top-left Status Badge: Đã bán tại VN hay Chưa */}
+        <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
+          {!product.sold_in_vn ? (
+            <Badge className="bg-emerald-600/95 hover:bg-emerald-600 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
+              ✨ Chưa bán ở VN
+            </Badge>
+          ) : (
+            <Badge className="bg-amber-500/95 hover:bg-amber-500 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
+              🔥 Đã có ở VN
+            </Badge>
+          )}
+        </div>
+
+        {/* Top-right China Flag Badge */}
+        <div className="absolute top-3 right-3 z-10">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-bold border border-white/15">
+            🇨🇳 Trung Quốc
+          </span>
+        </div>
+
+        {/* Lock Overlay if Free Tier */}
+        {isLocked && (
+          <div className="absolute inset-0 z-20 bg-slate-950/65 backdrop-blur-[3px] flex flex-col items-center justify-center p-4 text-center text-white">
+            <div className="h-10 w-10 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center mb-2">
+              <Lock className="h-5 w-5 text-amber-300" />
+            </div>
+            <p className="text-xs font-bold">Mở khóa sản phẩm Win TQ</p>
+            <p className="text-[11px] text-slate-300 mt-0.5">Dành cho gói Unlimited</p>
+          </div>
+        )}
+      </div>
+
+      {/* Card Body */}
+      <div className="p-4 flex flex-col flex-1 justify-between space-y-3.5">
+        <div className="space-y-3">
+          {/* Title */}
+          <h3
+            className={`font-bold text-sm text-slate-900 leading-snug line-clamp-2 group-hover:text-indigo-600 transition-colors ${
+              isLocked ? "blur-[4px] select-none" : ""
+            }`}
+          >
+            {product.title}
+          </h3>
+
+          {/* Key Metrics Row: Sales in China & Repurchase Rate */}
+          <div className={`grid grid-cols-2 gap-2 ${isLocked ? "blur-[4px] select-none" : ""}`}>
+            <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-2.5">
+              <div className="flex items-center gap-1 text-[10px] font-semibold text-rose-700 uppercase tracking-wide">
+                <ShoppingBag className="h-3 w-3 shrink-0" />
+                <span>Lượt bán TQ</span>
+              </div>
+              <p className="mt-0.5 text-sm font-black text-slate-900">
+                {product.sales_volume_cn}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5">
+              <div className="flex items-center gap-1 text-[10px] font-semibold text-indigo-700 uppercase tracking-wide">
+                <Repeat className="h-3 w-3 shrink-0" />
+                <span>Tỷ lệ mua lại</span>
+              </div>
+              <p className="mt-0.5 text-sm font-black text-slate-900">
+                {product.repurchase_rate}
+              </p>
+            </div>
+          </div>
+
+          {/* Pricing Breakdown */}
+          <div
+            className={`rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5 text-xs ${
+              isLocked ? "blur-[4px] select-none" : ""
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Giá gốc tại TQ:</span>
+              <span className="font-semibold text-slate-800">{product.price_cn}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-slate-500">Giá nhập ước tính:</span>
+              <span className="font-semibold text-slate-800">{product.estimated_import_price}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
+              <span className="font-semibold text-emerald-700 flex items-center gap-1">
+                <TrendingUp className="h-3.5 w-3.5" />
+                <span>Giá bán VN đề xuất:</span>
+              </span>
+              <span className="font-black text-emerald-700">{product.estimated_vn_price}</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
+            <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+            <span className="truncate">
+              {product.launch_time && product.launch_time !== "Chưa rõ"
+                ? product.launch_time
+                : `Quét ${product.scan_date || "mới nhất"}`}
+            </span>
+          </div>
+
+          <Button
+            type="button"
+            size="sm"
+            variant={isLocked ? "default" : "outline"}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCardClick();
+            }}
+            className={
+              isLocked
+                ? "h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer shrink-0"
+                : "h-8 px-3 rounded-xl border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer shrink-0"
+            }
+          >
+            {isLocked ? (
+              <>
+                <Sparkles className="h-3.5 w-3.5 mr-1" />
+                Mở khóa
+              </>
+            ) : (
+              <>
+                Chi tiết
+                <ArrowUpRight className="h-3.5 w-3.5 ml-1" />
+              </>
+            )}
+          </Button>
+        </div>
+      </div>
+    </Card>
+  );
+}
+

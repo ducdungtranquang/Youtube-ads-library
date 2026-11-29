@@ -209,7 +209,7 @@ export function parsePriceValue(priceStr?: string): number {
 }
 
 // Hàm parse CSV chuẩn RFC 4180 xử lý chuỗi nhiều dòng và dấu ngoặc kép
-function parseCSV(text: string): string[][] {
+export function parseCSV(text: string): string[][] {
   const rows: string[][] = [];
   let currentRow: string[] = [];
   let currentCell = "";

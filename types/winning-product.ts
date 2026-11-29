@@ -7,6 +7,31 @@ export type WinningProductSortOption =
   | "price_asc"
   | "ads_desc";
 
+export type ChinaProductSortOption =
+  | "sales_desc"
+  | "repurchase_desc"
+  | "price_asc"
+  | "price_desc"
+  | "date_desc";
+
+export interface ChinaWinningProduct {
+  id: string;
+  title: string;
+  sales_volume_cn: string;
+  sales_count: number;
+  repurchase_rate: string;
+  repurchase_percent: number;
+  sold_in_vn: boolean;
+  sold_in_vn_label: "Có" | "Không";
+  thumbnail: string;
+  price_cn: string;
+  estimated_import_price: string;
+  estimated_vn_price: string;
+  scan_date: string;
+  launch_time: string;
+  source_1688: string;
+}
+
 export interface WinningProduct {
   id: string;
   _id?: string;
