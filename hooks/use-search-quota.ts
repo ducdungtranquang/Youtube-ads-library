@@ -58,6 +58,7 @@ export function useSearchQuota(feature: SearchFeature = 'yt') {
       return {
         subscription_plan: json.plan,
         subscription_status: json.plan,
+        subscription_end: json.subscription_end ?? null,
         daily_search_count: json.used ?? 0,
       }
     }
@@ -93,15 +94,15 @@ export function useSearchQuota(feature: SearchFeature = 'yt') {
 
         const { data, error } = await supabase
           .from('user_profiles')
-          .select('subscription_plan, subscription_status, daily_search_count, last_search_date')
+          .select('subscription_plan, subscription_status, subscription_end, daily_search_count, last_search_date')
           .eq('id', user.id)
           .maybeSingle()
 
         if (!error && data) {
           userProfileData = data
-          const currentPlan = (data.subscription_plan || data.subscription_status || 'free').toLowerCase()
+          const currentPlan = SearchQuotaManager.getPlan(user, data)
 
-          // Nếu là free, kiểm tra thêm API server (dùng Service Role + auto-sync PayOS)
+          // Nếu tài khoản đang là free (hoặc đã hết hạn), kiểm tra thêm API server (dùng Service Role + auto-sync PayOS)
           if (currentPlan === 'free') {
             try {
               const serverProfile = await fetchServerProfile(user.id)
@@ -110,6 +111,14 @@ export function useSearchQuota(feature: SearchFeature = 'yt') {
                   ...data,
                   subscription_plan: 'unlimited',
                   subscription_status: 'unlimited',
+                  subscription_end: serverProfile.subscription_end,
+                }
+              } else {
+                userProfileData = {
+                  ...data,
+                  subscription_plan: serverProfile.subscription_plan,
+                  subscription_status: serverProfile.subscription_status,
+                  subscription_end: serverProfile.subscription_end,
                 }
               }
             } catch (syncErr) {

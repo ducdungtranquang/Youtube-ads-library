@@ -13,6 +13,8 @@ export interface QuotaStatus {
   canSearch: boolean
   feature: SearchFeature
   date: string
+  subscriptionEnd?: string | null
+  daysRemaining?: number | null
   message?: string
 }
 
@@ -23,6 +25,24 @@ export function getTodayKey(): string {
   const month = String(now.getMonth() + 1).padStart(2, '0')
   const day = String(now.getDate()).padStart(2, '0')
   return `${year}-${month}-${day}`
+}
+
+export function isSubscriptionExpired(subscriptionEnd?: string | null): boolean {
+  if (!subscriptionEnd) return false
+  const endMs = Date.parse(subscriptionEnd)
+  return !isNaN(endMs) && endMs < Date.now()
+}
+
+export function formatSubscriptionEndVi(subscriptionEnd?: string | null): string | null {
+  if (!subscriptionEnd) return null
+  const endMs = Date.parse(subscriptionEnd)
+  if (isNaN(endMs)) return null
+  return new Date(endMs).toLocaleDateString('vi-VN', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  })
 }
 
 export class SearchQuotaManager {
@@ -51,6 +71,9 @@ export class SearchQuotaManager {
     ).toLowerCase()
 
     if (rawPlan === 'unlimited' || rawPlan === 'business' || rawPlan === 'company' || rawPlan === 'personal') {
+      if (isSubscriptionExpired(profile?.subscription_end)) {
+        return 'free'
+      }
       return 'unlimited'
     }
     return 'free'
@@ -135,6 +158,15 @@ export class SearchQuotaManager {
       message = `Bạn đã sử dụng hết 3 lượt tìm kiếm miễn phí ${feature === 'yt' ? 'YouTube Ads' : 'Facebook Ads'} hôm nay. Nâng cấp gói Không giới hạn (chỉ từ 99k/tháng) để tìm kiếm không giới hạn!`
     }
 
+    const subscriptionEnd: string | null = profile?.subscription_end || null
+    let daysRemaining: number | null = null
+    if (isUnlimited && subscriptionEnd) {
+      const endMs = Date.parse(subscriptionEnd)
+      if (!isNaN(endMs)) {
+        daysRemaining = Math.max(0, Math.ceil((endMs - Date.now()) / (1000 * 60 * 60 * 24)))
+      }
+    }
+
     return {
       plan,
       planName: this.getPlanName(plan),
@@ -145,6 +177,8 @@ export class SearchQuotaManager {
       canSearch,
       feature,
       date: today,
+      subscriptionEnd,
+      daysRemaining,
       message,
     }
   }

@@ -13,6 +13,8 @@ import { ProductDetailModal } from "@/components/winning-products/product-detail
 import { ChinaProductDetailModal } from "@/components/winning-products/china-product-detail-modal";
 import { useAuth } from "@/contexts/auth-context";
 import { useSearchQuota } from "@/hooks/use-search-quota";
+import { SearchQuotaBadge } from "@/components/search-quota-badge";
+import { isSubscriptionExpired, formatSubscriptionEndVi } from "@/lib/search-quota";
 import { UpgradeModal } from "@/components/upgrade-modal";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -323,6 +325,16 @@ function WinningProductsContent() {
                 <p className="text-sm md:text-base text-slate-300 leading-relaxed">
                   Dữ liệu trích xuất từ Meta Ads Library, kèm giá bán, số ads chạy, thời gian chạy và liên kết trực tiếp tới trang đích đối thủ.
                 </p>
+
+                <div className="pt-1">
+                  <SearchQuotaBadge
+                    quota={quota}
+                    loading={isCheckingAccess}
+                    onUpgradeClick={() =>
+                      handleLockedAction("Nâng cấp gói Unlimited để mở khóa toàn bộ kho Winning Products!")
+                    }
+                  />
+                </div>
               </div>
 
               {/* Stats Counters */}
@@ -425,6 +437,28 @@ function WinningProductsContent() {
             </div>
           ) : (
             <div className="space-y-6">
+              {!isUnlimited && quota.subscriptionEnd && isSubscriptionExpired(quota.subscriptionEnd) && (
+                <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-rose-900">
+                  <div className="flex items-center gap-2">
+                    <Lock className="h-4 w-4 text-rose-600 shrink-0" />
+                    <span>
+                      <strong>Gói Unlimited của bạn đã hết hạn ngày {formatSubscriptionEndVi(quota.subscriptionEnd)}.</strong>{" "}
+                      Kho Winning Products hiện đang tạm khóa.
+                    </span>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() =>
+                      handleLockedAction("Gia hạn gói Unlimited để mở khóa lại toàn bộ kho Winning Products!")
+                    }
+                    className="h-8 px-3.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                  >
+                    Gia hạn ngay
+                  </Button>
+                </div>
+              )}
+
               {/* Top-Level Category Tab Switcher */}
               <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-200/70 border border-slate-200 w-fit">
                 <button

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { completePaymentOrder } from '@/lib/services/payment-completion'
+import { isSubscriptionExpired } from '@/lib/search-quota'
 
 export const runtime = 'nodejs'
 
@@ -27,7 +29,7 @@ export async function GET(request: NextRequest) {
 
     const { data: profile, error } = await supabaseAdmin
       .from('user_profiles')
-      .select('subscription_plan, subscription_status, daily_search_count, last_search_date')
+      .select('subscription_plan, subscription_status, subscription_end, daily_search_count, last_search_date')
       .eq('id', userId)
       .maybeSingle()
 
@@ -52,8 +54,8 @@ export async function GET(request: NextRequest) {
           last_search_date: new Date().toISOString().split('T')[0],
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        }, { onConflict: 'id' })
-        .select('subscription_plan, subscription_status, daily_search_count, last_search_date')
+        }, { onConflict: 'id', ignoreDuplicates: true })
+        .select('subscription_plan, subscription_status, subscription_end, daily_search_count, last_search_date')
         .maybeSingle()
 
       if (createError) {
@@ -78,6 +80,20 @@ export async function GET(request: NextRequest) {
     }
 
     let plan = (userProfile.subscription_plan || userProfile.subscription_status || 'free').toLowerCase()
+    let subscriptionEnd = userProfile.subscription_end || null
+
+    // Kiểm tra hết hạn gói: nếu subscription_end đã qua thời điểm hiện tại -> hạ về free
+    if (plan !== 'free' && isSubscriptionExpired(subscriptionEnd)) {
+      plan = 'free'
+      await supabaseAdmin
+        .from('user_profiles')
+        .update({
+          subscription_plan: 'free',
+          subscription_status: 'free',
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', userId)
+    }
 
     // Auto-recovery: If user is on 'free' plan, check if they have any pending payment that was already transferred
     if (plan === 'free' && supabaseAdmin) {
@@ -88,7 +104,7 @@ export async function GET(request: NextRequest) {
           .eq('user_id', userId)
           .in('status', ['pending', 'expired'])
           .order('created_at', { ascending: false })
-          .limit(5)
+          .limit(10)
 
         if (pendingPayments && pendingPayments.length > 0) {
           const { payos } = await import('@/lib/payos')
@@ -107,38 +123,23 @@ export async function GET(request: NextRequest) {
 
               if (isPaidInPayOS) {
                 const paidAmount = Number(pendingPayment.amount || paymentInfo?.amountPaid || paymentInfo?.amount || 0)
-                const subscriptionStart = new Date()
-                const subscriptionEnd = new Date()
-                let durationMonths = 1
-                if (paidAmount >= 900000) {
-                  durationMonths = 12
-                } else if (paidAmount >= 250000) {
-                  durationMonths = 3
-                }
-                subscriptionEnd.setMonth(subscriptionEnd.getMonth() + durationMonths)
+                const { durationMonths } = await completePaymentOrder({
+                  supabaseAdmin,
+                  orderCode: pendingPayment.order_code,
+                  amount: paidAmount,
+                  userId,
+                  userEmail: pendingPayment.user_email || (paymentInfo as any)?.buyerEmail,
+                  referralCode: pendingPayment.referral_code,
+                  paymentRecord: {
+                    id: pendingPayment.id,
+                    status: 'pending',
+                    referral_code: pendingPayment.referral_code,
+                  },
+                })
 
-                // Auto-upgrade user profile
-                await supabaseAdmin
-                  .from('user_profiles')
-                  .upsert({
-                    id: userId,
-                    subscription_status: 'unlimited',
-                    subscription_plan: 'unlimited',
-                    subscription_start: subscriptionStart.toISOString(),
-                    subscription_end: subscriptionEnd.toISOString(),
-                    updated_at: new Date().toISOString()
-                  }, { onConflict: 'id' })
-
-                // Mark payment as completed
-                await supabaseAdmin
-                  .from('payments')
-                  .update({
-                    status: 'completed',
-                    paid_at: new Date().toISOString(),
-                    updated_at: new Date().toISOString(),
-                  })
-                  .eq('id', pendingPayment.id)
-
+                const nextEnd = new Date()
+                nextEnd.setMonth(nextEnd.getMonth() + durationMonths)
+                subscriptionEnd = nextEnd.toISOString()
                 plan = 'unlimited'
                 userProfile.subscription_plan = 'unlimited'
                 break
@@ -167,6 +168,7 @@ export async function GET(request: NextRequest) {
 
     return NextResponse.json({
       plan,
+      subscription_end: subscriptionEnd,
       limit,
       used,
       remaining,

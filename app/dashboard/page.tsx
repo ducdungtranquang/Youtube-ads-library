@@ -10,13 +10,14 @@ import { useAuth } from "@/contexts/auth-context"
 import { useEffect, useState } from "react"
 import { useFavorites } from '@/hooks/use-favorites'
 import { supabase } from "@/lib/supabase"
-import { SearchQuotaManager } from "@/lib/search-quota"
+import { SearchQuotaManager, isSubscriptionExpired, formatSubscriptionEndVi } from "@/lib/search-quota"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
 
 interface UserProfile {
   subscription_plan?: string | null;
   subscription_status?: string | null;
+  subscription_end?: string | null;
   daily_search_count?: number | null;
   last_search_date?: string | null;
   referred_by?: string | null;
@@ -59,13 +60,15 @@ function DashboardPage() {
       if (data) setCounts(data as typeof counts);
       const { data: profile } = await supabase
         .from('user_profiles')
-        .select('subscription_plan, subscription_status, daily_search_count, last_search_date, referred_by')
+        .select('subscription_plan, subscription_status, subscription_end, daily_search_count, last_search_date, referred_by')
         .eq('id', user.id)
         .maybeSingle()
 
       if (profile) {
         let activeProfile = profile;
-        const currentPlan = (profile.subscription_plan || profile.subscription_status || 'free').toLowerCase();
+        const rawPlan = (profile.subscription_plan || profile.subscription_status || 'free').toLowerCase();
+        const isExpired = rawPlan !== 'free' && isSubscriptionExpired(profile.subscription_end);
+        const currentPlan = isExpired ? 'free' : rawPlan;
         if (currentPlan === 'free') {
           try {
             const syncRes = await fetch(`/api/user/search-quota?userId=${encodeURIComponent(user.id)}`);
@@ -75,6 +78,13 @@ function DashboardPage() {
                 ...profile,
                 subscription_plan: 'unlimited',
                 subscription_status: 'unlimited',
+                subscription_end: syncJson.subscription_end ?? profile.subscription_end,
+              };
+            } else if (isExpired) {
+              activeProfile = {
+                ...profile,
+                subscription_plan: 'free',
+                subscription_status: 'free',
               };
             }
           } catch {}
@@ -159,6 +169,50 @@ function DashboardPage() {
 
       <main className="container py-10 relative z-20">
         <div className="max-w-5xl mx-auto">
+          {/* Thông báo thời hạn / hết hạn gói Unlimited */}
+          {mounted && dbProfile?.subscription_end && isSubscriptionExpired(dbProfile.subscription_end) && (
+            <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-rose-900 shadow-2xs">
+              <div className="space-y-0.5">
+                <p className="font-bold text-rose-950">
+                  ⚠️ Gói Unlimited của bạn đã hết hạn vào ngày {formatSubscriptionEndVi(dbProfile.subscription_end)}
+                </p>
+                <p className="text-xs text-rose-700">
+                  Tài khoản hiện quay về gói Miễn phí (giới hạn 3 lượt tìm kiếm/ngày và tạm khóa kho Winning Products).
+                </p>
+              </div>
+              <Button asChild size="sm" className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shrink-0">
+                <Link href="/pricing">Gia hạn Unlimited ngay</Link>
+              </Button>
+            </div>
+          )}
+
+          {mounted &&
+            normalizedPlan !== "free" &&
+            dbProfile?.subscription_end &&
+            !isSubscriptionExpired(dbProfile.subscription_end) &&
+            (() => {
+              const daysLeft = Math.max(
+                0,
+                Math.ceil((Date.parse(dbProfile.subscription_end) - Date.now()) / (1000 * 60 * 60 * 24))
+              );
+              if (daysLeft > 5) return null;
+              return (
+                <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-amber-950 shadow-2xs">
+                  <div className="space-y-0.5">
+                    <p className="font-bold">
+                      ⏳ Gói Unlimited của bạn sắp hết hạn vào ngày {formatSubscriptionEndVi(dbProfile.subscription_end)} (còn {daysLeft} ngày)
+                    </p>
+                    <p className="text-xs text-amber-800">
+                      Gia hạn sớm để không bị gián đoạn tìm kiếm không giới hạn và kho Winning Products.
+                    </p>
+                  </div>
+                  <Button asChild size="sm" className="h-9 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0">
+                    <Link href="/pricing">Gia hạn ngay</Link>
+                  </Button>
+                </div>
+              );
+            })()}
+
           {/* Quick Stats Grid */}
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
             {/* Account Info Card */}
@@ -185,21 +239,39 @@ function DashboardPage() {
                   {loading && !dbProfile ? (
                     <div className="h-5 w-24 bg-slate-200 animate-pulse rounded-md mt-1" />
                   ) : (
-                    <div className="flex items-center justify-between gap-1.5 mt-0.5">
-                      <div className="flex items-center gap-1 min-w-0">
-                        <span className={`font-bold text-sm truncate ${planInfo.color}`}>
-                          {planInfo.label}
-                        </span>
-                        {normalizedPlan !== "free" && (
-                          <BadgeCheck className={`h-3.5 w-3.5 ${planInfo.color} flex-shrink-0`} />
+                    <div className="space-y-1 mt-0.5">
+                      <div className="flex items-center justify-between gap-1.5">
+                        <div className="flex items-center gap-1 min-w-0">
+                          <span className={`font-bold text-sm truncate ${planInfo.color}`}>
+                            {planInfo.label}
+                          </span>
+                          {normalizedPlan !== "free" && (
+                            <BadgeCheck className={`h-3.5 w-3.5 ${planInfo.color} flex-shrink-0`} />
+                          )}
+                        </div>
+                        {normalizedPlan === "free" && (
+                          <Link href="/pricing" className="flex-shrink-0">
+                            <span className="inline-flex items-center text-[11px] font-bold text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-600 border border-indigo-200/80 px-2 py-0.5 rounded-full transition-all duration-200 shadow-2xs whitespace-nowrap">
+                              Nâng cấp Unlimited ↑
+                            </span>
+                          </Link>
                         )}
                       </div>
-                      {normalizedPlan === "free" && (
-                        <Link href="/pricing" className="flex-shrink-0">
-                          <span className="inline-flex items-center text-[11px] font-bold text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-600 border border-indigo-200/80 px-2 py-0.5 rounded-full transition-all duration-200 shadow-2xs whitespace-nowrap">
-                            Nâng cấp Unlimited ↑
-                          </span>
-                        </Link>
+                      {dbProfile?.subscription_end && (
+                        <p className="text-[11px] text-slate-500 font-medium">
+                          {isSubscriptionExpired(dbProfile.subscription_end) ? (
+                            <span className="text-rose-600 font-semibold">
+                              Đã hết hạn Unlimited ngày {formatSubscriptionEndVi(dbProfile.subscription_end)}
+                            </span>
+                          ) : normalizedPlan !== "free" ? (
+                            <span>
+                              Hạn sử dụng đến:{" "}
+                              <strong className="text-slate-800">
+                                {formatSubscriptionEndVi(dbProfile.subscription_end)}
+                              </strong>
+                            </span>
+                          ) : null}
+                        </p>
                       )}
                     </div>
                   )}

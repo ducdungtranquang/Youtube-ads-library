@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
 import { payos } from '@/lib/payos'
-import { notifyPaymentSuccess } from '@/lib/services/payment-notifier'
+import { completePaymentOrder } from '@/lib/services/payment-completion'
 
 // Use service role for server-side operations
 const supabaseAdmin = createClient(
@@ -94,125 +94,17 @@ export async function POST(request: NextRequest) {
         )
       }
 
-      // Check if payment was already processed to avoid duplicated notifications / renewals
-      const isAlreadyCompleted = payment?.status === 'completed'
-
-      // Calculate subscription end date based on payment amount (1, 3, or 12 months)
       const rawAmount = Number(payment?.amount || webhookData?.amount || body?.data?.amount || paymentInfo?.amount || 0)
-      const subscriptionStart = new Date()
-      const subscriptionEnd = new Date()
-      let durationMonths = 1
-      if (rawAmount >= 900000) {
-        durationMonths = 12
-      } else if (rawAmount >= 250000) {
-        durationMonths = 3
-      }
-      subscriptionEnd.setMonth(subscriptionEnd.getMonth() + durationMonths)
 
-      // Upsert user profile with subscription (create if not exists)
-      const { error: updateError } = await supabaseAdmin
-        .from('user_profiles')
-        .upsert({
-          id: targetUserId,
-          email: targetEmail,
-          subscription_status: 'unlimited',
-          subscription_plan: 'unlimited',
-          subscription_start: subscriptionStart.toISOString(),
-          subscription_end: subscriptionEnd.toISOString(),
-          updated_at: new Date().toISOString()
-        }, { onConflict: 'id' })
-
-      if (updateError) {
-        console.error('Profile update error:', updateError)
-        return NextResponse.json(
-          { success: false, error: 'Failed to update profile' },
-          { status: 500 }
-        )
-      }
-
-      // Update or create payment record
-      if (payment) {
-        await supabaseAdmin
-          .from('payments')
-          .update({
-            status: 'completed',
-            paid_at: new Date().toISOString(),
-            updated_at: new Date().toISOString(),
-          })
-          .eq('order_code', orderCode)
-      } else {
-        await supabaseAdmin
-          .from('payments')
-          .insert({
-            order_code: orderCode,
-            user_id: targetUserId,
-            user_email: targetEmail,
-            plan_id: 'unlimited',
-            amount: rawAmount,
-            status: 'completed',
-            paid_at: new Date().toISOString(),
-            created_at: new Date().toISOString(),
-          })
-      }
-
-      // Xử lý tính hoa hồng 20% cho đối tác tiếp thị nếu có mã giới thiệu
-      if (payment?.referral_code && !isAlreadyCompleted) {
-        try {
-          const { data: partner } = await supabaseAdmin
-            .from('affiliate_partners')
-            .select('*')
-            .eq('referral_code', payment.referral_code.toString().trim().toUpperCase())
-            .maybeSingle()
-
-          if (partner && partner.id !== payment.user_id) {
-            const commission = Math.round(Number(payment.amount) * 0.20)
-
-            // Ghi log hoa hồng
-            await supabaseAdmin
-              .from('affiliate_commissions')
-              .insert({
-                affiliate_id: partner.id,
-                referred_user_id: targetUserId,
-                referred_email: targetEmail,
-                order_code: orderCode,
-                plan_name: 'Gói Unlimited',
-                order_amount: rawAmount,
-                commission_rate: 0.20,
-                commission_amount: commission,
-                status: 'completed',
-              })
-
-            // Cập nhật số dư và số đơn chuyển đổi cho đối tác
-            await supabaseAdmin
-              .from('affiliate_partners')
-              .update({
-                balance: Number(partner.balance || 0) + commission,
-                total_earned: Number(partner.total_earned || 0) + commission,
-                total_conversions: Number(partner.total_conversions || 0) + 1,
-                updated_at: new Date().toISOString(),
-              })
-              .eq('id', partner.id)
-
-            console.log(`Credited 20% commission (${commission} VND) to affiliate ${partner.referral_code}`)
-          }
-        } catch (affErr) {
-          console.error('Affiliate commission processing error:', affErr)
-        }
-      }
-
-      // Gửi thông báo tức thì về Slack và Email (báo về điện thoại cho admin) nếu đơn hàng mới được hoàn thành
-      if (!isAlreadyCompleted) {
-        notifyPaymentSuccess({
-          orderCode,
-          amount: rawAmount,
-          userEmail: targetEmail,
-          userId: targetUserId,
-          planName: 'Gói Unlimited',
-          durationMonths,
-          referralCode: payment?.referral_code,
-          paidAt: new Date(),
-        }).catch((err) => console.error('[Webhook] Failed to dispatch payment notification:', err))
-      }
+      await completePaymentOrder({
+        supabaseAdmin,
+        orderCode,
+        amount: rawAmount,
+        userId: targetUserId,
+        userEmail: targetEmail,
+        referralCode: payment?.referral_code,
+        paymentRecord: payment,
+      })
 
       console.log(`Payment ${orderCode} completed successfully for user ${targetUserId}`)
 

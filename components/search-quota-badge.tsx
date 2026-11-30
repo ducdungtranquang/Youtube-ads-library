@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
-import { Sparkles, Zap, ShieldAlert, ArrowUpRight, Loader2 } from 'lucide-react'
-import { QuotaStatus } from '@/lib/search-quota'
+import { Sparkles, Zap, ShieldAlert, ArrowUpRight, Loader2, Clock } from 'lucide-react'
+import { QuotaStatus, formatSubscriptionEndVi } from '@/lib/search-quota'
 
 interface SearchQuotaBadgeProps {
   quota: QuotaStatus
@@ -36,16 +36,46 @@ export function SearchQuotaBadge({
     )
   }
 
-  const { plan, limit, used, remaining, isUnlimited, feature } = quota
+  const { limit, remaining, isUnlimited, feature, subscriptionEnd, daysRemaining } = quota
   const featureLabel = feature === 'yt' ? 'YouTube' : 'Facebook'
+  const formattedEnd = formatSubscriptionEndVi(subscriptionEnd)
+  const isExpiringSoon = isUnlimited && daysRemaining != null && daysRemaining <= 5
 
   if (isUnlimited) {
     return (
       <div
-        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-indigo-50 border border-indigo-200 text-indigo-700 shadow-2xs ${className}`}
+        className={`inline-flex flex-wrap items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold border shadow-2xs ${
+          isExpiringSoon
+            ? 'bg-amber-50 border-amber-200 text-amber-900'
+            : 'bg-indigo-50 border-indigo-200 text-indigo-700'
+        } ${className}`}
       >
-        <Zap className="h-3.5 w-3.5 text-indigo-600" />
+        <Zap className={`h-3.5 w-3.5 ${isExpiringSoon ? 'text-amber-600' : 'text-indigo-600'}`} />
         <span>Gói Không Giới Hạn: Tìm kiếm Unlimited ∞</span>
+        {formattedEnd && (
+          <span
+            className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+              isExpiringSoon
+                ? 'bg-amber-200/70 text-amber-950'
+                : 'bg-indigo-100/80 text-indigo-800'
+            }`}
+          >
+            <Clock className="h-3 w-3" />
+            <span>
+              HSD: {formattedEnd}
+              {isExpiringSoon ? ` (còn ${daysRemaining} ngày)` : ''}
+            </span>
+          </span>
+        )}
+        {isExpiringSoon && (
+          <Link
+            href="/pricing"
+            className="inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 underline ml-0.5"
+          >
+            Gia hạn
+            <ArrowUpRight className="h-3 w-3" />
+          </Link>
+        )}
       </div>
     )
   }

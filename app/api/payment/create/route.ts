@@ -55,18 +55,22 @@ export async function POST(request: NextRequest) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL ||
       (request.headers.get('origin') || 'http://localhost:3000')
 
-    const descMap: Record<BillingCycle, string> = {
-      monthly: 'Goi Unlimited 1T',
-      quarterly: 'Goi Unlimited 3T',
-      yearly: 'Goi Unlimited 12T',
+    const shortPlanMap: Record<BillingCycle, string> = {
+      monthly: 'Goi 1T',
+      quarterly: 'Goi 3T',
+      yearly: 'Goi 12T',
     }
+    const emailPrefix = (userEmail.split('@')[0] || '').replace(/[^a-zA-Z0-9]/g, '')
+    const paymentDescription = emailPrefix
+      ? `${shortPlanMap[cycleKey]} ${emailPrefix}`.slice(0, 25).trim()
+      : `Goi Unlimited ${cycleKey === 'yearly' ? '12T' : cycleKey === 'quarterly' ? '3T' : '1T'}`
 
     // Create PayOS payment link using SDK v2 (thời hạn 24 giờ để user giữ tab hoặc chuyển khoản sau vài tiếng vẫn nhận webhook & kích hoạt bình thường)
     const expiredAt = Math.floor(Date.now() / 1000) + 24 * 60 * 60 // 24 giờ
     const paymentLink = await payos.paymentRequests.create({
       orderCode,
       amount,
-      description: descMap[cycleKey], // Max 25 chars
+      description: paymentDescription, // Max 25 chars for PayOS VietQR
       buyerEmail: userEmail,
       items: [
         {
