@@ -51,6 +51,7 @@ import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getIndustryLabel } from "@/lib/constants/industries";
 import { isFacebookAdActive } from "@/lib/facebook-ad-status";
+import { withAllCountryAdsLibraryUrl } from "@/lib/utils";
 
 // Helper map scaling level sang tiếng Việt chuẩn
 const formatScalingLevel = (level: string | null | undefined): string => {
@@ -224,7 +225,9 @@ export function FacebookAdDetailModal({
     setIsPlayingVideo(false);
     setVideoLoadError(false);
   }, [itemId, open]);
-  const adLibraryUrl = ad?.ad_library_url || (itemId ? `https://www.facebook.com/ads/library/?id=${itemId}` : null);
+  const adLibraryUrl = withAllCountryAdsLibraryUrl(
+    ad?.ad_library_url || (itemId ? `https://www.facebook.com/ads/library/?id=${itemId}` : null)
+  );
   let adLibPageId: string | null = null;
   if (typeof ad?.ad_library_url === "string") {
     const match = ad.ad_library_url.match(/view_all_page_id=(\d+)/);
@@ -1363,7 +1366,9 @@ export function FacebookAdDetailModal({
 
                       const simSpend = simAd?.estimated_spend_usd != null ? formatCurrency(simAd.estimated_spend_usd) : null;
                       const simId = simAd?.ad_archive_id;
-                      const simFbLib = simAd?.ad_library_url || (simId ? `https://www.facebook.com/ads/library/?id=${simId}` : null);
+                      const simFbLib = withAllCountryAdsLibraryUrl(
+                        simAd?.ad_library_url || (simId ? `https://www.facebook.com/ads/library/?id=${simId}` : null)
+                      );
                       const simIndustry = getIndustryLabel(simAd?.industry);
                       const simDuration = simAd?.duration_days;
                       const simDuplicates = simAd?.duplicates_count;
@@ -1589,7 +1594,9 @@ export function FacebookAdDetailModal({
                         const pSpend = pAd?.estimated_spend_usd != null ? formatCurrency(pAd.estimated_spend_usd) : null;
                         const pScore = pAd?.score;
                         const pId = pAd?.ad_archive_id;
-                        const pFbLib = pAd?.ad_library_url || (pId ? `https://www.facebook.com/ads/library/?id=${pId}` : null);
+                        const pFbLib = withAllCountryAdsLibraryUrl(
+                          pAd?.ad_library_url || (pId ? `https://www.facebook.com/ads/library/?id=${pId}` : null)
+                        );
 
                         return (
                           <div

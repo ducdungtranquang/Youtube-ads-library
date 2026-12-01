@@ -164,8 +164,32 @@ export async function POST(request: NextRequest) {
     };
 
     const userId = sanitizeString(body.userId, 100);
+    if (!userId) {
+      return NextResponse.json(
+        {
+          success: false,
+          code: "AUTH_REQUIRED",
+          message:
+            "Tính năng gửi phản hồi & hỗ trợ chỉ dành cho người dùng đã đăng ký tài khoản. Vui lòng đăng nhập để tiếp tục.",
+        },
+        { status: 401 }
+      );
+    }
 
-    // 2. Xác thực gói cước thực tế từ Database
+    // 2. Xác thực tài khoản và gói cước thực tế từ Database
+    if (supabaseAdmin) {
+      const { data: authUser, error: authErr } = await supabaseAdmin.auth.admin.getUserById(userId);
+      if (authErr || !authUser?.user) {
+        return NextResponse.json(
+          {
+            success: false,
+            code: "AUTH_REQUIRED",
+            message: "Tài khoản không hợp lệ hoặc chưa được đăng ký.",
+          },
+          { status: 401 }
+        );
+      }
+    }
     const { plan, isUnlimited } = await resolveUserPlan(userId);
     const identifier = supportQuotaTracker.getIdentifier(userId, clientIp);
 

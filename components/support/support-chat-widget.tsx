@@ -344,37 +344,70 @@ export function SupportChatWidget() {
             </button>
           </div>
 
-          {/* Thanh hiển thị trạng thái gói cước & Quota */}
-          <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
-            {quota.isUnlimited ? (
-              <div className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
-                <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                <span>Gói Unlimited: Gửi phản hồi không giới hạn</span>
-              </div>
-            ) : (
-              <div className="flex items-center justify-between w-full">
-                <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
-                  <span className="font-medium">Gói Miễn phí:</span>
-                  <span className={`font-semibold ${quota.canSend ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}`}>
-                    {quota.canSend ? '1/1 lượt còn lại hôm nay' : 'Đã dùng 1/1 lượt hôm nay'}
-                  </span>
+          {/* Thanh hiển thị trạng thái gói cước & Quota (Chỉ hiện khi đã đăng nhập) */}
+          {user && (
+            <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">
+              {quota.isUnlimited ? (
+                <div className="flex items-center gap-1.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                  <Crown className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                  <span>Gói Unlimited: Gửi phản hồi không giới hạn</span>
                 </div>
-                <Link
-                  href="/pricing"
-                  onClick={() => setIsOpen(false)}
-                  className="font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-0.5"
-                >
-                  <span>Nâng cấp</span>
-                  <ArrowRight className="w-3 h-3" />
-                </Link>
-              </div>
-            )}
-          </div>
+              ) : (
+                <div className="flex items-center justify-between w-full">
+                  <div className="flex items-center gap-1 text-slate-600 dark:text-slate-300">
+                    <span className="font-medium">Gói Miễn phí:</span>
+                    <span className={`font-semibold ${quota.canSend ? 'text-blue-600 dark:text-blue-400' : 'text-amber-600 dark:text-amber-400'}`}>
+                      {quota.canSend ? '1/1 lượt còn lại hôm nay' : 'Đã dùng 1/1 lượt hôm nay'}
+                    </span>
+                  </div>
+                  <Link
+                    href="/pricing"
+                    onClick={() => setIsOpen(false)}
+                    className="font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-0.5"
+                  >
+                    <span>Nâng cấp</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Body */}
           <div className="p-4 overflow-y-auto max-h-[calc(85vh-120px)] space-y-3.5 text-xs text-slate-700 dark:text-slate-200">
-            {/* Trường hợp 1: Vừa gửi thành công */}
-            {isSuccess ? (
+            {/* Trường hợp 0: Chưa đăng nhập tài khoản */}
+            {!user ? (
+              <div className="py-6 px-2 text-center space-y-4 animate-in fade-in duration-300">
+                <div className="w-14 h-14 mx-auto rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                  <Lock className="w-7 h-7" />
+                </div>
+                <div className="space-y-1.5">
+                  <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                    Dành riêng cho thành viên
+                  </h4>
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
+                    Tính năng Hỗ trợ &amp; Góp ý chỉ dành cho người dùng đã đăng ký tài khoản. Nếu không để lại SĐT, <strong>AST sẽ hỗ trợ trực tiếp qua email đăng ký</strong> của bạn.
+                  </p>
+                </div>
+
+                <div className="pt-2 flex flex-col gap-2">
+                  <Link
+                    href="/login"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 font-semibold text-white shadow-sm transition-colors text-center"
+                  >
+                    Đăng nhập ngay
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full py-2.5 px-4 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 font-semibold text-slate-700 dark:text-slate-200 transition-colors text-center"
+                  >
+                    Đăng ký tài khoản miễn phí
+                  </Link>
+                </div>
+              </div>
+            ) : isSuccess ? (
               <div className="py-6 px-2 text-center space-y-4 animate-in fade-in duration-300">
                 <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700 flex items-center justify-center text-emerald-600 dark:text-emerald-400">
                   <CheckCircle2 className="w-8 h-8" />
@@ -384,7 +417,7 @@ export function SupportChatWidget() {
                     Gửi phản hồi thành công!
                   </h4>
                   <p className="text-xs text-slate-500 dark:text-slate-400 max-w-xs mx-auto leading-relaxed">
-                    Cảm ơn bạn! Đội ngũ Ads Spy Tool đã nhận được tin nhắn qua kênh Slack nội bộ và sẽ hỗ trợ giải quyết sớm nhất.
+                    Cảm ơn bạn! Đội ngũ <strong>AST</strong> đã nhận được tin nhắn và sẽ liên hệ hỗ trợ qua SĐT/Zalo hoặc qua <strong>email ({user?.email || 'đăng ký'})</strong> nếu bạn không để lại SĐT.
                   </p>
                 </div>
 
@@ -541,9 +574,9 @@ export function SupportChatWidget() {
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label htmlFor={contactInputId} className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                      SĐT / Zalo / Telegram
+                      SĐT / Zalo / Telegram <span className="text-slate-400 font-normal">(Không bắt buộc)</span>
                     </label>
-                    <span className="text-[10px] text-slate-400">Để nhận phản hồi</span>
+                    <span className="text-[10px] text-slate-400">Để nhận phản hồi nhanh</span>
                   </div>
                   <div className="relative">
                     <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
@@ -556,6 +589,15 @@ export function SupportChatWidget() {
                       className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500"
                     />
                   </div>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed flex items-start gap-1 pt-0.5">
+                    <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
+                    <span>
+                      Nếu không có SĐT, <strong>AST sẽ hỗ trợ qua email</strong>{' '}
+                      <span className="font-medium text-slate-700 dark:text-slate-200">
+                        ({user?.email || 'tài khoản của bạn'})
+                      </span>.
+                    </span>
+                  </p>
                 </div>
 
                 {/* Nội dung phản hồi */}

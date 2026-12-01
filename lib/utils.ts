@@ -5,6 +5,24 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
+/**
+ * Đảm bảo mọi link Facebook Ads Library luôn mở với country=ALL
+ * để không bị Meta tự redirect về country=VN.
+ */
+export function withAllCountryAdsLibraryUrl(rawUrl?: string | null): string | null {
+  if (!rawUrl) return null
+  try {
+    const url = new URL(rawUrl)
+    if (url.hostname.includes('facebook.com') && url.pathname.includes('/ads/library')) {
+      url.searchParams.set('country', 'ALL')
+      return url.toString()
+    }
+    return rawUrl
+  } catch {
+    return rawUrl
+  }
+}
+
 // Rate limiting utility
 interface RateLimitData {
   count: number

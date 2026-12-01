@@ -22,6 +22,7 @@ import {
 } from "lucide-react";
 import { getIndustryLabel } from "@/lib/constants/industries";
 import { isFacebookAdActive } from "@/lib/facebook-ad-status";
+import { withAllCountryAdsLibraryUrl } from "@/lib/utils";
 
 // Helper map scaling level sang nhãn tiếng Việt chuẩn
 const formatScalingLevel = (level: string | null | undefined): string => {
@@ -407,7 +408,11 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
                   onClick={(e) => e.stopPropagation()}
                   title="Mở trong Facebook Ad Library"
                 >
-                  <a href={ad.ad_library_url} target="_blank" rel="noopener noreferrer">
+                  <a
+                    href={withAllCountryAdsLibraryUrl(ad.ad_library_url) || ad.ad_library_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
                     Ad Library <ExternalLink className="ml-1 size-3 text-slate-400" />
                   </a>
                 </Button>
