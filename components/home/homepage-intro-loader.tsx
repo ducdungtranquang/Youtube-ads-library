@@ -37,8 +37,11 @@ export function HomepageIntroLoader() {
       // Bỏ qua lỗi trong trường hợp trình duyệt chặn localStorage
     }
 
-    // Tôn trọng prefers-reduced-motion của người dùng
-    if (typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    // Tôn trọng prefers-reduced-motion của người dùng hoặc màn hình mobile (< 768px)
+    if (
+      typeof window !== "undefined" &&
+      (window.matchMedia("(prefers-reduced-motion: reduce)").matches || window.innerWidth < 768)
+    ) {
       setStage("hidden");
       return;
     }
@@ -112,7 +115,7 @@ export function HomepageIntroLoader() {
   return (
     <div
       onClick={handleSkip}
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-white transition-all duration-800 ease-[cubic-bezier(0.85,0,0.15,1)] cursor-pointer select-none ${stage === "exit" ? "-translate-y-full shadow-2xl opacity-95" : "translate-y-0 opacity-100"
+      className={`fixed inset-0 z-[100] hidden md:flex flex-col items-center justify-center bg-white transition-all duration-800 ease-[cubic-bezier(0.85,0,0.15,1)] cursor-pointer select-none ${stage === "exit" ? "-translate-y-full shadow-2xl opacity-95" : "translate-y-0 opacity-100"
         }`}
       aria-label="Welcome Intro Animation - Bấm bất kỳ đâu để vào trang"
       title="Bấm để vào trang ngay"

@@ -49,16 +49,9 @@ import {
 } from "@/hooks/use-cache-polling";
 import { useFavorites } from "@/hooks/use-favorites";
 import { useAuth } from "@/contexts/auth-context";
-import {
-  Carousel,
-  CarouselContent,
-  CarouselItem,
-  CarouselNext,
-  CarouselPrevious,
-  type CarouselApi,
-} from "@/components/ui/carousel";
 import { AdsSpyFilterPanel } from "@/components/ads-spy/ads-spy-filter-panel";
 import { AdsSpyResultsToolbar } from "@/components/ads-spy/ads-spy-results-toolbar";
+import { AdsSpyHero } from "@/components/ads-spy/ads-spy-hero";
 import { YoutubeAdsFilters } from "@/components/ads-spy/youtube-ads-filters";
 import { useSearchQuota } from "@/hooks/use-search-quota";
 import { SearchQuotaBadge } from "@/components/search-quota-badge";
@@ -125,138 +118,6 @@ const ShowVideosSelect = memo(
   )
 );
 ShowVideosSelect.displayName = "ShowVideosSelect";
-
-// 📌 Tích hợp 3 Affiliate Banners kèm Slogan kích thích chuyển đổi (Theme tối)
-const heroSlides = [
-  {
-    badge: "Scale Up Doanh Thu",
-    title: "Tiếp Cận 70 Triệu Khách Hàng Zalo",
-    description: "Tối ưu chi phí, bùng nổ đơn hàng với Zalo Ads. Giải pháp quảng cáo nội địa hiệu quả nhất hiện nay.",
-    buttonText: "Nhận Ưu Đãi Zalo Ads",
-    buttonHref: "https://shorten.asia/QGjMfDbB",
-    image: "/zalo_ad.png",
-    alt: "Zalo Ads Platform"
-  },
-  {
-    badge: "Công Cụ Livestream #1",
-    title: "Livestream Đa Nền Tảng Chuyên Nghiệp",
-    description: "Phát lại video có sẵn, tăng mắt xem tự nhiên và chốt sale tự động với GoStream.",
-    buttonText: "Dùng Thử GoStream Miễn Phí",
-    buttonHref: "https://shorten.asia/befQzneV",
-    image: "/gostream.png",
-    alt: "GoStream Livestream Tool"
-  },
-  {
-    badge: "Nâng Cấp Kỹ Năng",
-    title: "Trở Thành Chuyên Gia Digital Marketing",
-    description: "Khóa học thực chiến từ cơ bản đến nâng cao trên Gitiho. Áp dụng ngay để vít ads ra đơn.",
-    buttonText: "Đăng Ký Khóa Học Gitiho",
-    buttonHref: "https://shorten.asia/TY1pP1AR",
-    image: "/gitiho.png",
-    alt: "Gitiho Online Courses"
-  },
-];
-
-const HeroSlider = memo(() => {
-  const [api, setApi] = useState<CarouselApi>();
-  const [current, setCurrent] = useState(0);
-
-  useEffect(() => {
-    if (!api) return;
-
-    const onSelect = () => {
-      setCurrent(api.selectedScrollSnap());
-    };
-
-    api.on("select", onSelect);
-
-    const timer = setInterval(() => {
-      api.scrollNext();
-    }, 4500);
-
-    return () => {
-      api.off("select", onSelect);
-      clearInterval(timer);
-    };
-  }, [api]);
-
-  return (
-    <section className="relative w-full overflow-hidden bg-slate-950 py-12 md:py-20 text-white border-b border-slate-800">
-      <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center opacity-10" />
-      <div className="absolute top-10 left-10 w-72 h-72 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-cyan-400/10 rounded-full blur-3xl pointer-events-none" />
-
-      <div className="container relative z-10 mx-auto px-4">
-        <Carousel
-          setApi={setApi}
-          opts={{ loop: true }}
-          className="w-full max-w-5xl mx-auto"
-        >
-          <CarouselContent>
-            {heroSlides.map((slide, idx) => (
-              <CarouselItem key={idx}>
-                <div className="flex flex-col md:flex-row items-center justify-between gap-8 px-4 md:px-8 py-4">
-                  <div className="flex-1 text-center md:text-left space-y-4">
-                    <div className="inline-flex items-center gap-2 rounded-full bg-slate-800/80 border border-slate-700 px-4 py-1.5 text-xs font-semibold text-indigo-400 uppercase tracking-wider">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      {slide.badge}
-                    </div>
-                    <h1 className="text-2xl font-black tracking-tight text-white md:text-4xl lg:text-5xl leading-tight">
-                      {slide.title}
-                    </h1>
-                    <p className="text-sm md:text-base text-slate-300 max-w-xl leading-relaxed">
-                      {slide.description}
-                    </p>
-                    {slide.buttonText && (
-                      <div className="pt-2">
-                        <Button
-                          asChild
-                          size="lg"
-                          className="rounded-full gap-2 bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/30 transition-all hover:-translate-y-1"
-                        >
-                          <a href={slide.buttonHref} target="_blank" rel="noopener noreferrer">
-                            {slide.buttonText}
-                            <ArrowRight className="h-4 w-4" />
-                          </a>
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex-1 w-full max-w-md relative rounded-2xl overflow-hidden border border-slate-700 shadow-2xl shadow-indigo-950/50 group">
-                    <div className="aspect-video w-full bg-slate-900 relative">
-                      <Image
-                        src={slide.image}
-                        alt={slide.alt}
-                        fill
-                        className="object-cover transition-transform duration-500 group-hover:scale-105"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </CarouselItem>
-            ))}
-          </CarouselContent>
-          <CarouselPrevious className="left-2 md:-left-8 border-slate-700 bg-slate-800/80 text-white hover:bg-slate-700 hover:text-white" />
-          <CarouselNext className="right-2 md:-right-8 border-slate-700 bg-slate-800/80 text-white hover:bg-slate-700 hover:text-white" />
-        </Carousel>
-
-        <div className="flex justify-center gap-2 mt-8">
-          {heroSlides.map((_, idx) => (
-            <button
-              key={idx}
-              onClick={() => api?.scrollTo(idx)}
-              className={`h-2 rounded-full transition-all duration-300 ${current === idx ? "w-8 bg-indigo-500" : "w-2 bg-slate-700 hover:bg-slate-500"
-                }`}
-              aria-label={`Go to slide ${idx + 1}`}
-            />
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-});
-HeroSlider.displayName = "HeroSlider";
 
 // Cute No Data Component - Chuyển sang theme sáng
 const NoDataDisplay = memo(
@@ -775,8 +636,8 @@ export default function MKTPage() {
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white">
       <Header />
 
-      {/* Hero Section Slider giữ nguyên nền đen để nổi bật */}
-      <HeroSlider />
+      {/* Hero Section */}
+      <AdsSpyHero platform="youtube" quota={quota} onUpgradeClick={openUpgradeModal} />
 
       <main className="container px-4 md:px-6 lg:px-8 py-8 relative z-20">
         <div className="grid gap-8 lg:grid-cols-[290px_minmax(0,1fr)] xl:grid-cols-[310px_minmax(0,1fr)] items-start">
