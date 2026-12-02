@@ -17,7 +17,7 @@ export async function GET(request: NextRequest) {
 
     const q = searchParams.get("q") || searchParams.get("text") || "";
     const rawMarket = searchParams.get("market") || searchParams.get("country") || "ALL";
-    const market = rawMarket.toUpperCase() as "ALL" | "VN" | "GLOBAL";
+    const market = rawMarket.toUpperCase() as "ALL" | "VN" | "TH" | "LA" | "GLOBAL";
     const rawPlatform = searchParams.get("platform") || "ALL";
     const platform = rawPlatform.toUpperCase() as "ALL" | "LANDING" | "MESSENGER" | "WHATSAPP";
     const rawSort = searchParams.get("sort") || "date_desc";
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
 
     const result = await getWinningProductsList({
       q,
-      market: ["ALL", "VN", "GLOBAL"].includes(market) ? market : "ALL",
+      market: ["ALL", "VN", "TH", "LA", "GLOBAL"].includes(market) ? market : "ALL",
       platform: ["ALL", "LANDING", "MESSENGER", "WHATSAPP"].includes(platform) ? platform : "ALL",
       sort,
       page: isNaN(page) ? 1 : page,

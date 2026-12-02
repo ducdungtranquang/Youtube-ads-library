@@ -37,6 +37,10 @@ const COUNTRY_MAP: Record<string, { code: string; name: string; flag: string }> 
   "đức": { code: "de", name: "Đức", flag: "🇩🇪" },
   "nam phi": { code: "za", name: "Nam Phi", flag: "🇿🇦" },
   "campuchia": { code: "kh", name: "Campuchia", flag: "🇰🇭" },
+  "thái lan": { code: "th", name: "Thái Lan", flag: "🇹🇭" },
+  "thailand": { code: "th", name: "Thái Lan", flag: "🇹🇭" },
+  "lào": { code: "la", name: "Lào", flag: "🇱🇦" },
+  "laos": { code: "la", name: "Lào", flag: "🇱🇦" },
   "úc": { code: "au", name: "Úc (Australia)", flag: "🇦🇺" },
   "ba lan": { code: "pl", name: "Ba Lan", flag: "🇵🇱" },
   "colombia": { code: "co", name: "Colombia", flag: "🇨🇴" },
@@ -438,7 +442,7 @@ export async function revalidateWinningProductsCache(): Promise<{ success: boole
  */
 export async function getWinningProductsList(params: {
   q?: string;
-  market?: "ALL" | "VN" | "GLOBAL";
+  market?: "ALL" | "VN" | "TH" | "LA" | "GLOBAL";
   platform?: "ALL" | "LANDING" | "MESSENGER" | "WHATSAPP";
   sort?: WinningProductSortOption;
   page?: number;
@@ -454,6 +458,8 @@ export async function getWinningProductsList(params: {
   stats: {
     total: number;
     vn_count: number;
+    th_count: number;
+    la_count: number;
     global_count: number;
     landing_count: number;
     messenger_count: number;
@@ -466,6 +472,8 @@ export async function getWinningProductsList(params: {
   // Đếm thống kê tổng
   const totalAll = allItems.length;
   const vnCount = allItems.filter((i) => i.market_type === "VN").length;
+  const thCount = allItems.filter((i) => i.country_code === "th").length;
+  const laCount = allItems.filter((i) => i.country_code === "la").length;
   const globalCount = allItems.filter((i) => i.market_type === "GLOBAL").length;
   const landingCount = allItems.filter((i) => i.platform_type === "LANDING").length;
   const messengerCount = allItems.filter((i) => i.platform_type === "MESSENGER").length;
@@ -473,10 +481,14 @@ export async function getWinningProductsList(params: {
 
   let filtered = allItems;
 
-  // 1. Lọc theo Thị trường: Nước ngoài vs Việt Nam
+  // 1. Lọc theo Thị trường / Quốc gia
   const marketFilter = (params.market || "ALL").toUpperCase();
   if (marketFilter === "VN") {
     filtered = filtered.filter((i) => i.market_type === "VN");
+  } else if (marketFilter === "TH") {
+    filtered = filtered.filter((i) => i.country_code === "th");
+  } else if (marketFilter === "LA") {
+    filtered = filtered.filter((i) => i.country_code === "la");
   } else if (marketFilter === "GLOBAL") {
     filtered = filtered.filter((i) => i.market_type === "GLOBAL");
   }
@@ -584,6 +596,8 @@ export async function getWinningProductsList(params: {
     stats: {
       total: totalAll,
       vn_count: vnCount,
+      th_count: thCount,
+      la_count: laCount,
       global_count: globalCount,
       landing_count: landingCount,
       messenger_count: messengerCount,

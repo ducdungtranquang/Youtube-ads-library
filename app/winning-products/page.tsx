@@ -93,9 +93,9 @@ function WinningProductsContent() {
 
   // Filter States
   const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") || "");
-  const [marketFilter, setMarketFilter] = useState<"ALL" | "VN" | "GLOBAL">(() => {
+  const [marketFilter, setMarketFilter] = useState<"ALL" | "VN" | "TH" | "LA" | "GLOBAL">(() => {
     const raw = searchParams.get("market")?.toUpperCase();
-    return raw === "VN" || raw === "GLOBAL" ? raw : "ALL";
+    return raw === "VN" || raw === "TH" || raw === "LA" || raw === "GLOBAL" ? raw : "ALL";
   });
   const [platformFilter, setPlatformFilter] = useState<"ALL" | "LANDING" | "MESSENGER" | "WHATSAPP">(() => {
     const raw = searchParams.get("platform")?.toUpperCase();
@@ -117,6 +117,8 @@ function WinningProductsContent() {
   const [stats, setStats] = useState({
     total: 0,
     vn_count: 0,
+    th_count: 0,
+    la_count: 0,
     global_count: 0,
     landing_count: 0,
     messenger_count: 0,
@@ -145,7 +147,7 @@ function WinningProductsContent() {
   // Fetch products from API (Cached Google Sheets data)
   const fetchProducts = useCallback(async (
     qVal: string,
-    mVal: "ALL" | "VN" | "GLOBAL",
+    mVal: "ALL" | "VN" | "TH" | "LA" | "GLOBAL",
     pVal: "ALL" | "LANDING" | "MESSENGER" | "WHATSAPP",
     sortVal: WinningProductSortOption,
     pageVal: number
@@ -271,7 +273,7 @@ function WinningProductsContent() {
     setModalOpen(true);
   };
 
-  const handleMarketChange = (m: "ALL" | "VN" | "GLOBAL") => {
+  const handleMarketChange = (m: "ALL" | "VN" | "TH" | "LA" | "GLOBAL") => {
     startTransition(() => {
       setMarketFilter(m);
       setPage(1);
@@ -845,6 +847,54 @@ function WinningProductsContent() {
                         ) : (
                           <>
                             <span>{stats.vn_count || 0}</span>
+                            <Lock className="h-2.5 w-2.5" />
+                          </>
+                        )}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleMarketChange("TH")}
+                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                        marketFilter === "TH"
+                          ? "bg-indigo-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      <span>🇹🇭 Thái Lan</span>
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                        marketFilter === "TH" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+                      }`}>
+                        {isUnlimited ? (
+                          stats.th_count || 0
+                        ) : (
+                          <>
+                            <span>{stats.th_count || 0}</span>
+                            <Lock className="h-2.5 w-2.5" />
+                          </>
+                        )}
+                      </span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleMarketChange("LA")}
+                      className={`flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all cursor-pointer whitespace-nowrap ${
+                        marketFilter === "LA"
+                          ? "bg-emerald-600 text-white shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
+                      }`}
+                    >
+                      <span>🇱🇦 Lào</span>
+                      <span className={`text-[10px] font-mono px-2 py-0.5 rounded-full flex items-center gap-1 ${
+                        marketFilter === "LA" ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700"
+                      }`}>
+                        {isUnlimited ? (
+                          stats.la_count || 0
+                        ) : (
+                          <>
+                            <span>{stats.la_count || 0}</span>
                             <Lock className="h-2.5 w-2.5" />
                           </>
                         )}
