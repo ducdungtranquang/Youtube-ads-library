@@ -23,6 +23,7 @@ export const COUNTRIES: CountryItem[] = [
   { code: "TH", name: "Thái Lan", enName: "Thailand", flag: "🇹🇭" },
   { code: "LA", name: "Lào", enName: "Laos", flag: "🇱🇦" },
   { code: "KH", name: "Campuchia", enName: "Cambodia", flag: "🇰🇭" },
+  { code: "ID", name: "Indonesia", enName: "Indonesia", flag: "🇮🇩" },
   { code: "OTHER", name: "Các nước khác", enName: "Other countries", flag: "🌐" },
 ];
 
@@ -31,6 +32,7 @@ export const POPULAR_PRESET_COUNTRIES = [
   { code: "TH", label: "Thái Lan", flag: "🇹🇭" },
   { code: "LA", label: "Lào", flag: "🇱🇦" },
   { code: "KH", label: "Campuchia", flag: "🇰🇭" },
+  { code: "ID", label: "Indonesia", flag: "🇮🇩" },
   { code: "OTHER", label: "Các nước khác", flag: "🌐" },
 ];
 

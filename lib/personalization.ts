@@ -1,6 +1,6 @@
 export const ACCESS_TOKEN_COOKIE = 'ast_access_token'
 
-export type MarketCode = 'vn' | 'th' | 'kh' | 'la' | 'other'
+export type MarketCode = 'vn' | 'th' | 'kh' | 'la' | 'id' | 'other'
 export type BudgetRange = 'under_10m' | '10_50m' | '50_200m' | '200m_1b' | 'over_1b' | 'none'
 export type UseCaseType = 'find_winning' | 'spy_competitor' | 'research' | 'other'
 
@@ -26,6 +26,7 @@ export const MARKET_OPTIONS: Array<{ value: MarketCode; label: string; flag: str
   { value: 'th', label: 'Thái Lan', flag: '🇹🇭' },
   { value: 'kh', label: 'Campuchia', flag: '🇰🇭' },
   { value: 'la', label: 'Lào', flag: '🇱🇦' },
+  { value: 'id', label: 'Indonesia', flag: '🇮🇩' },
   { value: 'other', label: 'Khác', flag: '🌐' },
 ]
 

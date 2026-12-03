@@ -114,7 +114,7 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
                   {isFacebook
-                    ? "Kết hợp từ khóa ngách + bộ lọc Quốc gia (VN, Thái Lan, Lào, Campuchia) và sắp xếp theo Điểm Scaling."
+                    ? "Kết hợp từ khóa ngách + bộ lọc Quốc gia (VN, Thái Lan, Lào, Campuchia, Indonesia) và sắp xếp theo Điểm Scaling."
                     : "Lọc theo Quốc gia, Danh mục và khoảng Ngày đăng để tìm video quảng cáo đang chạy ngân sách lớn."}
                 </p>
               </div>

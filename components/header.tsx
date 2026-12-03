@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth-context"
-import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal } from "lucide-react"
+import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,8 +48,8 @@ export function Header() {
     { href: "/mkt", icon: TrendingUp, label: "Youtube Ads" },
     { href: "/facebook-ads-search", icon: Video, label: "Facebook Ads" },
     { href: "/winning-products", icon: Trophy, label: "Winning Products", badge: "Beta" },
+    { href: "/data-scraper", icon: Radar, label: "Quét dữ liệu", badge: "Sắp ra mắt" },
     { href: "/tutorials", icon: MonitorPlay, label: "Hướng dẫn" },
-    { href: "/affiliate", icon: Gift, label: "Tiếp thị" },
     { href: "/favorites", icon: Heart, label: "Yêu thích" },
   ]
   return (
@@ -91,7 +91,7 @@ export function Header() {
                     <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
                     <span>Lối tắt nhanh</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Truy cập Dashboard & Blog</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">Dashboard, Blog & Tiếp thị</p>
                 </div>
 
                 <DropdownMenuItem asChild className="focus:bg-indigo-600/15 focus:text-indigo-300 cursor-pointer rounded-lg p-2.5 transition-colors">
@@ -124,6 +124,23 @@ export function Header() {
                         )}
                       </div>
                       <div className="text-[11px] text-slate-400 truncate">Kinh nghiệm chạy Ads & cập nhật</div>
+                    </div>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild className="focus:bg-emerald-600/15 focus:text-emerald-300 cursor-pointer rounded-lg p-2.5 transition-colors">
+                  <Link href="/affiliate" className="flex items-center gap-3 w-full">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                      <Gift className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-white flex items-center gap-1.5">
+                        Tiếp thị (Affiliate)
+                        {pathname === "/affiliate" && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">Giới thiệu bạn bè & nhận hoa hồng</div>
                     </div>
                   </Link>
                 </DropdownMenuItem>
@@ -244,6 +261,14 @@ export function Header() {
                   >
                     <NotebookText className="h-5 w-5 text-sky-400" />
                     <span>Blog & Kiến thức</span>
+                  </Link>
+                  <Link
+                    href="/affiliate"
+                    className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <Gift className="h-5 w-5 text-emerald-400" />
+                    <span>Tiếp thị (Affiliate)</span>
                   </Link>
                   <Link
                     href="/pricing"
