@@ -141,7 +141,7 @@ export function ProductDetailModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton={false}
-        className="w-[96vw] max-w-4xl h-[90vh] max-h-[calc(100vh-3.5rem)] p-0 overflow-hidden flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl z-[100]"
+        className="w-[96vw] max-w-4xl max-h-[90vh] p-0 overflow-hidden flex flex-col rounded-3xl bg-white border border-slate-200 shadow-2xl z-[100]"
       >
         {/* Pinned Sticky Header (Always fixed at top, never scrolls away) */}
         <div className="sticky top-0 z-30 flex items-start justify-between border-b border-slate-100 bg-white/95 backdrop-blur-md px-5 sm:px-7 py-4 shrink-0">
@@ -243,7 +243,7 @@ export function ProductDetailModal({
         </div>
 
         {/* Scrollable Modal Body */}
-        <div className="flex-1 overflow-y-auto px-5 sm:px-7 py-5 space-y-6">
+        <div className="flex-1 min-h-0 overflow-y-auto px-5 sm:px-7 py-5 sm:py-6 space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
             {/* Cột trái (5 cột): Ảnh Sản Phẩm */}
             <div className="md:col-span-5 space-y-3">

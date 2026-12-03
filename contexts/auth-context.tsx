@@ -3,7 +3,17 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { User, Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
+import { ACCESS_TOKEN_COOKIE } from '@/lib/personalization'
 import { useRouter } from 'next/navigation'
+
+function syncAccessTokenCookie(accessToken?: string | null) {
+  if (typeof document === 'undefined') return
+  if (accessToken) {
+    document.cookie = `${ACCESS_TOKEN_COOKIE}=${accessToken}; path=/; max-age=${7 * 24 * 3600}; SameSite=Lax`
+  } else {
+    document.cookie = `${ACCESS_TOKEN_COOKIE}=; path=/; max-age=0; SameSite=Lax`
+  }
+}
 
 interface AuthContextType {
   user: User | null
@@ -94,6 +104,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     
     // Get initial session
     supabase.auth.getSession().then(({ data: { session } }) => {
+      syncAccessTokenCookie(session?.access_token)
       setSession(session)
       setUser((prevUser) => {
         const nextUser = session?.user ?? null
@@ -119,6 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
+      syncAccessTokenCookie(session?.access_token)
       setSession(session)
       setUser((prevUser) => {
         const nextUser = session?.user ?? null

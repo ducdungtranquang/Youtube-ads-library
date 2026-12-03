@@ -129,7 +129,7 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
 
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-bold uppercase tracking-wider mb-1">
             <ShieldAlert className="h-3 w-3 text-rose-400" />
-            Đã đạt giới hạn tìm kiếm hôm nay (3 lượt)
+            Đã đạt giới hạn tìm kiếm hôm nay (6 lượt)
           </div>
 
           <h2 className="text-lg sm:text-xl md:text-2xl font-black tracking-tight text-white pr-7 sm:pr-0">
@@ -137,7 +137,7 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
           </h2>
 
           <p className="mt-1 text-xs text-slate-300 max-w-lg mx-auto leading-relaxed line-clamp-2 sm:line-clamp-none">
-            Tài khoản <span className="font-bold text-amber-400">Miễn phí</span> vẫn xem được Full thông tin quảng cáo nhưng giới hạn 3 lượt tìm kiếm/ngày và không xem được Winning Products. Nâng cấp ngay để tìm kiếm không giới hạn, xem Winning Products và nhận 3–5 sản phẩm tiềm năng mỗi tuần!
+            Tài khoản <span className="font-bold text-amber-400">Miễn phí</span> vẫn xem được Full thông tin quảng cáo nhưng giới hạn 6 lượt tìm kiếm/ngày và không xem được Winning Products. Nâng cấp ngay để tìm kiếm không giới hạn, xem Winning Products và nhận 3–5 sản phẩm tiềm năng mỗi tuần!
           </p>
         </div>
 

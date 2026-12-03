@@ -344,6 +344,20 @@ export function SupportChatWidget() {
             </button>
           </div>
 
+          {/* Hotline hỗ trợ trực tiếp */}
+          <div className="px-4 py-2 bg-rose-50/80 dark:bg-rose-950/30 border-b border-rose-100 dark:border-rose-900/50 flex items-center justify-between text-[11px]">
+            <span className="text-slate-600 dark:text-slate-300 font-medium flex items-center gap-1.5">
+              <Phone className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
+              <span>Hotline / Zalo hỗ trợ:</span>
+            </span>
+            <a
+              href="tel:0353308330"
+              className="font-bold font-mono text-rose-600 dark:text-rose-400 hover:underline tracking-wide"
+            >
+              0353308330
+            </a>
+          </div>
+
           {/* Thanh hiển thị trạng thái gói cước & Quota (Chỉ hiện khi đã đăng nhập) */}
           {user && (
             <div className="px-4 py-2 bg-slate-50 dark:bg-slate-800/70 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between text-[11px]">

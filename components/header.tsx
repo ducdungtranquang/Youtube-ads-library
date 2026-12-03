@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth-context"
-import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay } from "lucide-react"
+import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -278,6 +278,14 @@ export function Header() {
                       </div>
                     </div>
                     <Link
+                      href="/settings/personalization"
+                      className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <SlidersHorizontal className="h-5 w-5" />
+                      Cá nhân hóa
+                    </Link>
+                    <Link
                       href="/change-password"
                       className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
                       onClick={() => setMobileMenuOpen(false)}
@@ -405,6 +413,12 @@ export function Header() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-slate-800" />
+                <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
+                  <Link href="/settings/personalization">
+                    <SlidersHorizontal className="mr-2 h-4 w-4 text-indigo-400" />
+                    Cá nhân hóa
+                  </Link>
+                </DropdownMenuItem>
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/change-password">
                     <User className="mr-2 h-4 w-4" />

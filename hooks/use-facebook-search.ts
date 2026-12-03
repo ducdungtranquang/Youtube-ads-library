@@ -99,6 +99,9 @@ export function useFacebookAdsSearch() {
         // Gọi route NextJS nội bộ để ẩn endpoint thật và kèm xác thực server-side
         const res = await fetch(`/api/search/facebook-ads?${queryString}`, {
           method: "GET",
+          headers: {
+            Authorization: `Bearer ${session.access_token}`,
+          },
           signal: controller.signal,
         });
 

@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { facebookAdsCache } from "@/lib/cache/facebook-ads-cache";
 import { serverRateLimiter } from "@/lib/server-rate-limiter";
+import { getServerSessionUser } from "@/lib/supabase-server";
+import { ACCESS_TOKEN_COOKIE } from "@/lib/personalization";
 
 const SEARCH_API_URL = (process.env.SEARCH_API_URL || "http://192.168.0.125:80").replace(/\/+$/, "");
 const INTERNAL_SECRET_HEADER = "x-fb-internal-token";
@@ -91,15 +93,25 @@ export async function GET(request: NextRequest) {
     }
 
     // 🌐 Cache MISS -> Chuyển tiếp request sang Backend Search API
+    const authHeader = request.headers.get("Authorization");
+    const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    const accessToken = bearerToken || request.cookies.get(ACCESS_TOKEN_COOKIE)?.value || null;
+    const { user } = await getServerSessionUser(accessToken);
+
     const queryString = searchParams.toString();
     const targetUrl = `${SEARCH_API_URL}/api/ads/search${queryString ? `?${queryString}` : ""}`;
+
+    const backendHeaders: Record<string, string> = {
+      [INTERNAL_SECRET_HEADER]: INTERNAL_SECRET_VALUE,
+    };
+    if (user?.id) {
+      backendHeaders["x-user-id"] = user.id;
+    }
 
     const timeoutMs = Number(process.env.BACKEND_TIMEOUT_MS) || 60000; // 60 giây timeout
     const res = await fetch(targetUrl, {
       method: "GET",
-      headers: {
-        [INTERNAL_SECRET_HEADER]: INTERNAL_SECRET_VALUE,
-      },
+      headers: backendHeaders,
       signal: AbortSignal.timeout(timeoutMs),
     });
 
