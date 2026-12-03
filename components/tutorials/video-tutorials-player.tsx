@@ -63,7 +63,7 @@ export function VideoTutorialsPlayer({
 
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Xem trực tiếp tại web • 3 bài học tinh gọn</span>
+            <span>Xem trực tiếp tại web • {TUTORIAL_VIDEOS.length} bài học tinh gọn</span>
           </div>
         </div>
       )}

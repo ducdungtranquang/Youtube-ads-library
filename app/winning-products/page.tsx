@@ -328,12 +328,30 @@ function WinningProductsContent() {
                   Dữ liệu trích xuất từ Meta Ads Library, kèm giá bán, số ads chạy, thời gian chạy và liên kết trực tiếp tới trang đích đối thủ.
                 </p>
 
-                <div className="pt-1">
+                <div className="pt-2 flex flex-wrap items-center gap-3">
                   <SearchQuotaBadge
                     quota={quota}
                     loading={isCheckingAccess}
                     onUpgradeClick={() =>
                       handleLockedAction("Nâng cấp gói Unlimited để mở khóa toàn bộ kho Winning Products!")
+                    }
+                  />
+
+                  <VideoTutorialModal
+                    initialVideoId="tim-hieu-winning-product"
+                    triggerButton={
+                      <button
+                        type="button"
+                        className="group inline-flex items-center gap-2.5 min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-extrabold text-slate-950 bg-gradient-to-r from-amber-300 via-amber-400 to-orange-400 hover:from-amber-200 hover:to-orange-300 shadow-lg shadow-amber-500/25 border border-amber-200/80 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 cursor-pointer"
+                      >
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-950 text-amber-300 group-hover:scale-110 transition-transform">
+                          <Play className="h-3 w-3 fill-amber-300 ml-0.5" />
+                        </span>
+                        <span>Hướng Dẫn Tìm Hiểu Winning Product</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-slate-950/15 text-slate-950 border border-slate-950/15">
+                          Video
+                        </span>
+                      </button>
                     }
                   />
                 </div>

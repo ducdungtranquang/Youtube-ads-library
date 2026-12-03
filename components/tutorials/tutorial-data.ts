@@ -169,5 +169,27 @@ export const TUTORIAL_VIDEOS: VideoTutorial[] = [
     ],
     actionLabel: "Thực hành săn Hàng Win ngay",
     actionHref: "/winning-products"
+  },
+  {
+    id: "tim-hieu-winning-product",
+    youtubeId: "iZC1NjcjbFU",
+    step: 8,
+    badge: "Bài 8 • Winning Product",
+    badgeColor: "bg-amber-500/15 text-amber-700 border-amber-400/60 dark:text-amber-300",
+    title: "Hướng dẫn tìm hiểu & khai thác mục Winning Product",
+    subtitle: "Cách sử dụng kho Sản Phẩm Chiến Thắng để chọn hàng win nhanh và hiệu quả nhất",
+    category: "Winning Products",
+    duration: "Hướng dẫn chi tiết",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "Video hướng dẫn chi tiết cách đọc dữ liệu, lọc thị trường, kiểm tra số ads chạy, thời gian chạy và khai thác hiệu quả kho Winning Products trên Ads Spy Tool để tìm ra sản phẩm tiềm năng nhanh chóng.",
+    keyTakeaways: [
+      "Cách lọc nhanh sản phẩm chiến thắng theo thị trường (Việt Nam, Thái Lan, Lào, Campuchia, Quốc tế).",
+      "Ý nghĩa các chỉ số cốt lõi: số lượng ads đang chạy, thời gian chạy và dạng chạy (Landing Page / Messenger).",
+      "Cách kiểm tra trực tiếp Facebook Ad Library và trang đích của đối thủ từ mỗi thẻ sản phẩm.",
+      "Quy trình lưu sản phẩm yêu thích và phân tích trước khi lên chiến dịch test ngân sách."
+    ],
+    actionLabel: "Khám phá Winning Products ngay",
+    actionHref: "/winning-products"
   }
 ];
