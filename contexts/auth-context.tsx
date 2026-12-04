@@ -222,6 +222,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     }
     const { error } = await supabase.auth.signOut()
+    if (error) {
+      await supabase.auth.signOut({ scope: 'local' }).catch(() => {})
+    }
+    syncAccessTokenCookie(null)
+    setSession(null)
+    setUser(null)
     return { error }
   }
 

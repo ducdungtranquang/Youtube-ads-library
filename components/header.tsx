@@ -47,7 +47,7 @@ export function Header() {
     { href: "/", icon: Search, label: "Trang chủ" },
     { href: "/mkt", icon: TrendingUp, label: "Youtube Ads" },
     { href: "/facebook-ads-search", icon: Video, label: "Facebook Ads" },
-    { href: "/winning-products", icon: Trophy, label: "Winning Products", badge: "Beta" },
+    { href: "/winning-products", icon: Trophy, label: "Winning Products" },
     { href: "/data-scraper", icon: Radar, label: "Quét dữ liệu", badge: "Sắp ra mắt" },
     { href: "/tutorials", icon: MonitorPlay, label: "Hướng dẫn" },
     { href: "/favorites", icon: Heart, label: "Yêu thích" },
@@ -195,13 +195,20 @@ export function Header() {
           {/* Mobile Menu Button - Show on 1024px and below */}
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="sm" className="xl:hidden text-slate-300 hover:text-white hover:bg-slate-900">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="xl:hidden h-11 w-11 text-slate-300 hover:text-white hover:bg-slate-900 cursor-pointer focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Mở menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="w-80 bg-slate-950 border-r border-slate-800 text-slate-100">
-              <SheetHeader>
+            <SheetContent
+              side="left"
+              className="w-[86vw] max-w-80 bg-slate-950 border-r border-slate-800 text-slate-100 p-0 flex flex-col h-[100dvh]"
+            >
+              <SheetHeader className="px-5 pt-5 pb-3 border-b border-slate-800/80 shrink-0">
                 <SheetTitle className="flex items-center gap-3 text-white">
                   <div className="relative flex h-9 w-9 items-center justify-center rounded-full bg-slate-900 border border-indigo-500/30 overflow-hidden">
                     <Image
@@ -211,80 +218,127 @@ export function Header() {
                       className="object-cover"
                     />
                   </div>
-                  Menu
+                  <span>Menu</span>
                 </SheetTitle>
               </SheetHeader>
-              <div className="mt-8 flex flex-col space-y-4">
+
+              <div className="flex-1 min-h-0 overflow-y-auto px-4 py-3 space-y-4 overscroll-contain">
                 {/* Navigation Items */}
-                {navigationItems.map((item) => {
-                  const Icon = item.icon
-                  const isActive = pathname === item.href
-                  return (
-                    <Link
-                      key={item.href}
-                      href={item.href}
-                      className={`flex items-center justify-between rounded-lg p-3 text-sm font-medium transition-colors ${isActive
-                        ? 'text-indigo-400 bg-indigo-500/10 border border-indigo-500/20'
-                        : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                        }`}
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Icon className="h-5 w-5" />
-                        <span>{item.label}</span>
-                      </div>
-                      {/* {item.badge && (
-                        <span className="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-md shadow-amber-400/30 tracking-wider animate-pulse">
-                          {item.badge}
-                        </span>
-                      )} */}
-                    </Link>
-                  )
-                })}
+                <div className="space-y-1">
+                  {navigationItems.map((item) => {
+                    const Icon = item.icon
+                    const isActive = pathname === item.href
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`flex items-center justify-between rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${isActive
+                          ? 'text-indigo-400 bg-indigo-500/10 border border-indigo-500/20'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                          }`}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <div className="flex items-center gap-3 min-w-0">
+                          <Icon className="h-4 w-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </div>
+                        {item.badge && (
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30 shrink-0">
+                            {item.badge}
+                          </span>
+                        )}
+                      </Link>
+                    )
+                  })}
+                </div>
 
                 <div className="border-t border-slate-800 pt-3 space-y-1">
                   <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Hệ thống & Nội dung
+                    Hệ thống &amp; Nội dung
                   </div>
                   <Link
                     href="/dashboard"
-                    className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                    className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/dashboard"
+                      ? 'text-indigo-400 bg-indigo-500/10 border border-indigo-500/20'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                      }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <LayoutDashboard className="h-5 w-5 text-indigo-400" />
+                    <LayoutDashboard className="h-4 w-4 text-indigo-400 shrink-0" />
                     <span>Bảng điều khiển</span>
                   </Link>
                   <Link
                     href="/blog"
-                    className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                    className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/blog"
+                      ? 'text-sky-400 bg-sky-500/10 border border-sky-500/20'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                      }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <NotebookText className="h-5 w-5 text-sky-400" />
-                    <span>Blog & Kiến thức</span>
+                    <NotebookText className="h-4 w-4 text-sky-400 shrink-0" />
+                    <span>Blog &amp; Kiến thức</span>
                   </Link>
                   <Link
                     href="/affiliate"
-                    className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                    className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/affiliate"
+                      ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                      }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <Gift className="h-5 w-5 text-emerald-400" />
+                    <Gift className="h-4 w-4 text-emerald-400 shrink-0" />
                     <span>Tiếp thị (Affiliate)</span>
                   </Link>
                   <Link
                     href="/pricing"
-                    className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                    className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/pricing"
+                      ? 'text-emerald-400 bg-emerald-500/10 border border-emerald-500/20'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                      }`}
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    <TrendingUp className="h-5 w-5 text-emerald-400" />
+                    <TrendingUp className="h-4 w-4 text-emerald-400 shrink-0" />
                     <span>Bảng giá</span>
                   </Link>
                 </div>
 
-                {/* User Section in Mobile Menu */}
+                {user && (
+                  <div className="border-t border-slate-800 pt-3 space-y-1">
+                    <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                      Tài khoản
+                    </div>
+                    <Link
+                      href="/settings/personalization"
+                      className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/settings/personalization"
+                        ? 'text-indigo-400 bg-indigo-500/10 border border-indigo-500/20'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                        }`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <SlidersHorizontal className="h-4 w-4 text-indigo-400 shrink-0" />
+                      <span>Cá nhân hóa</span>
+                    </Link>
+                    <Link
+                      href="/change-password"
+                      className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/change-password"
+                        ? 'text-indigo-400 bg-indigo-500/10 border border-indigo-500/20'
+                        : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                        }`}
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <User className="h-4 w-4 shrink-0" />
+                      <span>Đổi mật khẩu</span>
+                    </Link>
+                  </div>
+                )}
+              </div>
+
+              {/* Pinned User / Auth Footer in Mobile Menu */}
+              <div className="shrink-0 border-t border-slate-800 bg-slate-950/95 p-4">
                 {user ? (
-                  <div className="border-t border-slate-800 pt-4 space-y-2">
-                    <div className="flex items-center gap-3 p-3 bg-slate-900/50 rounded-lg border border-slate-800">
-                      <Avatar className="h-8 w-8">
+                  <div className="space-y-3">
+                    <div className="flex items-center gap-3 p-2.5 bg-slate-900/70 rounded-xl border border-slate-800">
+                      <Avatar className="h-8 w-8 shrink-0">
                         <AvatarImage
                           src={user.user_metadata?.avatar_url}
                           alt={user.user_metadata?.full_name || user.email}
@@ -293,7 +347,7 @@ export function Header() {
                           {user.user_metadata?.full_name?.charAt(0) || user.email?.charAt(0) || 'U'}
                         </AvatarFallback>
                       </Avatar>
-                      <div className="flex flex-col overflow-hidden">
+                      <div className="flex flex-col overflow-hidden min-w-0">
                         <p className="text-sm font-medium leading-none text-white truncate">
                           {user.user_metadata?.full_name || 'Người dùng'}
                         </p>
@@ -302,45 +356,30 @@ export function Header() {
                         </p>
                       </div>
                     </div>
-                    <Link
-                      href="/settings/personalization"
-                      className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <SlidersHorizontal className="h-5 w-5" />
-                      Cá nhân hóa
-                    </Link>
-                    <Link
-                      href="/change-password"
-                      className="flex items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      <User className="h-5 w-5" />
-                      Đổi mật khẩu
-                    </Link>
                     <button
-                      onClick={() => {
-                        handleSignOut()
+                      type="button"
+                      onClick={async () => {
+                        await handleSignOut()
                         setMobileMenuOpen(false)
                       }}
-                      className="flex w-full items-center gap-3 rounded-lg p-3 text-sm font-medium text-slate-400 hover:text-white hover:bg-slate-900 transition-colors"
+                      className="flex w-full items-center justify-center gap-2 rounded-xl min-h-[44px] px-3 text-sm font-semibold text-rose-400 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/20 transition-colors cursor-pointer"
                     >
-                      <LogOut className="h-5 w-5" />
-                      Đăng xuất
+                      <LogOut className="h-4 w-4" />
+                      <span>Đăng xuất</span>
                     </button>
                   </div>
                 ) : (
-                  <div className="border-t border-slate-800 pt-4 space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
                     <Link
                       href="/login"
-                      className="flex items-center justify-center rounded-lg p-3 text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors border border-slate-800"
+                      className="flex items-center justify-center rounded-xl min-h-[44px] px-3 text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors border border-slate-800 cursor-pointer"
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       Đăng nhập
                     </Link>
                     <Link
                       href="/register"
-                      className="flex items-center justify-center rounded-lg p-3 text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-600/30"
+                      className="flex items-center justify-center rounded-xl min-h-[44px] px-3 text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-600/30 cursor-pointer"
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       Đăng ký
