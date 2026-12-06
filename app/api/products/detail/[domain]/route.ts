@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
       {
         status: 200,
         headers: {
-          "Cache-Control": "public, max-age=0, s-maxage=900, stale-while-revalidate=1800",
+          "Cache-Control": "no-store",
         },
       }
     );

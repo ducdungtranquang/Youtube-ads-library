@@ -1,4 +1,15 @@
 import { WinningProductSortOption } from "@/types/winning-product";
+import { withAllCountryAdsLibraryUrl } from "@/lib/utils";
+
+function buildStableProductId(parts: Array<string | undefined>): string {
+  const raw = parts.map((p) => (p || "").trim().toLowerCase()).join("|");
+  let hash = 2166136261;
+  for (let i = 0; i < raw.length; i++) {
+    hash ^= raw.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return `wp_${(hash >>> 0).toString(36)}`;
+}
 
 /**
  * Service trích xuất và tối ưu hóa dữ liệu Winning Products từ Google Sheets
@@ -332,23 +343,37 @@ async function fetchAndParseSheet(): Promise<SheetWinningProduct[]> {
           "";
         const platform = resolvePlatformType(rawPlatform, raw["Link Landing"] || "");
 
+        const title = (raw["Tên Hàng"] || "").trim();
+        const rawLibraryUrl = (raw["Link Library"] || "").trim();
+        const libraryUrl = withAllCountryAdsLibraryUrl(rawLibraryUrl) || rawLibraryUrl;
+        const landingUrl = (raw["Link Landing"] || "").trim();
+        const pageName = (raw["Tên PAGE"] || "").trim();
+        const scanDate = (raw["Ngày quét"] || "").trim();
+        const stableId = buildStableProductId([
+          rawLibraryUrl || landingUrl,
+          title,
+          pageName,
+          scanDate,
+          String(idx + 1),
+        ]);
+
         return {
-          id: String(idx + 1),
-          title: (raw["Tên Hàng"] || "").trim(),
-          library_url: (raw["Link Library"] || "").trim(),
-          landing_url: (raw["Link Landing"] || "").trim(),
+          id: stableId,
+          title,
+          library_url: libraryUrl,
+          landing_url: landingUrl,
           thumbnail: (raw["Ảnh Sản Phẩm"] || "").trim(),
           price: (raw["Giá Sản Phẩm"] || "").trim(),
           ads_running_count: adsCount,
           duration_days: (raw["Tổng Số Ngày Chạy"] || "").trim(),
-          scan_date: (raw["Ngày quét"] || "").trim(),
+          scan_date: scanDate,
           market: (raw["Thị trường chạy"] || "").trim(),
           market_type: (country.isVN ? "VN" : "GLOBAL") as "VN" | "GLOBAL",
           country_code: country.code,
           country_name: country.name,
           country_flag: country.flag,
           ads_spy_url: (raw["Link Đến ADS SPY TOOL (nếu có)"] || "").trim(),
-          page_name: (raw["Tên PAGE"] || "").trim(),
+          page_name: pageName,
           win_reason: (raw["Lý do WIN"] || "").trim(),
           platform_raw: platform.raw,
           platform_type: platform.type,

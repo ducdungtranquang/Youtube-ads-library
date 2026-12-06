@@ -1,13 +1,15 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth-context"
-import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar } from "lucide-react"
+import { supabase } from "@/lib/supabase"
+import { isAdminSubscriptionEnd } from "@/lib/search-quota"
+import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -28,7 +30,29 @@ import { toast } from "sonner"
 export function Header() {
   const { user, signOut, loading } = useAuth()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [isAdminUser, setIsAdminUser] = useState(false)
   const pathname = usePathname()
+
+  useEffect(() => {
+    if (!user?.id) {
+      setIsAdminUser(false)
+      return
+    }
+    let cancelled = false
+    supabase
+      .from("user_profiles")
+      .select("subscription_end")
+      .eq("id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled) {
+          setIsAdminUser(isAdminSubscriptionEnd(data?.subscription_end))
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [user?.id])
 
   const handleSignOut = async () => {
     try {
@@ -307,6 +331,19 @@ export function Header() {
                     <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                       Tài khoản
                     </div>
+                    {isAdminUser && (
+                      <Link
+                        href="/admin"
+                        className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/admin"
+                          ? 'text-purple-300 bg-purple-500/15 border border-purple-500/30'
+                          : 'text-purple-300 hover:text-white hover:bg-slate-900'
+                          }`}
+                        onClick={() => setMobileMenuOpen(false)}
+                      >
+                        <ShieldCheck className="h-4 w-4 text-purple-400 shrink-0" />
+                        <span>Quản trị (Admin)</span>
+                      </Link>
+                    )}
                     <Link
                       href="/settings/personalization"
                       className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/settings/personalization"
@@ -477,6 +514,14 @@ export function Header() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-slate-800" />
+                {isAdminUser && (
+                  <DropdownMenuItem asChild className="focus:bg-purple-500/20 focus:text-purple-300 cursor-pointer text-purple-300">
+                    <Link href="/admin">
+                      <ShieldCheck className="mr-2 h-4 w-4 text-purple-400" />
+                      Quản trị (Admin)
+                    </Link>
+                  </DropdownMenuItem>
+                )}
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/settings/personalization">
                     <SlidersHorizontal className="mr-2 h-4 w-4 text-indigo-400" />

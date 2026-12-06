@@ -307,7 +307,10 @@ export function ProductCard({
           />
           <button
             type="button"
-            onClick={() => onSelect(product)}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelect(product);
+            }}
             className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
             title="Xem phân tích chi tiết sản phẩm"
             aria-label="Xem chi tiết"

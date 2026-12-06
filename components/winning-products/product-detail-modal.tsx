@@ -16,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { FavoriteButton } from "@/components/favorite-button";
 import { getWinningProductFavoriteId } from "@/lib/favorites";
+import { withAllCountryAdsLibraryUrl } from "@/lib/utils";
 import {
   ExternalLink,
   Flame,
@@ -59,6 +60,7 @@ export function ProductDetailModal({
   const [flagError, setFlagError] = useState(false);
 
   const productId = product?.id || "";
+  const productTitle = product?.title || "";
 
   useEffect(() => {
     setImageError(false);
@@ -76,12 +78,20 @@ export function ProductDetailModal({
       setLoading(true);
       setError(null);
       try {
-        const titleParam = product?.title ? `?title=${encodeURIComponent(product.title)}` : "";
-        const res = await fetch(`/api/products/detail/${encodeURIComponent(productId)}${titleParam}`);
+        const titleParam = productTitle ? `?title=${encodeURIComponent(productTitle)}` : "";
+        const res = await fetch(`/api/products/detail/${encodeURIComponent(productId)}${titleParam}`, {
+          cache: "no-store",
+        });
         const json = await res.json();
         if (isMounted) {
           if (json?.success && json?.data) {
-            setDetail(json.data);
+            const fetchedTitle = (json.data.title || "").trim().toLowerCase();
+            const expectedTitle = productTitle.trim().toLowerCase();
+            if (expectedTitle && fetchedTitle && fetchedTitle !== expectedTitle) {
+              setError("Dữ liệu sản phẩm vừa được cập nhật, vui lòng tải lại danh sách.");
+            } else {
+              setDetail(json.data);
+            }
           } else {
             setError(json?.message || "Không tìm thấy chi tiết sản phẩm.");
           }
@@ -100,13 +110,15 @@ export function ProductDetailModal({
     return () => {
       isMounted = false;
     };
-  }, [open, productId, product]);
+  }, [open, productId, productTitle, product?.library_url]);
 
   // Luôn ưu tiên dữ liệu từ product của card được click (chống lệch dữ liệu Product A thành Product B)
+  const rawLibraryUrl = product?.library_url || detail?.library_url || "";
+  const normalizedLibraryUrl = withAllCountryAdsLibraryUrl(rawLibraryUrl) || rawLibraryUrl;
   const display = {
     ...detail,
     ...product,
-    library_url: product?.library_url || detail?.library_url || "",
+    library_url: normalizedLibraryUrl,
     landing_url: product?.landing_url || detail?.landing_url || "",
     thumbnail: product?.thumbnail || detail?.thumbnail || product?.thumbnail_r2 || detail?.thumbnail_r2 || "",
   };

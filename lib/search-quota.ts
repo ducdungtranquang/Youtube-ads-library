@@ -33,6 +33,13 @@ export function isSubscriptionExpired(subscriptionEnd?: string | null): boolean 
   return !isNaN(endMs) && endMs < Date.now()
 }
 
+export function isAdminSubscriptionEnd(subscriptionEnd?: string | null): boolean {
+  if (!subscriptionEnd) return false
+  const endMs = Date.parse(subscriptionEnd)
+  if (isNaN(endMs)) return false
+  return new Date(endMs).getUTCFullYear() >= 2099
+}
+
 export function formatSubscriptionEndVi(subscriptionEnd?: string | null): string | null {
   if (!subscriptionEnd) return null
   const endMs = Date.parse(subscriptionEnd)
