@@ -9,6 +9,17 @@ export interface PaymentNotificationPayload {
   durationMonths?: number
   referralCode?: string | null
   paidAt?: Date | string
+  subscriptionEnd?: Date | string | null
+}
+
+function createMailTransporter(emailUser: string, emailPass: string) {
+  return nodemailer.createTransport({
+    service: 'gmail',
+    auth: {
+      user: emailUser,
+      pass: emailPass.replace(/\s+/g, ''), // Strip any spaces from app password
+    },
+  })
 }
 
 /**
@@ -199,13 +210,7 @@ async function sendEmailNotification(payload: PaymentNotificationPayload): Promi
   `
 
   try {
-    const transporter = nodemailer.createTransport({
-      service: 'gmail',
-      auth: {
-        user: emailUser,
-        pass: emailPass.replace(/\s+/g, ''), // Strip any spaces from app password
-      },
-    })
+    const transporter = createMailTransporter(emailUser, emailPass)
 
     await transporter.sendMail({
       from: `"Ads Spy Tool" <${emailUser}>`,
@@ -223,22 +228,161 @@ async function sendEmailNotification(payload: PaymentNotificationPayload): Promi
 }
 
 /**
+ * Tự động gửi email cảm ơn cho khách hàng sau khi thanh toán thành công
+ */
+async function sendCustomerThankYouEmail(payload: PaymentNotificationPayload): Promise<boolean> {
+  const emailUser = process.env.EMAIL_USER
+  const emailPass = process.env.EMAIL_PASS
+  const customerEmail = payload.userEmail?.trim()
+
+  if (!emailUser || !emailPass || !customerEmail) {
+    console.warn('[PaymentNotifier] Missing mail credentials or customer email, skipping thank-you email.')
+    return false
+  }
+
+  const formattedAmount = new Intl.NumberFormat('vi-VN', {
+    style: 'currency',
+    currency: 'VND',
+  }).format(payload.amount)
+
+  const paidTime = payload.paidAt
+    ? new Date(payload.paidAt).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+    : new Date().toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
+
+  const formattedEnd = payload.subscriptionEnd
+    ? new Date(payload.subscriptionEnd).toLocaleDateString('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+      })
+    : null
+
+  const durationText = payload.durationMonths ? `${payload.durationMonths} Tháng` : '1 Tháng'
+  const planDisplay = `${payload.planName || 'Gói Unlimited'} (${durationText})`
+  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://ads-spy-tool.tech').replace(/\/+$/, '')
+
+  const html = `
+  <!DOCTYPE html>
+  <html>
+  <head>
+    <meta charset="utf-8">
+    <style>
+      body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #f8fafc; margin: 0; padding: 24px 12px; color: #0f172a; }
+      .container { max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.06); border: 1px solid #e2e8f0; }
+      .header { background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%); color: #ffffff; padding: 32px 24px; text-align: center; }
+      .header h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+      .header p { margin: 8px 0 0 0; opacity: 0.92; font-size: 14px; }
+      .content { padding: 28px 24px; }
+      .greeting { font-size: 15px; line-height: 1.65; color: #334155; margin: 0 0 20px 0; }
+      .summary-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px 18px; margin-bottom: 22px; }
+      .info-table { width: 100%; border-collapse: collapse; }
+      .info-table td { padding: 9px 4px; border-bottom: 1px solid #e2e8f0; font-size: 14px; }
+      .info-table tr:last-child td { border-bottom: none; }
+      .info-table td.label { color: #64748b; width: 42%; font-weight: 500; }
+      .info-table td.value { color: #0f172a; font-weight: 700; text-align: right; }
+      .perks { margin: 0 0 24px 0; padding-left: 18px; color: #334155; font-size: 14px; line-height: 1.75; }
+      .cta-wrap { text-align: center; margin: 24px 0 12px 0; }
+      .cta-btn { display: inline-block; background: #4f46e5; color: #ffffff !important; text-decoration: none; font-weight: 700; font-size: 14px; padding: 12px 28px; border-radius: 10px; }
+      .footer { background: #f8fafc; padding: 18px 24px; text-align: center; font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; line-height: 1.6; }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>Cảm Ơn Bạn Đã Tin Tưởng Ads Spy Tool!</h1>
+        <p>Tài khoản của bạn đã được nâng cấp thành công lên ${planDisplay}</p>
+      </div>
+      <div class="content">
+        <p class="greeting">
+          Xin chào <strong>${customerEmail}</strong>,<br/>
+          Cảm ơn bạn đã hoàn tất thanh toán và đồng hành cùng <strong>Ads Spy Tool</strong>. Gói dịch vụ của bạn đã được kích hoạt tự động và sẵn sàng sử dụng ngay bây giờ.
+        </p>
+
+        <div class="summary-box">
+          <table class="info-table">
+            <tr>
+              <td class="label">Mã đơn hàng:</td>
+              <td class="value">#${payload.orderCode}</td>
+            </tr>
+            <tr>
+              <td class="label">Gói dịch vụ:</td>
+              <td class="value">${planDisplay}</td>
+            </tr>
+            <tr>
+              <td class="label">Số tiền thanh toán:</td>
+              <td class="value" style="color:#059669;">${formattedAmount}</td>
+            </tr>
+            <tr>
+              <td class="label">Thời gian kích hoạt:</td>
+              <td class="value">${paidTime}</td>
+            </tr>
+            ${formattedEnd ? `
+            <tr>
+              <td class="label">Hạn sử dụng đến:</td>
+              <td class="value">${formattedEnd}</td>
+            </tr>` : ''}
+          </table>
+        </div>
+
+        <p style="font-size:14px; font-weight:700; color:#0f172a; margin:0 0 8px 0;">Quyền lợi đã được mở khóa cho bạn:</p>
+        <ul class="perks">
+          <li>Tìm kiếm <strong>Không giới hạn</strong> quảng cáo YouTube Ads &amp; Facebook Ads.</li>
+          <li>Mở khóa toàn bộ kho <strong>Winning Products</strong> cập nhật liên tục.</li>
+          <li>Lưu không giới hạn mẫu quảng cáo &amp; hỗ trợ kỹ thuật ưu tiên.</li>
+        </ul>
+
+        <div class="cta-wrap">
+          <a href="${appUrl}/facebook-ads-search" class="cta-btn">Bắt đầu tìm Ads ngay</a>
+        </div>
+      </div>
+      <div class="footer">
+        Cần hỗ trợ? Liên hệ Hotline/Zalo <strong>0353308330</strong> hoặc phản hồi trực tiếp email này.<br/>
+        &copy; 2026 Ads Spy Tool &bull; QuickBlack Digital Technology
+      </div>
+    </div>
+  </body>
+  </html>
+  `
+
+  try {
+    const transporter = createMailTransporter(emailUser, emailPass)
+
+    await transporter.sendMail({
+      from: `"Ads Spy Tool" <${emailUser}>`,
+      to: customerEmail,
+      subject: `Cảm ơn bạn đã nâng cấp ${planDisplay} trên Ads Spy Tool (#${payload.orderCode})`,
+      html,
+    })
+
+    console.log('[PaymentNotifier] Customer thank-you email sent successfully to', customerEmail)
+    return true
+  } catch (error) {
+    console.error('[PaymentNotifier] Error sending customer thank-you email:', error)
+    return false
+  }
+}
+
+/**
  * Unified notification dispatcher
- * Dispatches to both Slack and Email in parallel without blocking main payment response.
+ * Dispatches to Slack, Admin Email, and Customer Thank-You Email in parallel without blocking main payment response.
  */
 export async function notifyPaymentSuccess(payload: PaymentNotificationPayload): Promise<{
   slackSent: boolean
   emailSent: boolean
+  customerEmailSent: boolean
 }> {
   console.log('[PaymentNotifier] Dispatching payment notifications for order:', payload.orderCode)
 
-  const [slackResult, emailResult] = await Promise.allSettled([
+  const [slackResult, emailResult, customerEmailResult] = await Promise.allSettled([
     sendSlackNotification(payload),
     sendEmailNotification(payload),
+    sendCustomerThankYouEmail(payload),
   ])
 
   return {
     slackSent: slackResult.status === 'fulfilled' ? slackResult.value : false,
     emailSent: emailResult.status === 'fulfilled' ? emailResult.value : false,
+    customerEmailSent: customerEmailResult.status === 'fulfilled' ? customerEmailResult.value : false,
   }
 }

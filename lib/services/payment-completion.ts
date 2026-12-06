@@ -172,18 +172,33 @@ export async function completePaymentOrder(params: CompletePaymentParams): Promi
     }
   }
 
-  // 4. Await Slack & Email notification so serverless runtime never drops it before completion
+  // 4. Await Slack, Admin Email & Customer Thank-You Email so serverless runtime never drops them
   if (newlyCompleted) {
     try {
+      let resolvedEmail = userEmail?.trim() || null
+      if (!resolvedEmail) {
+        const { data: profileRow } = await supabaseAdmin
+          .from('user_profiles')
+          .select('email')
+          .eq('id', userId)
+          .maybeSingle()
+        resolvedEmail = profileRow?.email || null
+      }
+      if (!resolvedEmail) {
+        const { data: authData } = await supabaseAdmin.auth.admin.getUserById(userId)
+        resolvedEmail = authData?.user?.email || null
+      }
+
       await notifyPaymentSuccess({
         orderCode,
         amount,
-        userEmail,
+        userEmail: resolvedEmail,
         userId,
         planName: 'Gói Unlimited',
         durationMonths,
         referralCode: activeRefCode || null,
         paidAt: new Date(),
+        subscriptionEnd,
       })
     } catch (notifyErr) {
       console.error('[PaymentCompletion] Notification dispatch failed:', notifyErr)
