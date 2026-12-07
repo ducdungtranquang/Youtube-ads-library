@@ -24,11 +24,16 @@ import {
 } from "@/lib/personalization";
 import { getIndustryLabel } from "@/lib/constants/industries";
 import { BILLING_CYCLES, SUBSCRIPTION_PLANS } from "@/lib/subscription-plans";
+import { supabase } from "@/lib/supabase";
+import { ONLINE_PRESENCE_CHANNEL } from "@/components/presence-tracker";
 import {
+  Activity,
+  BarChart3,
   CreditCard,
   Crown,
   Loader2,
   Lock,
+  Radio,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -36,6 +41,18 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 interface AdminUserItem {
   id: string;
@@ -44,6 +61,8 @@ interface AdminUserItem {
   provider: string;
   createdAt: string | null;
   lastSignInAt: string | null;
+  lastSeenAt: string | null;
+  lastSeenPath: string | null;
   lastVisitAt: string | null;
   plan: "free" | "unlimited";
   rawPlan: string;
@@ -97,6 +116,16 @@ interface AdminPaymentItem {
   created_at?: string | null;
 }
 
+interface AdminDailyGrowthPoint {
+  date: string;
+  label: string;
+  newUsers: number;
+  activeUsers: number;
+  searches: number;
+  revenue: number;
+  paidOrders: number;
+}
+
 interface AdminOverviewData {
   summary: {
     totalUsers: number;
@@ -107,6 +136,29 @@ interface AdminOverviewData {
     totalSearchesLogged: number;
     uniqueKeywords: number;
     personalizedUsers: number;
+    dbOnlineCount?: number;
+  };
+  growth?: {
+    dau: number;
+    wau: number;
+    mau: number;
+    newUsers7d: number;
+    newUsersPrev7d: number;
+    newUsers30d: number;
+    newUsersGrowthPct: number | null;
+    searchesToday: number;
+    searches7d: number;
+    searchesPrev7d: number;
+    searchesGrowthPct: number | null;
+    avgSearchesPerDay7d: number;
+    avgSearchesPerActiveUser: number;
+    revenue7d: number;
+    revenuePrev7d: number;
+    revenue30d: number;
+    revenueGrowthPct: number | null;
+    conversionRate: number;
+    dailySeries: AdminDailyGrowthPoint[];
+    frequencyBuckets: Array<{ label: string; count: number }>;
   };
   users: AdminUserItem[];
   keywordStats: AdminKeywordStat[];
@@ -156,6 +208,26 @@ function formatVnd(amount?: number | null): string {
   }).format(Number(amount || 0));
 }
 
+function formatRelativeLastSeen(value?: string | null): string {
+  if (!value) return "Chưa ghi nhận";
+  const ms = Date.parse(value);
+  if (isNaN(ms)) return "Chưa ghi nhận";
+  const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
+  if (diffSec < 60) return "Vừa hoạt động";
+  const diffMin = Math.floor(diffSec / 60);
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours} giờ trước`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} ngày trước`;
+}
+
+function formatGrowthBadge(pct?: number | null): string {
+  if (pct == null) return "—";
+  if (pct > 0) return `+${pct}%`;
+  return `${pct}%`;
+}
+
 function getMarketLabel(code: string): string {
   const found = MARKET_OPTIONS.find((m) => m.value === code.toLowerCase());
   return found ? `${found.flag} ${found.label}` : code.toUpperCase();
@@ -180,8 +252,15 @@ export default function AdminPage() {
 
   // Filters & sorting
   const [userQuery, setUserQuery] = useState("");
-  const [paidFilter, setPaidFilter] = useState<"all" | "paid" | "free" | "expired" | "admin">("all");
+  const [paidFilter, setPaidFilter] = useState<"all" | "online" | "paid" | "free" | "expired" | "admin">("all");
   const [userSort, setUserSort] = useState<"last_visit" | "searches" | "today_searches" | "paid" | "last_paid" | "created">("last_visit");
+  const [growthDays, setGrowthDays] = useState<14 | 30>(14);
+
+  // Realtime Presence state
+  const [onlineUserMap, setOnlineUserMap] = useState<
+    Record<string, { path: string | null; onlineAt: string | null }>
+  >({});
+  const [onlineGuestCount, setOnlineGuestCount] = useState(0);
 
   const [keywordQuery, setKeywordQuery] = useState("");
   const [prefQuery, setPrefQuery] = useState("");
@@ -240,11 +319,70 @@ export default function AdminPage() {
     fetchOverview();
   }, [authLoading, user, session?.access_token, fetchOverview]);
 
+  // Subscribe to Realtime Presence for live online users
+  useEffect(() => {
+    if (!data) return;
+
+    const channel = supabase.channel(ONLINE_PRESENCE_CHANNEL);
+    const syncPresence = () => {
+      const state = channel.presenceState<{
+        user_id?: string | null;
+        is_guest?: boolean;
+        path?: string | null;
+        online_at?: string | null;
+      }>();
+
+      const nextUsers: Record<string, { path: string | null; onlineAt: string | null }> = {};
+      let guests = 0;
+
+      for (const entries of Object.values(state)) {
+        for (const entry of entries) {
+          if (entry.user_id) {
+            nextUsers[entry.user_id] = {
+              path: entry.path || null,
+              onlineAt: entry.online_at || null,
+            };
+          } else if (entry.is_guest) {
+            guests += 1;
+          }
+        }
+      }
+
+      setOnlineUserMap(nextUsers);
+      setOnlineGuestCount(guests);
+    };
+
+    channel
+      .on("presence", { event: "sync" }, syncPresence)
+      .on("presence", { event: "join" }, syncPresence)
+      .on("presence", { event: "leave" }, syncPresence)
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [data]);
+
+  const isUserOnline = useCallback(
+    (u: AdminUserItem): boolean => {
+      if (onlineUserMap[u.id]) return true;
+      const seenMs = u.lastSeenAt ? Date.parse(u.lastSeenAt) : NaN;
+      return !isNaN(seenMs) && Date.now() - seenMs <= 2 * 60 * 1000;
+    },
+    [onlineUserMap]
+  );
+
+  const onlineUsersCount = useMemo(() => {
+    if (!data?.users) return Object.keys(onlineUserMap).length;
+    return data.users.filter((u) => isUserOnline(u)).length;
+  }, [data?.users, onlineUserMap, isUserOnline]);
+
   const filteredUsers = useMemo(() => {
     if (!data?.users) return [];
     const q = userQuery.trim().toLowerCase();
 
     const list = data.users.filter((u) => {
+      if (paidFilter === "online" && !isUserOnline(u)) return false;
       if (paidFilter === "paid" && !u.isPaidActive) return false;
       if (paidFilter === "free" && u.isPaidActive) return false;
       if (paidFilter === "expired" && !u.isExpired) return false;
@@ -273,12 +411,17 @@ export default function AdminPage() {
       if (userSort === "created") {
         return Date.parse(b.createdAt || "1970-01-01") - Date.parse(a.createdAt || "1970-01-01");
       }
-      // Default: last_visit
-      return Date.parse(b.lastVisitAt || "1970-01-01") - Date.parse(a.lastVisitAt || "1970-01-01");
+      // Default: last_visit (online users first, then most recent lastSeenAt/lastVisitAt)
+      const onlineDiff = (isUserOnline(b) ? 1 : 0) - (isUserOnline(a) ? 1 : 0);
+      if (onlineDiff !== 0) return onlineDiff;
+      return (
+        Date.parse(b.lastSeenAt || b.lastVisitAt || "1970-01-01") -
+        Date.parse(a.lastSeenAt || a.lastVisitAt || "1970-01-01")
+      );
     });
 
     return list;
-  }, [data?.users, userQuery, paidFilter, userSort]);
+  }, [data?.users, userQuery, paidFilter, userSort, isUserOnline]);
 
   const filteredKeywords = useMemo(() => {
     if (!data?.keywordStats) return [];
@@ -392,15 +535,29 @@ export default function AdminPage() {
                 </p>
               </div>
 
-              <Button
-                type="button"
-                variant="outline"
-                onClick={fetchOverview}
-                className="h-10 px-4 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs shrink-0 cursor-pointer"
-              >
-                <RefreshCw className="h-3.5 w-3.5 mr-2" />
-                Làm mới dữ liệu
-              </Button>
+              <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold shadow-2xs">
+                  <span className="relative flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500" />
+                  </span>
+                  <Radio className="h-3.5 w-3.5 text-emerald-600" />
+                  <span>
+                    {onlineUsersCount} user online
+                    {onlineGuestCount > 0 ? ` • ${onlineGuestCount} khách` : ""}
+                  </span>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={fetchOverview}
+                  className="h-10 px-4 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-xs shrink-0 cursor-pointer"
+                >
+                  <RefreshCw className="h-3.5 w-3.5 mr-2" />
+                  Làm mới dữ liệu
+                </Button>
+              </div>
             </div>
 
             {/* Summary KPI Cards */}
@@ -471,6 +628,10 @@ export default function AdminPage() {
                 <TabsTrigger value="users" className="rounded-lg text-xs sm:text-sm font-semibold px-3.5 py-2 cursor-pointer">
                   Khách hàng ({filteredUsers.length})
                 </TabsTrigger>
+                <TabsTrigger value="growth" className="rounded-lg text-xs sm:text-sm font-semibold px-3.5 py-2 cursor-pointer inline-flex items-center gap-1.5">
+                  <BarChart3 className="h-3.5 w-3.5 text-indigo-600" />
+                  <span>Tăng trưởng &amp; Tần suất</span>
+                </TabsTrigger>
                 <TabsTrigger value="keywords" className="rounded-lg text-xs sm:text-sm font-semibold px-3.5 py-2 cursor-pointer">
                   Thống kê từ khóa ({filteredKeywords.length})
                 </TabsTrigger>
@@ -514,6 +675,7 @@ export default function AdminPage() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="all">Tất cả tài khoản</SelectItem>
+                            <SelectItem value="online">Đang online ({onlineUsersCount})</SelectItem>
                             <SelectItem value="paid">Đã trả phí (Unlimited)</SelectItem>
                             <SelectItem value="free">Miễn phí (Free)</SelectItem>
                             <SelectItem value="expired">Đã hết hạn gói</SelectItem>
@@ -606,8 +768,29 @@ export default function AdminPage() {
                               </td>
 
                               <td className="py-3 px-4 whitespace-nowrap text-slate-700">
-                                <div>{formatDateTimeVi(u.lastVisitAt)}</div>
-                                <div className="text-[11px] text-slate-400">
+                                {isUserOnline(u) ? (
+                                  <div className="space-y-0.5">
+                                    <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
+                                      <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                      <span>Đang online</span>
+                                    </div>
+                                    {(onlineUserMap[u.id]?.path || u.lastSeenPath) && (
+                                      <div className="text-[11px] font-mono text-slate-500 truncate max-w-[160px]">
+                                        {onlineUserMap[u.id]?.path || u.lastSeenPath}
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div>
+                                    <div className="font-medium text-slate-800">
+                                      {formatRelativeLastSeen(u.lastSeenAt || u.lastVisitAt)}
+                                    </div>
+                                    <div className="text-[11px] text-slate-400">
+                                      {formatDateTimeVi(u.lastSeenAt || u.lastVisitAt)}
+                                    </div>
+                                  </div>
+                                )}
+                                <div className="text-[10px] text-slate-400 mt-0.5">
                                   ĐK: {formatDateVi(u.createdAt)}
                                 </div>
                               </td>
@@ -662,6 +845,241 @@ export default function AdminPage() {
                     </table>
                   </CardContent>
                 </Card>
+              </TabsContent>
+
+              {/* TAB: GROWTH & FREQUENCY */}
+              <TabsContent value="growth" className="space-y-5">
+                {data.growth ? (
+                  <>
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <h2 className="text-base font-bold text-slate-900">
+                          Tổng hợp tăng trưởng &amp; Tần suất sử dụng App
+                        </h2>
+                        <p className="text-xs text-slate-500">
+                          Theo dõi lượng user hoạt động (DAU/WAU/MAU), tăng trưởng đăng ký, tần suất search và doanh thu.
+                        </p>
+                      </div>
+                      <div className="inline-flex items-center gap-1 bg-white border border-slate-200 p-1 rounded-xl w-fit">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={growthDays === 14 ? "default" : "ghost"}
+                          onClick={() => setGrowthDays(14)}
+                          className="h-7 px-3 text-xs rounded-lg cursor-pointer"
+                        >
+                          14 ngày
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant={growthDays === 30 ? "default" : "ghost"}
+                          onClick={() => setGrowthDays(30)}
+                          className="h-7 px-3 text-xs rounded-lg cursor-pointer"
+                        >
+                          30 ngày
+                        </Button>
+                      </div>
+                    </div>
+
+                    {/* Growth KPIs */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                      <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                        <CardContent className="p-5 space-y-1">
+                          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                            <span>Hoạt động (DAU / WAU / MAU)</span>
+                            <Activity className="h-4 w-4 text-emerald-600" />
+                          </div>
+                          <div className="text-xl font-black text-slate-900">
+                            {data.growth.dau} / {data.growth.wau} / {data.growth.mau}
+                          </div>
+                          <p className="text-xs text-slate-500">
+                            24h: <strong>{data.growth.dau}</strong> &bull; 7d: <strong>{data.growth.wau}</strong> &bull; 30d:{" "}
+                            <strong>{data.growth.mau}</strong>
+                          </p>
+                        </CardContent>
+                      </Card>
+
+                      <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                        <CardContent className="p-5 space-y-1">
+                          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                            <span>User mới (7 ngày)</span>
+                            <Badge
+                              className={`text-[10px] ${
+                                (data.growth.newUsersGrowthPct ?? 0) >= 0
+                                  ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                                  : "bg-rose-100 text-rose-700 border-rose-200"
+                              }`}
+                            >
+                              {formatGrowthBadge(data.growth.newUsersGrowthPct)}
+                            </Badge>
+                          </div>
+                          <div className="text-xl font-black text-indigo-700">+{data.growth.newUsers7d}</div>
+                          <p className="text-xs text-slate-500">
+                            7 ngày trước: {data.growth.newUsersPrev7d} &bull; 30 ngày: {data.growth.newUsers30d}
+                          </p>
+                        </CardContent>
+                      </Card>
+
+                      <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                        <CardContent className="p-5 space-y-1">
+                          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                            <span>Tần suất Search (7 ngày)</span>
+                            <Badge
+                              className={`text-[10px] ${
+                                (data.growth.searchesGrowthPct ?? 0) >= 0
+                                  ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                                  : "bg-rose-100 text-rose-700 border-rose-200"
+                              }`}
+                            >
+                              {formatGrowthBadge(data.growth.searchesGrowthPct)}
+                            </Badge>
+                          </div>
+                          <div className="text-xl font-black text-amber-700">{data.growth.searches7d} lượt</div>
+                          <p className="text-xs text-slate-500">
+                            TB {data.growth.avgSearchesPerDay7d}/ngày &bull; {data.growth.avgSearchesPerActiveUser}/user
+                          </p>
+                        </CardContent>
+                      </Card>
+
+                      <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                        <CardContent className="p-5 space-y-1">
+                          <div className="flex items-center justify-between text-xs font-semibold text-slate-500 uppercase">
+                            <span>Doanh thu 7 ngày &amp; CR</span>
+                            <Badge
+                              className={`text-[10px] ${
+                                (data.growth.revenueGrowthPct ?? 0) >= 0
+                                  ? "bg-emerald-100 text-emerald-800 border-emerald-200"
+                                  : "bg-rose-100 text-rose-700 border-rose-200"
+                              }`}
+                            >
+                              {formatGrowthBadge(data.growth.revenueGrowthPct)}
+                            </Badge>
+                          </div>
+                          <div className="text-xl font-black text-emerald-700">
+                            {formatVnd(data.growth.revenue7d)}
+                          </div>
+                          <p className="text-xs text-slate-500">
+                            30d: {formatVnd(data.growth.revenue30d)} &bull; CR trả phí: {data.growth.conversionRate}%
+                          </p>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Charts Row */}
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                      <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm font-bold">
+                            Tăng trưởng User mới &amp; User hoạt động ({growthDays} ngày)
+                          </CardTitle>
+                          <CardDescription className="text-xs">
+                            Số user đăng ký mới và số user có tương tác theo từng ngày.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[280px] pt-2">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart data={data.growth.dailySeries.slice(-growthDays)}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                              <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="#64748b" />
+                              <YAxis tick={{ fontSize: 11 }} stroke="#64748b" allowDecimals={false} />
+                              <Tooltip />
+                              <Legend wrapperStyle={{ fontSize: 12 }} />
+                              <Area
+                                type="monotone"
+                                dataKey="activeUsers"
+                                name="User hoạt động"
+                                stroke="#4f46e5"
+                                fill="#e0e7ff"
+                                strokeWidth={2}
+                              />
+                              <Area
+                                type="monotone"
+                                dataKey="newUsers"
+                                name="User mới"
+                                stroke="#10b981"
+                                fill="#d1fae5"
+                                strokeWidth={2}
+                              />
+                            </AreaChart>
+                          </ResponsiveContainer>
+                        </CardContent>
+                      </Card>
+
+                      <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                        <CardHeader className="pb-2">
+                          <CardTitle className="text-sm font-bold">
+                            Tần suất Search &amp; Đơn thanh toán ({growthDays} ngày)
+                          </CardTitle>
+                          <CardDescription className="text-xs">
+                            Tổng lượt tìm kiếm ghi nhận và số đơn hoàn tất mỗi ngày.
+                          </CardDescription>
+                        </CardHeader>
+                        <CardContent className="h-[280px] pt-2">
+                          <ResponsiveContainer width="100%" height="100%">
+                            <BarChart data={data.growth.dailySeries.slice(-growthDays)}>
+                              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                              <XAxis dataKey="label" tick={{ fontSize: 11 }} stroke="#64748b" />
+                              <YAxis tick={{ fontSize: 11 }} stroke="#64748b" allowDecimals={false} />
+                              <Tooltip />
+                              <Legend wrapperStyle={{ fontSize: 12 }} />
+                              <Bar
+                                dataKey="searches"
+                                name="Lượt search"
+                                fill="#f59e0b"
+                                radius={[6, 6, 0, 0]}
+                              />
+                              <Bar
+                                dataKey="paidOrders"
+                                name="Đơn trả phí"
+                                fill="#10b981"
+                                radius={[6, 6, 0, 0]}
+                              />
+                            </BarChart>
+                          </ResponsiveContainer>
+                        </CardContent>
+                      </Card>
+                    </div>
+
+                    {/* Frequency Distribution */}
+                    <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                      <CardHeader className="pb-3">
+                        <CardTitle className="text-sm font-bold">Phân bổ tần suất sử dụng của User</CardTitle>
+                        <CardDescription className="text-xs">
+                          Phân nhóm khách hàng theo số lượt tìm kiếm đã thực hiện.
+                        </CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-3">
+                        {data.growth.frequencyBuckets.map((bucket) => {
+                          const pct =
+                            data.summary.totalUsers > 0
+                              ? Math.round((bucket.count / data.summary.totalUsers) * 100)
+                              : 0;
+                          return (
+                            <div key={bucket.label} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="font-semibold text-slate-700">{bucket.label}</span>
+                                <span className="text-slate-500">
+                                  <strong className="text-slate-900">{bucket.count}</strong> user ({pct}%)
+                                </span>
+                              </div>
+                              <div className="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-indigo-600 transition-all"
+                                  style={{ width: `${pct}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </CardContent>
+                    </Card>
+                  </>
+                ) : (
+                  <Card className="border-slate-200 bg-white rounded-2xl p-8 text-center text-sm text-slate-500">
+                    Chưa có dữ liệu tăng trưởng.
+                  </Card>
+                )}
               </TabsContent>
 
               {/* TAB 2: KEYWORD STATS */}

@@ -7,7 +7,7 @@ import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from 'sonner'
 import { ReferralTracker } from '@/components/referral-tracker'
 import { SupportChatWidget } from '@/components/support/support-chat-widget'
-import { MaintenanceBanner } from '@/components/maintenance-banner'
+import { PresenceTracker } from '@/components/presence-tracker'
 import './globals.css'
 
 const plusJakartaSans = Plus_Jakarta_Sans({
@@ -218,7 +218,7 @@ export default function RootLayout({
 
       <body className={`font-sans ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
         <AuthProvider>
-          <MaintenanceBanner />
+          <PresenceTracker />
           <ReferralTracker />
           {children}
           <Toaster />
