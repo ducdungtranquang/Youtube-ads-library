@@ -1039,7 +1039,7 @@ function FacebookAdsSearchContent({
 
       <main className="container px-4 md:px-6 lg:px-8 py-8 relative z-20">
         {/* Thông báo bảo trì */}
-        <div
+        {/* <div
           role="status"
           aria-live="polite"
           className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3.5 text-amber-900 shadow-sm"
@@ -1053,7 +1053,7 @@ function FacebookAdsSearchContent({
               Tính năng tìm kiếm và cập nhật dữ liệu Facebook Ads hiện đang được bảo trì để nâng cấp. Một số dữ liệu hoặc kết quả tìm kiếm có thể tạm thời chưa ổn định. Xin lỗi vì sự bất tiện này!
             </p>
           </div>
-        </div>
+        </div> */}
 
         <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] items-start">
           {/* Vùng chứa bộ lọc Sidebar -  Standard */}
@@ -1384,11 +1384,10 @@ function FacebookAdsSearchContent({
                                 type="button"
                                 disabled={loading}
                                 onClick={() => handlePageChange(pageNum)}
-                                className={`h-10 min-w-10 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                                  isActive
-                                    ? "bg-indigo-600 text-white shadow-sm shadow-indigo-200 scale-105"
-                                    : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
-                                } disabled:opacity-60 disabled:cursor-not-allowed`}
+                                className={`h-10 min-w-10 px-3 rounded-xl text-xs font-bold transition-all cursor-pointer ${isActive
+                                  ? "bg-indigo-600 text-white shadow-sm shadow-indigo-200 scale-105"
+                                  : "bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900"
+                                  } disabled:opacity-60 disabled:cursor-not-allowed`}
                                 aria-current={isActive ? "page" : undefined}
                               >
                                 {pageNum}
