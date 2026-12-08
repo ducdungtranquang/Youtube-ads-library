@@ -25,8 +25,9 @@ interface UserProfile {
 
 function DashboardPage() {
   const SUBSCRIPTION_MAP: Record<string, { label: string; color: string; limitText: string }> = {
-    free: { label: "Miễn phí", color: "text-slate-700 font-bold", limitText: "6 lượt/ngày" },
+    free: { label: "Miễn phí", color: "text-slate-700 font-bold", limitText: "5 lượt/ngày" },
     unlimited: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
+    ultra: { label: "Ultra (Hỗ trợ 1-1)", color: "text-amber-600 font-bold", limitText: "Không giới hạn (∞) + 1-1" },
     personal: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
     business: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
     company: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
@@ -177,7 +178,7 @@ function DashboardPage() {
                   ⚠️ Gói Unlimited của bạn đã hết hạn vào ngày {formatSubscriptionEndVi(dbProfile.subscription_end)}
                 </p>
                 <p className="text-xs text-rose-700">
-                  Tài khoản hiện quay về gói Miễn phí (giới hạn 6 lượt tìm kiếm/ngày và tạm khóa kho Winning Products).
+                  Tài khoản hiện quay về gói Miễn phí (giới hạn 5 lượt tìm kiếm/ngày và tạm khóa kho Winning Products).
                 </p>
               </div>
               <Button asChild size="sm" className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shrink-0">

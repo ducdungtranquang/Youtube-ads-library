@@ -141,7 +141,7 @@ function RegisterPageContent() {
               <div className="space-y-1 mb-6">
                 <h2 className="text-2xl font-bold tracking-tight text-slate-900">Tạo tài khoản mới</h2>
                 <p className="text-sm text-slate-500">
-                  Miễn phí trải nghiệm 6 lượt tìm kiếm mỗi ngày.
+                  Miễn phí trải nghiệm 5 lượt tìm kiếm mỗi ngày.
                 </p>
               </div>
 

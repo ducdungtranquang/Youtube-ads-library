@@ -9,7 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth-context"
 import { supabase } from "@/lib/supabase"
 import { isAdminSubscriptionEnd } from "@/lib/search-quota"
-import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck } from "lucide-react"
+import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck, Trash2 } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -366,6 +366,14 @@ export function Header() {
                       <User className="h-4 w-4 shrink-0" />
                       <span>Đổi mật khẩu</span>
                     </Link>
+                    <Link
+                      href="/settings/personalization#delete-account"
+                      className="flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium text-rose-400 hover:text-rose-300 hover:bg-rose-500/10 transition-colors cursor-pointer"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      <Trash2 className="h-4 w-4 shrink-0" />
+                      <span>Xóa tài khoản</span>
+                    </Link>
                   </div>
                 )}
               </div>
@@ -532,6 +540,12 @@ export function Header() {
                   <Link href="/change-password">
                     <User className="mr-2 h-4 w-4" />
                     Đổi mật khẩu
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="focus:bg-rose-500/20 focus:text-rose-300 cursor-pointer text-rose-400">
+                  <Link href="/settings/personalization#delete-account">
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Xóa tài khoản
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-slate-800" />

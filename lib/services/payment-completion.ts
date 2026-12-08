@@ -8,10 +8,12 @@ export interface CompletePaymentParams {
   userId: string
   userEmail?: string | null
   referralCode?: string | null
+  planId?: string | null
   paymentRecord?: {
     id?: string | number
     status?: string | null
     referral_code?: string | null
+    plan_id?: string | null
   } | null
 }
 
@@ -71,24 +73,37 @@ export async function completePaymentOrder(params: CompletePaymentParams): Promi
     userId,
     userEmail,
     referralCode,
+    planId,
     paymentRecord,
   } = params
+
+  const resolvedPlan = ((planId || paymentRecord?.plan_id || 'unlimited').toLowerCase() === 'ultra')
+    ? 'ultra'
+    : 'unlimited'
 
   const subscriptionStart = new Date()
   const subscriptionEnd = new Date()
   let durationMonths = 1
-  if (amount >= 900000) {
-    durationMonths = 12
-  } else if (amount >= 250000) {
-    durationMonths = 3
+  if (resolvedPlan === 'ultra') {
+    if (amount >= 3000000) {
+      durationMonths = 12
+    } else if (amount >= 900000) {
+      durationMonths = 3
+    }
+  } else {
+    if (amount >= 900000) {
+      durationMonths = 12
+    } else if (amount >= 250000) {
+      durationMonths = 3
+    }
   }
   subscriptionEnd.setMonth(subscriptionEnd.getMonth() + durationMonths)
 
-  // 1. Upgrade user profile to unlimited
+  // 1. Upgrade user profile to unlimited or ultra
   const profilePayload: Record<string, any> = {
     id: userId,
-    subscription_status: 'unlimited',
-    subscription_plan: 'unlimited',
+    subscription_status: resolvedPlan,
+    subscription_plan: resolvedPlan,
     subscription_start: subscriptionStart.toISOString(),
     subscription_end: subscriptionEnd.toISOString(),
     updated_at: new Date().toISOString(),
@@ -117,7 +132,7 @@ export async function completePaymentOrder(params: CompletePaymentParams): Promi
         order_code: orderCode,
         user_id: userId,
         user_email: userEmail || null,
-        plan_id: 'unlimited',
+        plan_id: resolvedPlan,
         amount,
         status: 'completed',
         paid_at: new Date().toISOString(),
@@ -150,7 +165,7 @@ export async function completePaymentOrder(params: CompletePaymentParams): Promi
             referred_user_id: userId,
             referred_email: userEmail || null,
             order_code: orderCode,
-            plan_name: 'Gói Unlimited',
+            plan_name: resolvedPlan === 'ultra' ? 'Gói Ultra 1-1' : 'Gói Unlimited',
             order_amount: amount,
             commission_rate: 0.20,
             commission_amount: commission,

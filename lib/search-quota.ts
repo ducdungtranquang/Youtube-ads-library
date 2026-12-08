@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase"
 
 export type SearchFeature = 'yt' | 'fb'
-export type PlanType = 'free' | 'unlimited' | 'personal' | 'business' | 'company'
+export type PlanType = 'free' | 'unlimited' | 'ultra' | 'personal' | 'business' | 'company'
 
 export interface QuotaStatus {
   plan: PlanType
@@ -77,11 +77,11 @@ export class SearchQuotaManager {
       'free'
     ).toLowerCase()
 
-    if (rawPlan === 'unlimited' || rawPlan === 'business' || rawPlan === 'company' || rawPlan === 'personal') {
+    if (rawPlan === 'ultra' || rawPlan === 'unlimited' || rawPlan === 'business' || rawPlan === 'company' || rawPlan === 'personal') {
       if (isSubscriptionExpired(profile?.subscription_end)) {
         return 'free'
       }
-      return 'unlimited'
+      return rawPlan === 'ultra' ? 'ultra' : 'unlimited'
     }
     return 'free'
   }
@@ -91,6 +91,8 @@ export class SearchQuotaManager {
    */
   static getPlanName(plan: PlanType): string {
     switch (plan) {
+      case 'ultra':
+        return 'Ultra (Hỗ trợ 1-1)'
       case 'unlimited':
       case 'business':
       case 'company':
@@ -103,18 +105,19 @@ export class SearchQuotaManager {
 
   /**
    * Get search limit for a plan
-   * Free: 6 searches/day (for YT and FB)
-   * Unlimited: Unlimited (-1)
+   * Free: 5 searches/day (for YT and FB)
+   * Unlimited / Ultra: Unlimited (-1)
    */
   static getLimit(plan: PlanType): number {
     switch (plan) {
+      case 'ultra':
       case 'unlimited':
       case 'business':
       case 'company':
       case 'personal':
         return -1
       default:
-        return 6
+        return 5
     }
   }
 
@@ -155,14 +158,14 @@ export class SearchQuotaManager {
     const today = getTodayKey()
     const { featureUsed, totalUsed } = this.getLocalUsage(feature, user?.id)
 
-    // For free plan, 6 searches/day applies per feature. Unlimited plan has limit -1.
+    // For free plan, 5 searches/day applies per feature. Unlimited plan has limit -1.
     const used = featureUsed
     const remaining = isUnlimited ? -1 : Math.max(0, limit - used)
     const canSearch = isUnlimited || remaining > 0
 
     let message: string | undefined
     if (!canSearch) {
-      message = `Bạn đã sử dụng hết 6 lượt tìm kiếm miễn phí ${feature === 'yt' ? 'YouTube Ads' : 'Facebook Ads'} hôm nay. Nâng cấp gói Không giới hạn (chỉ từ 99k/tháng) để tìm kiếm không giới hạn!`
+      message = `Bạn đã sử dụng hết 5 lượt tìm kiếm miễn phí ${feature === 'yt' ? 'YouTube Ads' : 'Facebook Ads'} hôm nay. Nâng cấp gói Không giới hạn (chỉ từ 99k/tháng) để tìm kiếm không giới hạn!`
     }
 
     const subscriptionEnd: string | null = profile?.subscription_end || null

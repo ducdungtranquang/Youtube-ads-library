@@ -5,6 +5,7 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, Loader2, LogIn, Save, SlidersHorizontal } from "lucide-react";
 import { Header } from "@/components/header";
+import { DeleteAccountSection } from "@/components/account/delete-account-section";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/contexts/auth-context";
@@ -309,6 +310,10 @@ export default function PersonalizationSettingsPage() {
                   </>
                 )}
               </Button>
+            </div>
+
+            <div className="pt-4 border-t border-slate-200">
+              <DeleteAccountSection />
             </div>
           </div>
         )}

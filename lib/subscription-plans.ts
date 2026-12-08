@@ -49,7 +49,43 @@ export const BILLING_CYCLES: Record<BillingCycle, BillingCycleDetail> = {
   },
 }
 
-// Subscription Plans (2 Plans: Free & Unlimited)
+export const ULTRA_BILLING_CYCLES: Record<BillingCycle, BillingCycleDetail> = {
+  monthly: {
+    id: 'monthly',
+    name: '1 Tháng',
+    months: 1,
+    monthlyPrice: 399000,
+    totalPrice: 399000,
+    monthlyPriceFormatted: '399.000₫',
+    totalPriceFormatted: '399.000₫',
+    label: '399k/tháng',
+  },
+  quarterly: {
+    id: 'quarterly',
+    name: 'Theo Quý (3 Tháng)',
+    months: 3,
+    monthlyPrice: 359000,
+    totalPrice: 1077000, // 359k * 3
+    monthlyPriceFormatted: '359.000₫',
+    totalPriceFormatted: '1.077.000₫',
+    label: '359k/tháng (1.077k/quý)',
+    savings: 'Tiết kiệm 10%',
+  },
+  yearly: {
+    id: 'yearly',
+    name: 'Theo Năm (12 Tháng)',
+    months: 12,
+    monthlyPrice: 319000,
+    totalPrice: 3828000, // 319k * 12
+    monthlyPriceFormatted: '319.000₫',
+    totalPriceFormatted: '3.828.000₫',
+    label: '319k/tháng (3.828k/năm)',
+    savings: 'Tiết kiệm 20% - Tối ưu nhất',
+    popular: true,
+  },
+}
+
+// Subscription Plans (3 Plans: Free, Unlimited, Ultra)
 export const SUBSCRIPTION_PLANS = {
   free: {
     id: 'free',
@@ -60,12 +96,12 @@ export const SUBSCRIPTION_PLANS = {
       'Xem Full thông tin quảng cáo chi tiết (YouTube & Facebook Ads)',
       'Xem video quảng cáo, kịch bản Hook 3s & Landing Page đối thủ',
       'Tra cứu dữ liệu Spend, Reach, Duplicates & Scaling score',
-      'Giới hạn 6 lượt tìm kiếm/ngày',
+      'Giới hạn 5 lượt tìm kiếm/ngày',
       'Lưu tối đa 20 mục yêu thích',
       'Không xem được Kho Sản Phẩm Chiến Thắng (Winning Products)',
       'Không nhận giới thiệu 3–5 sản phẩm tiềm năng mỗi tuần',
     ],
-    searchLimit: 6,
+    searchLimit: 5,
     favoriteLimit: 20,
   },
   unlimited: {
@@ -86,6 +122,22 @@ export const SUBSCRIPTION_PLANS = {
       'Phân tích phễu chuyển đổi TOF / MOF / BOF',
       'Dữ liệu phân bổ thị trường Quốc gia (Geo Tier)',
       'Hỗ trợ kỹ thuật 24/7 & Cập nhật tính năng liên tục',
+    ],
+    searchLimit: -1, // unlimited
+    favoriteLimit: -1, // unlimited
+  },
+  ultra: {
+    id: 'ultra',
+    name: 'Ultra (Hỗ trợ 1-1)',
+    price: 399000,
+    description: 'Không cần vào app vẫn tìm ra hàng Win: Chỉ cần để lại SĐT/Zalo để được hỗ trợ 1-1, gửi danh sách hàng win theo yêu cầu cá nhân',
+    features: [
+      'Không cần vào app vẫn tìm ra hàng Win — chỉ cần để lại SĐT / Zalo để team liên hệ',
+      'Được hướng dẫn, cầm tay chỉ việc cách tìm hàng Win 1-1',
+      'Toàn bộ quyền lợi của Gói Không Giới Hạn (Unlimited)',
+      'Hỗ trợ 1-1 trực tiếp, cá nhân hóa trợ giúp theo nhu cầu riêng',
+      'Gửi danh sách hàng Win theo yêu cầu cá nhân',
+      'Đồng hành hỗ trợ tìm hàng Win thì thôi',
     ],
     searchLimit: -1, // unlimited
     favoriteLimit: -1, // unlimited
@@ -114,7 +166,7 @@ export const SUBSCRIPTION_PLANS = {
 export type PlanId = keyof typeof SUBSCRIPTION_PLANS
 
 // Subscription Status
-export type SubscriptionStatus = 'free' | 'unlimited' | 'personal' | 'business' | 'expired'
+export type SubscriptionStatus = 'free' | 'unlimited' | 'ultra' | 'personal' | 'business' | 'expired'
 
 export interface CreatePaymentParams {
   userId: string

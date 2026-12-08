@@ -20,9 +20,9 @@ export async function GET(request: NextRequest) {
     if (!userId || !supabaseAdmin) {
       return NextResponse.json({
         plan: 'free',
-        limit: 6,
+        limit: 5,
         used: 0,
-        remaining: 6,
+        remaining: 5,
         isUnlimited: false,
       })
     }
@@ -72,9 +72,9 @@ export async function GET(request: NextRequest) {
     if (!userProfile) {
       return NextResponse.json({
         plan: 'free',
-        limit: 6,
+        limit: 5,
         used: 0,
-        remaining: 6,
+        remaining: 5,
         isUnlimited: false,
       })
     }
@@ -100,7 +100,7 @@ export async function GET(request: NextRequest) {
       try {
         const { data: pendingPayments } = await supabaseAdmin
           .from('payments')
-          .select('id, order_code, amount, user_email, referral_code')
+          .select('id, order_code, amount, user_email, referral_code, plan_id')
           .eq('user_id', userId)
           .in('status', ['pending', 'expired'])
           .order('created_at', { ascending: false })
@@ -134,14 +134,16 @@ export async function GET(request: NextRequest) {
                     id: pendingPayment.id,
                     status: 'pending',
                     referral_code: pendingPayment.referral_code,
+                    plan_id: pendingPayment.plan_id,
                   },
                 })
 
                 const nextEnd = new Date()
                 nextEnd.setMonth(nextEnd.getMonth() + durationMonths)
                 subscriptionEnd = nextEnd.toISOString()
-                plan = 'unlimited'
-                userProfile.subscription_plan = 'unlimited'
+                const recoveredPlan = (pendingPayment.plan_id || '').toLowerCase() === 'ultra' ? 'ultra' : 'unlimited'
+                plan = recoveredPlan
+                userProfile.subscription_plan = recoveredPlan
                 break
               }
             } catch (errOne) {
@@ -153,8 +155,8 @@ export async function GET(request: NextRequest) {
         console.warn('Pending payment auto-recovery check error:', recoveryErr)
       }
     }
-    let limit = 6
-    if (plan === 'unlimited' || plan === 'business' || plan === 'company' || plan === 'personal') {
+    let limit = 5
+    if (plan === 'ultra' || plan === 'unlimited' || plan === 'business' || plan === 'company' || plan === 'personal') {
       limit = -1
     }
 
@@ -179,9 +181,9 @@ export async function GET(request: NextRequest) {
     console.warn('Get search quota error:', error)
     return NextResponse.json({
       plan: 'free',
-      limit: 6,
+      limit: 5,
       used: 0,
-      remaining: 6,
+      remaining: 5,
       isUnlimited: false,
     })
   }
