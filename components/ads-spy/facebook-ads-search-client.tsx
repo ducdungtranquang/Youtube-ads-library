@@ -181,7 +181,7 @@ function FacebookAdsSearchContent({
   const [currentPage, setCurrentPage] = useState<number>(() => {
     const p = searchParams.get("page");
     const parsed = p ? parseInt(p, 10) : 1;
-    if (isNaN(parsed) || parsed < 1 || parsed > 50) return 1;
+    if (isNaN(parsed) || parsed < 1 || parsed > 1000) return 1;
     return parsed;
   });
 
@@ -219,7 +219,7 @@ function FacebookAdsSearchContent({
     const effScaling = override?.scalingLevel !== undefined ? override.scalingLevel : scalingLevel;
 
     const params = new URLSearchParams();
-    if (effPage > 1 && effPage <= 50) params.set("page", String(effPage));
+    if (effPage > 1 && effPage <= 1000) params.set("page", String(effPage));
     const queryText = (searchQueryRef.current?.value !== undefined ? searchQueryRef.current.value : searchText)?.trim();
     if (queryText) params.set("text", queryText.slice(0, 100));
     if (effPreset) params.set("filter", effPreset);
@@ -262,7 +262,7 @@ function FacebookAdsSearchContent({
     const rawPage = searchParams.get("page");
     if (rawPage) {
       const parsedPage = parseInt(rawPage, 10);
-      if (isNaN(parsedPage) || parsedPage < 1 || parsedPage > 50) {
+      if (isNaN(parsedPage) || parsedPage < 1 || parsedPage > 1000) {
         setCurrentPage(1);
         updateUrlParams({ page: 1 });
       }
@@ -633,7 +633,7 @@ function FacebookAdsSearchContent({
         const newSortBy = rawSortBy && rawSortBy !== "seen_count" ? rawSortBy : "start_date";
         const newSortOrder = p.get("sort_order") ? Number(p.get("sort_order")) : -1;
         const rawPage = p.get("page") ? Number(p.get("page")) : 1;
-        const newPage = isNaN(rawPage) || rawPage < 1 || rawPage > 50 ? 1 : rawPage;
+        const newPage = isNaN(rawPage) || rawPage < 1 || rawPage > 1000 ? 1 : rawPage;
         const newText = (p.get("text") || "").slice(0, 100);
 
         if (searchQueryRef.current) {
@@ -886,7 +886,7 @@ function FacebookAdsSearchContent({
     }
 
     const effectivePage = override?.page ?? currentPage;
-    const safePage = Math.max(1, Math.min(isNaN(effectivePage) ? 1 : effectivePage, 50));
+    const safePage = Math.max(1, Math.min(isNaN(effectivePage) ? 1 : effectivePage, 1000));
     const effectivePageName = override?.pageName !== undefined ? override.pageName : pageName;
     const effectiveDomain = override?.domain !== undefined ? override.domain : domain;
     const effectivePreset = override?.preset !== undefined ? override.preset : selectedPreset;
