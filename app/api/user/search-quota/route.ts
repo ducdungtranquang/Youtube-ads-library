@@ -141,7 +141,10 @@ export async function GET(request: NextRequest) {
                 const nextEnd = new Date()
                 nextEnd.setMonth(nextEnd.getMonth() + durationMonths)
                 subscriptionEnd = nextEnd.toISOString()
-                const recoveredPlan = (pendingPayment.plan_id || '').toLowerCase() === 'ultra' ? 'ultra' : 'unlimited'
+                const recoveredPlan =
+                  (pendingPayment.plan_id || '').toLowerCase() === 'ultra' || durationMonths === 12
+                    ? 'ultra'
+                    : 'unlimited'
                 plan = recoveredPlan
                 userProfile.subscription_plan = recoveredPlan
                 break

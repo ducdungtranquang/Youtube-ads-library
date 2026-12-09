@@ -34,7 +34,6 @@ import {
   Play,
   BookmarkCheck,
   History,
-  AlertTriangle,
 } from "lucide-react";
 import { AdsSpyFilterPanel } from "@/components/ads-spy/ads-spy-filter-panel";
 import { AdsSpyResultsToolbar } from "@/components/ads-spy/ads-spy-results-toolbar";
@@ -1038,23 +1037,6 @@ function FacebookAdsSearchContent({
       <AdsSpyHero platform="facebook" quota={quota} onUpgradeClick={openUpgradeModal} />
 
       <main className="container px-4 md:px-6 lg:px-8 py-8 relative z-20">
-        {/* Thông báo bảo trì */}
-        <div
-          role="status"
-          aria-live="polite"
-          className="mb-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3.5 text-amber-900 shadow-sm"
-        >
-          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
-          <div className="text-sm leading-relaxed">
-            <p className="font-semibold text-amber-950">
-              Thông báo bảo trì hệ thống Facebook Ads
-            </p>
-            <p className="text-amber-800 mt-0.5">
-              Tính năng tìm kiếm và cập nhật dữ liệu Facebook Ads hiện đang được bảo trì để nâng cấp. Một số dữ liệu hoặc kết quả tìm kiếm có thể tạm thời chưa ổn định. Xin lỗi vì sự bất tiện này!
-            </p>
-          </div>
-        </div>
-
         <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] items-start">
           {/* Vùng chứa bộ lọc Sidebar -  Standard */}
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">

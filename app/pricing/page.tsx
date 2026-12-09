@@ -363,6 +363,14 @@ export default function PricingPage() {
                       {activeCycle.totalPriceFormatted}
                     </span>
                   </div>
+
+                  <div className={`mt-3 rounded-xl px-3 py-2 text-[11px] font-bold leading-snug border ${
+                    billingCycle === 'yearly'
+                      ? 'bg-gradient-to-r from-amber-50 to-orange-50 border-amber-300 text-amber-900 shadow-2xs'
+                      : 'bg-indigo-50/70 border-indigo-200/80 text-indigo-900'
+                  }`}>
+                    🎁 <strong>Ưu đãi Gói Năm:</strong> Mua Unlimited Theo Năm (12T) được <span className="text-amber-700 font-black">chuyển thẳng lên Gói Ultra (Hỗ trợ 1-1)</span>!
+                  </div>
                 </div>
               </CardHeader>
 
@@ -467,7 +475,11 @@ export default function PricingPage() {
                   <div className="flex items-center justify-between w-full">
                     <div className="flex items-center gap-2">
                       <CreditCard className="h-5 w-5" />
-                      <span>Nâng Cấp Gói Không Giới Hạn</span>
+                      <span>
+                        {billingCycle === 'yearly'
+                          ? 'Nâng Cấp Gói Năm (Lên Ultra 1-1)'
+                          : 'Nâng Cấp Gói Không Giới Hạn'}
+                      </span>
                     </div>
                     <ArrowRight className="h-5 w-5" />
                   </div>
@@ -541,8 +553,14 @@ export default function PricingPage() {
               </CardHeader>
 
               <CardContent className="space-y-6 pt-6 px-6 sm:px-8">
-                <div className="p-3.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-xs text-amber-100 font-medium leading-relaxed">
-                  ⚡ <strong className="text-amber-300">Không cần vào app vẫn tìm ra hàng Win:</strong> Chỉ cần để lại SĐT / Zalo &amp; yêu cầu ngách, chuyên gia sẽ chủ động tìm lọc và gửi danh sách hàng Win tận tay cho bạn!
+                <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/25 via-orange-500/20 to-amber-500/25 border-2 border-amber-400/70 text-xs text-amber-50 font-medium leading-relaxed shadow-lg shadow-amber-500/10">
+                  <div className="flex items-center gap-2 text-amber-300 font-black text-xs sm:text-sm uppercase tracking-wide mb-1">
+                    <Crown className="h-4 w-4 text-amber-300 fill-amber-300 shrink-0" />
+                    <span>CAM KẾT CHẮC CHẮN TÌM ĐƯỢC HÀNG WIN</span>
+                  </div>
+                  <p className="text-amber-100/95 leading-relaxed">
+                    Bảo đảm đồng hành &amp; hỗ trợ 1-1 đến khi bạn <strong className="text-white underline decoration-amber-400/80 underline-offset-2">chắc chắn tìm ra hàng Win</strong>. Không cần vào app vẫn tìm được hàng Win — chỉ cần để lại SĐT / Zalo!
+                  </p>
                 </div>
 
                 <ul className="space-y-3.5 text-sm text-slate-200">
@@ -574,7 +592,7 @@ export default function PricingPage() {
                     <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 mt-0.5 shrink-0">
                       <Check className="h-3.5 w-3.5 font-bold" />
                     </div>
-                    <span><strong className="text-white font-black">Hỗ trợ tìm hàng Win:</strong> Đồng hành sát sao, rà soát creative & landing page đối thủ</span>
+                    <span><strong className="text-amber-300 font-black">Chắc chắn tìm được hàng Win:</strong> Đồng hành sát sao, rà soát creative &amp; landing page đối thủ đến khi ra sản phẩm Win</span>
                   </li>
                   <li className="flex items-start gap-3">
                     <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 mt-0.5 shrink-0">

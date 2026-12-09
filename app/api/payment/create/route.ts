@@ -73,7 +73,9 @@ export async function POST(request: NextRequest) {
     const expiredAt = Math.floor(Date.now() / 1000) + 24 * 60 * 60 // 24 giờ
     const itemName = resolvedPlanId === 'ultra'
       ? `Gói Ultra 1-1 (${cycle.name})`
-      : `Gói Unlimited (${cycle.name})`
+      : cycleKey === 'yearly'
+        ? `Gói Unlimited (${cycle.name} - Tặng nâng cấp Ultra 1-1)`
+        : `Gói Unlimited (${cycle.name})`
     const paymentLink = await payos.paymentRequests.create({
       orderCode,
       amount,
