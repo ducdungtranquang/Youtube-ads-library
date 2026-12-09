@@ -1,8 +1,8 @@
 "use client"
 
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect, useRef, Suspense } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter, useSearchParams } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -10,6 +10,7 @@ import { Header } from "@/components/header"
 import { useAuth } from "@/contexts/auth-context"
 import { AuthSpyShowcase } from "@/components/auth/auth-spy-showcase"
 import { GoogleAuthButton } from "@/components/auth/google-auth-button"
+import { buildAuthPageUrl, sanitizeRedirectPath } from "@/lib/auth-redirect"
 import {
   Loader2,
   ArrowRight,
@@ -21,7 +22,7 @@ import {
 } from "lucide-react"
 import { toast } from "sonner"
 
-export default function LoginPage() {
+function LoginPageContent() {
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [showPassword, setShowPassword] = useState(false)
@@ -29,22 +30,26 @@ export default function LoginPage() {
   const [redirecting, setRedirecting] = useState(false)
   const { signIn, user, loading: authLoading } = useAuth()
   const router = useRouter()
+  const searchParams = useSearchParams()
   const hasRedirected = useRef(false)
+
+  const redirectTarget = sanitizeRedirectPath(searchParams.get("redirect"))
+  const registerHref = buildAuthPageUrl("/register", redirectTarget === "/dashboard" ? "/" : redirectTarget)
 
   useEffect(() => {
     if (!authLoading && user && !hasRedirected.current) {
       hasRedirected.current = true
       setRedirecting(true)
-      router.push("/dashboard")
+      router.push(redirectTarget)
     }
-  }, [user, authLoading, router])
+  }, [user, authLoading, router, redirectTarget])
 
   if (!authLoading && user) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-900">
         <div className="flex flex-col items-center gap-3 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
           <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
-          <p className="text-sm font-medium text-slate-700">Đang chuyển hướng đến bảng điều khiển...</p>
+          <p className="text-sm font-medium text-slate-700">Đang chuyển hướng...</p>
         </div>
       </div>
     )
@@ -62,7 +67,7 @@ export default function LoginPage() {
         toast.success("Đăng nhập thành công! Đang chuyển hướng...")
         setRedirecting(true)
         setTimeout(() => {
-          router.push("/dashboard")
+          router.push(redirectTarget)
         }, 600)
       }
     } catch {
@@ -92,7 +97,7 @@ export default function LoginPage() {
                   Đăng nhập
                 </span>
                 <Link
-                  href="/register"
+                  href={registerHref}
                   className="flex-1 text-center py-2 text-xs font-medium text-slate-500 hover:text-slate-900 rounded-lg transition-colors"
                 >
                   Đăng ký
@@ -111,6 +116,7 @@ export default function LoginPage() {
               <div className="mb-5">
                 <GoogleAuthButton
                   mode="login"
+                  redirectTo={redirectTarget}
                   disabled={loading || redirecting}
                 />
               </div>
@@ -230,5 +236,19 @@ export default function LoginPage() {
         </div>
       </main>
     </div>
+  )
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
+        </div>
+      }
+    >
+      <LoginPageContent />
+    </Suspense>
   )
 }

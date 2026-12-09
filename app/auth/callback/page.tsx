@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { supabase } from '@/lib/supabase'
+import { consumePendingAuthRedirect } from '@/lib/auth-redirect'
 import { Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -72,8 +73,9 @@ export default function AuthCallbackPage() {
 
         // Session is now set - onAuthStateChange in AuthProvider will fire SIGNED_IN
         // but since we're not on /login or /register, we redirect manually
+        const targetRedirect = consumePendingAuthRedirect()
         toast.success('Đăng nhập thành công!')
-        router.replace('/dashboard')
+        router.replace(targetRedirect)
         return
       }
 

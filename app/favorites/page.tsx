@@ -450,7 +450,7 @@ export default function FavoritesPage() {
                 Bạn cần đăng nhập để quản lý danh sách yêu thích của mình
               </p>
               <Button asChild className="cursor-pointer">
-                <a href="/login">
+                <a href="/login?redirect=/favorites">
                   Đăng nhập
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>

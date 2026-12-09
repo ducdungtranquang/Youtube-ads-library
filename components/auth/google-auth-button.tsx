@@ -4,16 +4,18 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Loader2 } from 'lucide-react'
 import { useAuth } from '@/contexts/auth-context'
+import { savePendingAuthRedirect } from '@/lib/auth-redirect'
 import { toast } from 'sonner'
 
 interface GoogleAuthButtonProps {
   mode?: 'login' | 'register'
   className?: string
   disabled?: boolean
+  redirectTo?: string
   onBeforeAuth?: () => boolean
 }
 
-export function GoogleAuthButton({ mode = 'login', className, disabled, onBeforeAuth }: GoogleAuthButtonProps) {
+export function GoogleAuthButton({ mode = 'login', className, disabled, redirectTo, onBeforeAuth }: GoogleAuthButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
   const { signInWithOAuth } = useAuth()
 
@@ -28,6 +30,7 @@ export function GoogleAuthButton({ mode = 'login', className, disabled, onBefore
         if (storedRef) {
           document.cookie = `ads_spy_ref=${encodeURIComponent(storedRef)}; path=/; max-age=${30 * 24 * 3600}; SameSite=Lax`
         }
+        savePendingAuthRedirect(redirectTo)
       }
       const { error } = await signInWithOAuth('google')
       if (error) {

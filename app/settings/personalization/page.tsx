@@ -149,7 +149,7 @@ export default function PersonalizationSettingsPage() {
                 Cài đặt thị trường và ngành hàng mặc định chỉ khả dụng cho tài khoản đã đăng nhập.
               </p>
               <Button asChild className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl w-full max-w-[200px]">
-                <Link href="/login">
+                <Link href="/login?redirect=/settings/personalization">
                   Đăng nhập
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>

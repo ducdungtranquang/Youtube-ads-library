@@ -9,6 +9,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth-context"
 import { supabase } from "@/lib/supabase"
 import { isAdminSubscriptionEnd } from "@/lib/search-quota"
+import { buildAuthPageUrl } from "@/lib/auth-redirect"
 import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck, Trash2 } from "lucide-react"
 import {
   DropdownMenu,
@@ -416,14 +417,14 @@ export function Header() {
                 ) : (
                   <div className="grid grid-cols-2 gap-2">
                     <Link
-                      href="/login"
+                      href={buildAuthPageUrl("/login", pathname)}
                       className="flex items-center justify-center rounded-xl min-h-[44px] px-3 text-sm font-medium bg-slate-900 text-white hover:bg-slate-800 transition-colors border border-slate-800 cursor-pointer"
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       Đăng nhập
                     </Link>
                     <Link
-                      href="/register"
+                      href={buildAuthPageUrl("/register", pathname)}
                       className="flex items-center justify-center rounded-xl min-h-[44px] px-3 text-sm font-medium bg-indigo-600 text-white hover:bg-indigo-500 transition-colors shadow-lg shadow-indigo-600/30 cursor-pointer"
                       onClick={() => setMobileMenuOpen(false)}
                     >
@@ -558,12 +559,12 @@ export function Header() {
           ) : (
             /* Desktop Auth Buttons - Hidden on mobile */
             <div className="hidden xl:flex items-center gap-2">
-              <Link href="/login">
+              <Link href={buildAuthPageUrl("/login", pathname)}>
                 <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-slate-900">
                   Đăng nhập
                 </Button>
               </Link>
-              <Link href="/register">
+              <Link href={buildAuthPageUrl("/register", pathname)}>
                 <Button size="sm" className="bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/30">
                   Đăng ký
                 </Button>

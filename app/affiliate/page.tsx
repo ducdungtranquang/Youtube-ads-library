@@ -525,10 +525,10 @@ Link đăng ký nhận lượt tìm kiếm: {{LINK}}`,
                 </div>
                 <div className="flex flex-col sm:flex-row gap-2.5 w-full sm:w-auto shrink-0">
                   <Button asChild className="h-11 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md cursor-pointer">
-                    <Link href="/register">Đăng ký đối tác</Link>
+                    <Link href="/register?redirect=/affiliate">Đăng ký đối tác</Link>
                   </Button>
                   <Button asChild variant="outline" className="h-11 px-6 rounded-xl border-slate-700 bg-slate-900/80 hover:bg-slate-800 text-slate-200 font-bold text-xs cursor-pointer">
-                    <Link href="/login">Đăng nhập</Link>
+                    <Link href="/login?redirect=/affiliate">Đăng nhập</Link>
                   </Button>
                 </div>
               </div>

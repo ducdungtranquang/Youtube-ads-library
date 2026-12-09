@@ -11,6 +11,7 @@ import { Header } from "@/components/header"
 import { useAuth } from "@/contexts/auth-context"
 import { AuthSpyShowcase } from "@/components/auth/auth-spy-showcase"
 import { GoogleAuthButton } from "@/components/auth/google-auth-button"
+import { buildAuthPageUrl, sanitizeRedirectPath } from "@/lib/auth-redirect"
 import {
   Loader2,
   ArrowRight,
@@ -37,6 +38,8 @@ function RegisterPageContent() {
   const { signUp, user, loading: authLoading } = useAuth()
   const router = useRouter()
   const hasRedirected = useRef(false)
+  const redirectTarget = sanitizeRedirectPath(searchParams.get("redirect"))
+  const loginHref = buildAuthPageUrl("/login", redirectTarget === "/dashboard" ? "/" : redirectTarget)
 
   useEffect(() => {
     const urlRef = searchParams.get("ref")?.trim()
@@ -60,16 +63,16 @@ function RegisterPageContent() {
     if (!authLoading && user && !hasRedirected.current) {
       hasRedirected.current = true
       setRedirecting(true)
-      router.push("/dashboard")
+      router.push(redirectTarget)
     }
-  }, [user, authLoading, router])
+  }, [user, authLoading, router, redirectTarget])
 
   if (!authLoading && user) {
     return (
       <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-900">
         <div className="flex flex-col items-center gap-3 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
           <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
-          <p className="text-sm font-medium text-slate-700">Đang chuyển hướng đến bảng điều khiển...</p>
+          <p className="text-sm font-medium text-slate-700">Đang chuyển hướng...</p>
         </div>
       </div>
     )
@@ -127,7 +130,7 @@ function RegisterPageContent() {
               {/* Mode Switcher Tabs */}
               <div className="flex p-1 mb-6 rounded-xl bg-slate-100 border border-slate-200/70">
                 <Link
-                  href="/login"
+                  href={loginHref}
                   className="flex-1 text-center py-2 text-xs font-medium text-slate-500 hover:text-slate-900 rounded-lg transition-colors"
                 >
                   Đăng nhập
@@ -149,6 +152,7 @@ function RegisterPageContent() {
               <div className="mb-5">
                 <GoogleAuthButton
                   mode="register"
+                  redirectTo={redirectTarget}
                   disabled={loading || redirecting}
                 />
               </div>

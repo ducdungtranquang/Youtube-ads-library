@@ -619,7 +619,7 @@ export default function MKTPage() {
                 phân tích đối thủ
               </p>
               <Button asChild className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[200px] transition-all">
-                <a href="/login">
+                <a href="/login?redirect=/mkt">
                   Đăng nhập
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
