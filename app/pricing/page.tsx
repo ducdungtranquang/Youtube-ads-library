@@ -161,11 +161,31 @@ export default function PricingPage() {
       </section>
 
       <main className="container py-12 -mt-10 relative z-20">
+        {/* 12/12 Promo Banner */}
+        <div className="mb-8 max-w-4xl mx-auto px-4">
+          <div className="relative overflow-hidden rounded-2xl border-2 border-rose-400/80 bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 p-4 sm:p-5 text-white shadow-xl shadow-rose-500/20">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+              <div className="space-y-1">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-xs px-3 py-0.5 text-[11px] font-black uppercase tracking-wider">
+                  <Sparkles className="h-3.5 w-3.5 text-amber-200 fill-amber-200" />
+                  Flash Sale 12/12 • Chỉ đến hết ngày 12/12
+                </div>
+                <p className="text-sm sm:text-base font-black leading-snug">
+                  Giảm giá đặc biệt: Unlimited chỉ từ <span className="underline decoration-amber-200 underline-offset-2">79k–99k/tháng</span> • Ultra 1-1 chỉ từ <span className="underline decoration-amber-200 underline-offset-2">289k–329k/tháng</span>
+                </p>
+              </div>
+              <div className="shrink-0 rounded-xl bg-slate-950/30 border border-white/25 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap">
+                ⏰ Hết hạn: 23:59 • 12/12
+              </div>
+            </div>
+          </div>
+        </div>
+
         {/* Billing Cycle Switcher */}
         <div className="flex flex-col items-center justify-center mb-12 max-w-2xl mx-auto px-4">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-indigo-50/90 border border-indigo-200/80 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-4 shadow-xs">
             <Zap className="h-3.5 w-3.5 text-indigo-600 fill-indigo-600" />
-            Chọn chu kỳ thanh toán linh hoạt
+            Chọn chu kỳ thanh toán linh hoạt (Giá ưu đãi 12/12)
           </div>
 
           <div className="grid grid-cols-3 p-1.5 rounded-2xl bg-slate-100/90 border border-slate-200/80 shadow-inner w-full max-w-xl gap-1.5">
@@ -178,9 +198,12 @@ export default function PricingPage() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/50 font-semibold'
                 }`}
             >
+              <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold shadow-sm whitespace-nowrap">
+                GIẢM 119K → 99K
+              </span>
               <div className="text-xs sm:text-sm">Hàng tháng</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'monthly' ? 'text-indigo-600 font-extrabold' : 'text-slate-500 font-medium'}`}>
-                119k • Ultra 399k
+                99k • Ultra 329k
               </div>
             </button>
 
@@ -194,11 +217,11 @@ export default function PricingPage() {
                 }`}
             >
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[9px] font-extrabold shadow-sm whitespace-nowrap">
-                TIẾT KIỆM ĐẾN 10%
+                TIẾT KIỆM ĐẾN 25%
               </span>
               <div className="text-xs sm:text-sm">Theo Quý (3T)</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'quarterly' ? 'text-emerald-600 font-extrabold' : 'text-emerald-700 font-medium'}`}>
-                109k • Ultra 359k
+                89k • Ultra 309k
               </div>
             </button>
 
@@ -212,11 +235,11 @@ export default function PricingPage() {
                 }`}
             >
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-2.5 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600 text-white text-[9px] font-extrabold shadow-md shadow-indigo-500/25 whitespace-nowrap">
-                TIẾT KIỆM ĐẾN 20% • BEST
+                TIẾT KIỆM ĐẾN 34% • BEST
               </span>
               <div className="text-xs sm:text-sm">Theo Năm (12T)</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'yearly' ? 'text-purple-600 font-extrabold' : 'text-purple-700 font-medium'}`}>
-                99k • Ultra 319k
+                79k • Ultra 289k
               </div>
             </button>
           </div>
@@ -344,9 +367,7 @@ export default function PricingPage() {
                 {/* Price Display Box */}
                 <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/80 border border-indigo-100">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    {billingCycle !== 'monthly' && (
-                      <span className="text-sm xl:text-base font-bold text-slate-400 line-through whitespace-nowrap">119.000₫</span>
-                    )}
+                    <span className="text-sm xl:text-base font-bold text-slate-400 line-through whitespace-nowrap">119.000₫</span>
                     <span className="text-3xl sm:text-4xl lg:text-3xl xl:text-4xl font-black text-indigo-600 tracking-tight whitespace-nowrap">
                       {activeCycle.monthlyPriceFormatted}
                     </span>
@@ -530,9 +551,7 @@ export default function PricingPage() {
                 {/* Price Display Box */}
                 <div className="mt-5 p-4 rounded-2xl bg-slate-900/90 border border-amber-500/30">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    {billingCycle !== 'monthly' && (
-                      <span className="text-sm xl:text-base font-bold text-slate-500 line-through whitespace-nowrap">399.000₫</span>
-                    )}
+                    <span className="text-sm xl:text-base font-bold text-slate-500 line-through whitespace-nowrap">399.000₫</span>
                     <span className="text-3xl sm:text-4xl lg:text-3xl xl:text-4xl font-black text-amber-400 tracking-tight whitespace-nowrap">
                       {activeUltraCycle.monthlyPriceFormatted}
                     </span>
@@ -609,13 +628,13 @@ export default function PricingPage() {
                 <Clock className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
                 <div className="space-y-1">
                   <p className="font-bold text-white flex items-center gap-1.5">
-                    <span>Giá ưu đãi theo chu kỳ:</span>
+                    <span>Giá ưu đãi đến hết 12/12:</span>
                     <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                      399k → 319k/th
+                      329k → 289k/th
                     </span>
                   </p>
                   <p className="text-slate-400 leading-relaxed text-[11px]">
-                    1 tháng: <strong className="text-slate-200">399k/th</strong> • 3 tháng: <strong className="text-slate-200">359k/th</strong> • 12 tháng: <strong className="text-amber-300">319k/th</strong>. Kích hoạt tự động qua VietQR PayOS.
+                    1 tháng: <strong className="text-slate-200">329k/th</strong> • 3 tháng: <strong className="text-slate-200">309k/th</strong> • 12 tháng: <strong className="text-amber-300">289k/th</strong>. Kích hoạt tự động qua VietQR PayOS.
                   </p>
                 </div>
               </div>
@@ -679,8 +698,8 @@ export default function PricingPage() {
                 <tr>
                   <th className="py-4 px-6">Tính năng</th>
                   <th className="py-4 px-6 text-center">Gói Miễn phí (0₫)</th>
-                  <th className="py-4 px-6 text-center bg-indigo-50/70 text-indigo-900">Gói Không Giới Hạn (Từ 99k/th)</th>
-                  <th className="py-4 px-6 text-center bg-amber-50/90 text-amber-950">Gói Ultra 1-1 (Từ 319k/th)</th>
+                  <th className="py-4 px-6 text-center bg-indigo-50/70 text-indigo-900">Gói Không Giới Hạn (Từ 79k/th)</th>
+                  <th className="py-4 px-6 text-center bg-amber-50/90 text-amber-950">Gói Ultra 1-1 (Từ 289k/th)</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-600">

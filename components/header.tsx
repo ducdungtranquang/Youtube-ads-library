@@ -79,6 +79,21 @@ export function Header() {
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
+      {/* 12/12 Promo Announcement Bar */}
+      <Link
+        href="/pricing"
+        className="block w-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 text-white hover:brightness-110 transition-all"
+      >
+        <div className="container px-4 md:px-6 lg:px-8 py-1.5 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold text-center">
+          <Sparkles className="h-3.5 w-3.5 text-amber-200 fill-amber-200 shrink-0 hidden sm:inline" />
+          <span className="truncate sm:whitespace-normal">
+            Ưu đãi hết 12/12: Unlimited từ <strong className="underline decoration-amber-200 underline-offset-2">79k–99k/th</strong> • Ultra 1-1 từ <strong className="underline decoration-amber-200 underline-offset-2">289k/th</strong>
+          </span>
+          <span className="shrink-0 rounded-full bg-slate-950/30 border border-white/25 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
+            Xem bảng giá →
+          </span>
+        </div>
+      </Link>
       <div className="container px-4 md:px-6 lg:px-8 flex h-16 items-center justify-between">
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-3">

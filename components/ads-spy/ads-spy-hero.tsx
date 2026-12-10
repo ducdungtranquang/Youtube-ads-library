@@ -127,7 +127,7 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xs sm:text-sm font-semibold text-white">
-                    Ưu đãi gói Unlimited (chỉ từ 99K/tháng)
+                    Ưu đãi đến hết 12/12: Unlimited chỉ từ 79K/tháng
                   </h2>
                   <Link
                     href="/pricing"
