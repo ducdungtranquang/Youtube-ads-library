@@ -10,7 +10,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { supabase } from "@/lib/supabase"
 import { isAdminSubscriptionEnd } from "@/lib/search-quota"
 import { buildAuthPageUrl } from "@/lib/auth-redirect"
-import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck, Trash2 } from "lucide-react"
+import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck, Trash2, Bell } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -76,6 +76,7 @@ export function Header() {
     { href: "/data-scraper", icon: Radar, label: "Quét dữ liệu", badge: "Sắp ra mắt" },
     { href: "/tutorials", icon: MonitorPlay, label: "Hướng dẫn" },
     { href: "/favorites", icon: Heart, label: "Yêu thích" },
+    { href: "/theo-doi", icon: Bell, label: "Theo dõi" },
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
