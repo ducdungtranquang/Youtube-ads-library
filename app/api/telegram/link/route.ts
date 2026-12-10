@@ -35,6 +35,18 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    // 1 user tối đa 1 link Telegram đang active — đã nối rồi thì từ chối sinh
+    // token mới (409), để UI báo ngay thay vì chờ tới lúc /start mới biết.
+    // Webhook vẫn là chốt chặn cuối (kiểm tra lại trước khi upsert).
+    const { data: existingLink } = await supabase
+      .from('telegram_links')
+      .select('status')
+      .eq('user_id', user.id)
+      .maybeSingle()
+    if (existingLink?.status === 'active') {
+      return NextResponse.json({ error: 'ALREADY_LINKED' }, { status: 409 })
+    }
+
     const token = randomBytes(32).toString('hex')
     const tokenHash = createHash('sha256').update(token).digest('hex')
     const expiresAt = new Date(Date.now() + LINK_TTL_MINUTES * 60 * 1000).toISOString()

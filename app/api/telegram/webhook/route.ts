@@ -137,6 +137,40 @@ export async function POST(request: NextRequest) {
 
       const userId = tokenRow.user_id as string
 
+      // Quy tắc 1 user = tối đa 1 link Telegram đang active (user_id là PK của
+      // telegram_links nên DB đã chặn 2 dòng; ở đây chặn cả việc ghi đè lặng lẽ):
+      // người khác cầm chung tài khoản mà /start từ Telegram khác thì KHÔNG được
+      // cướp link của chủ tài khoản — bắt ngắt kết nối cũ trước.
+      const { data: existingLink } = await admin
+        .from('telegram_links')
+        .select('chat_id, status')
+        .eq('user_id', userId)
+        .maybeSingle()
+
+      if (existingLink?.status === 'active' && Number(existingLink.chat_id) !== chatId) {
+        // Đang active với 1 chat khác: từ chối, KHÔNG upsert, KHÔNG đánh dấu
+        // token đã dùng (để user ngắt cũ xong dùng lại đúng link này trong 15 phút).
+        await sendTelegramMessage(
+          chatId,
+          'Tài khoản này đã liên kết với một Telegram khác rồi. Để đổi, ngắt kết nối cũ trước (gửi /stop từ Telegram cũ, hoặc bấm "Ngắt kết nối" trên web mục "Theo dõi") rồi liên kết lại.'
+        )
+        return NextResponse.json({ ok: true })
+      }
+
+      if (existingLink?.status === 'active') {
+        // Đúng cùng chat cũ: nối lại idempotent, không đổi gì.
+        await admin
+          .from('telegram_link_tokens')
+          .update({ used_at: nowIso })
+          .eq('token_hash', tokenHash)
+        await sendTelegramMessage(
+          chatId,
+          'Telegram này đã liên kết với tài khoản của bạn rồi — báo vẫn gửi vào đây.'
+        )
+        return NextResponse.json({ ok: true })
+      }
+
+      // Chưa có link, hoặc link cũ đã disconnected/blocked: nối mới.
       // Nối tài khoản (1 user tối đa 1 link đang hoạt động).
       const { error: linkError } = await admin.from('telegram_links').upsert(
         {

@@ -192,7 +192,13 @@ export default function TheoDoiPage() {
       const res = await authFetch("/api/telegram/link", { method: "POST" });
       const data = await res.json().catch(() => null);
       if (!res.ok || !data?.deep_link) {
-        toast.error(data?.error || "Không tạo được link kết nối");
+        if (data?.error === "ALREADY_LINKED") {
+          toast.error(
+            "Tài khoản đã liên kết với một Telegram khác rồi. Ngắt kết nối cũ trước khi liên kết mới."
+          );
+        } else {
+          toast.error(data?.error || "Không tạo được link kết nối");
+        }
         return;
       }
       window.open(data.deep_link, "_blank");
