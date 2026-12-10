@@ -1,20 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
+  ArrowRight,
   Bell,
   Check,
   Crown,
+  ExternalLink,
+  Filter,
+  Flame,
+  Globe,
+  Layers,
   Link2,
   Loader2,
   LogIn,
   Plus,
+  Radar,
   RefreshCw,
+  Search,
   Send,
+  Sparkles,
+  Tag,
   Trash2,
   Unlink,
+  X,
+  Zap,
 } from "lucide-react";
 import { Header } from "@/components/header";
 import { Button } from "@/components/ui/button";
@@ -24,13 +36,6 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { useAuth } from "@/contexts/auth-context";
 import { supabase } from "@/lib/supabase";
 import { INDUSTRIES } from "@/lib/constants/industries";
@@ -57,60 +62,74 @@ interface Follow {
     estimated_spend?: string;
     page_name?: string;
   };
-  /** Chỉ báo ad nổi bật (nhân bản ≥2 / score ≥12 / cờ winner-scale). Follow cũ
-   *  không có field thì dùng mặc định theo kind (keyword -> true, page -> false). */
   only_notable?: boolean;
   is_active: boolean;
   created_at: string;
 }
 
 const COUNTRY_OPTIONS = [
-  { value: "", label: "Tất cả quốc gia" },
+  { value: "", label: "Tất cả" },
   { value: "VN", label: "Việt Nam" },
   { value: "TH", label: "Thái Lan" },
   { value: "KH", label: "Campuchia" },
   { value: "LA", label: "Lào" },
   { value: "ID", label: "Indonesia" },
-  { value: "OTHER", label: "Các nước khác" },
+  { value: "OTHER", label: "Khác" },
 ];
 
 const SPEND_OPTIONS = [
-  { value: "", label: "Mọi mức spend" },
+  { value: "", label: "Mọi mức" },
   { value: "HIGH", label: "Spend cao" },
-  { value: "MEDIUM", label: "Spend trung bình" },
-  { value: "LOW", label: "Spend thấp" },
+  { value: "MEDIUM", label: "Trung bình" },
+  { value: "LOW", label: "Thấp" },
 ];
 
+const SUGGESTED_KEYWORDS_BY_INDUSTRY: Record<string, string[]> = {
+  default: [
+    "giảm cân",
+    "serum",
+    "chống nắng",
+    "collagen",
+    "máy massage",
+    "gia dụng",
+    "khóa học AI",
+    "phụ kiện ô tô",
+  ],
+  beauty_health: ["giảm cân", "serum", "chống nắng", "collagen", "kem nám", "trị mụn", "sữa rửa mặt"],
+  electronics: ["tai nghe", "camera wifi", "sạc dự phòng", "đồng hồ thông minh", "máy chiếu mini"],
+  fashion: ["áo khoác", "giày thể thao", "túi xách", "váy thiết kế", "kính mát"],
+  home_living: ["máy hút bụi", "nồi chiên", "đèn năng lượng", "kệ đa năng", "máy lọc không khí"],
+  food_beverage: ["trà giảm cân", "yến sào", "cà phê", "ngũ cốc", "hạt dinh dưỡng"],
+  real_estate: ["căn hộ", "đất nền", "chung cư", "nhà phố", "bất động sản"],
+  finance: ["chứng khoán", "đầu tư", "tài chính", "vay vốn", "bảo hiểm"],
+  education: ["khóa học AI", "tiếng Anh", "IELTS", "luyện thi", "kỹ năng mềm"],
+  automotive: ["phụ kiện ô tô", "camera hành trình", "bọc ghế", "phủ ceramic", "xe điện"],
+  pets: ["thức ăn cho mèo", "cát vệ sinh", "sữa tắm chó", "phụ kiện thú cưng"],
+};
+
 function planLabel(plan: AlertPlan): string {
-  if (plan === "ultra") return "Ultra";
+  if (plan === "ultra") return "Ultra 1-1";
   if (plan === "unlimited") return "Không Giới Hạn";
   return "Miễn phí";
 }
 
-function filtersSummary(follow: Follow): string {
-  const f = follow.filters || {};
-  const parts: string[] = [];
-  if (follow.kind === "page") {
-    parts.push(`Page: ${f.page_name || follow.label}`);
-  } else if (f.text) {
-    parts.push(`Từ khóa: "${f.text}"`);
-  }
-  if (f.country) {
-    parts.push(COUNTRY_OPTIONS.find((c) => c.value === f.country)?.label || f.country);
-  }
-  if (f.industry) {
-    parts.push(INDUSTRIES.find((i) => i.value === f.industry)?.label || f.industry);
-  }
-  if (f.estimated_spend) {
-    parts.push(SPEND_OPTIONS.find((s) => s.value === f.estimated_spend)?.label || f.estimated_spend);
-  }
-  return parts.join(" • ") || "Mọi ad mới";
-}
-
-/** Follow có bật "chỉ báo ad nổi bật" không — follow cũ chưa có field thì lấy
- *  mặc định theo kind (keyword -> true, page -> false). */
 function isOnlyNotable(follow: Follow): boolean {
   return follow.only_notable ?? follow.kind === "keyword";
+}
+
+function buildSearchUrlForFollow(follow: Follow): string {
+  const params = new URLSearchParams();
+  const f = follow.filters || {};
+  if (follow.kind === "page") {
+    params.set("page_name", f.page_name || follow.label);
+  } else if (f.text) {
+    params.set("text", f.text);
+  }
+  if (f.country) params.set("country", f.country);
+  if (f.industry) params.set("industry", f.industry);
+  if (f.estimated_spend) params.set("estimated_spend", f.estimated_spend);
+  const query = params.toString();
+  return `/facebook-ads-search${query ? `?${query}` : ""}`;
 }
 
 export default function TheoDoiPage() {
@@ -123,14 +142,20 @@ export default function TheoDoiPage() {
   const [linkHint, setLinkHint] = useState(false);
   const [adding, setAdding] = useState(false);
 
+  // Form states
   const [kind, setKind] = useState<"keyword" | "page">("keyword");
   const [text, setText] = useState("");
+  const [queuedKeywords, setQueuedKeywords] = useState<string[]>([]);
   const [pageName, setPageName] = useState("");
   const [country, setCountry] = useState("");
   const [industry, setIndustry] = useState("");
+  const [industrySearch, setIndustrySearch] = useState("");
   const [spend, setSpend] = useState("");
-  // Mặc định theo tab: từ khóa -> chỉ báo ad nổi bật; page -> báo mọi ad mới.
   const [onlyNotable, setOnlyNotable] = useState(true);
+
+  // List filter states
+  const [listSearch, setListSearch] = useState("");
+  const [listFilter, setListFilter] = useState<"all" | "keyword" | "page" | "active">("all");
 
   const handleKindChange = (v: string) => {
     const next = v as "keyword" | "page";
@@ -139,11 +164,13 @@ export default function TheoDoiPage() {
   };
 
   useEffect(() => {
-    document.title = "Theo dõi qua Telegram | Ads Spy Tool";
+    document.title = "Theo dõi Ads qua Telegram | Ads Spy Tool";
   }, []);
 
   const authFetch = useCallback(async (input: string, init?: RequestInit) => {
-    const { data: { session } } = await supabase.auth.getSession();
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
     const token = session?.access_token;
     return fetch(input, {
       ...init,
@@ -229,49 +256,150 @@ export default function TheoDoiPage() {
     }
   };
 
-  const handleAddFollow = async () => {
-    const filters: Follow["filters"] = {};
-    if (kind === "keyword") {
-      if (!text.trim()) {
-        toast.error("Nhập từ khóa cần theo dõi");
-        return;
+  const addKeywordToQueue = (raw: string) => {
+    const parts = raw
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (parts.length === 0) return;
+
+    setQueuedKeywords((prev) => {
+      const existingLower = new Set(prev.map((k) => k.toLowerCase()));
+      const next = [...prev];
+      for (const p of parts) {
+        if (!existingLower.has(p.toLowerCase())) {
+          next.push(p);
+          existingLower.add(p.toLowerCase());
+        }
       }
-      filters.text = text.trim();
-    } else {
+      return next;
+    });
+  };
+
+  const removeQueuedKeyword = (kw: string) => {
+    setQueuedKeywords((prev) => prev.filter((item) => item !== kw));
+  };
+
+  const handleKeywordKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      if (text.trim()) {
+        addKeywordToQueue(text);
+        setText("");
+      }
+    }
+  };
+
+  const handleAddFollow = async () => {
+    const baseFilters: Omit<Follow["filters"], "text" | "page_name"> = {};
+    if (country) baseFilters.country = country;
+    if (industry) baseFilters.industry = industry;
+    if (spend) baseFilters.estimated_spend = spend;
+
+    if (kind === "page") {
       if (!pageName.trim()) {
         toast.error("Nhập tên page cần theo dõi");
         return;
       }
-      filters.page_name = pageName.trim();
+      setAdding(true);
+      try {
+        const res = await authFetch("/api/telegram/follows", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "page",
+            filters: { ...baseFilters, page_name: pageName.trim() },
+            only_notable: onlyNotable,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok) {
+          toast.error(data?.message || data?.error || "Thêm theo dõi thất bại");
+          return;
+        }
+        toast.success("Đã thêm theo dõi Page");
+        setPageName("");
+        setCountry("");
+        setIndustry("");
+        setSpend("");
+        setOnlyNotable(false);
+        loadAll();
+      } catch {
+        toast.error("Thêm theo dõi thất bại");
+      } finally {
+        setAdding(false);
+      }
+      return;
     }
-    if (country) filters.country = country;
-    if (industry) filters.industry = industry;
-    if (spend) filters.estimated_spend = spend;
+
+    // Kind === "keyword": hỗ trợ cả danh sách chip lẫn text đang gõ
+    const pendingKeywords = [...queuedKeywords];
+    if (text.trim()) {
+      for (const part of text.split(",").map((s) => s.trim()).filter(Boolean)) {
+        if (!pendingKeywords.some((k) => k.toLowerCase() === part.toLowerCase())) {
+          pendingKeywords.push(part);
+        }
+      }
+    }
+
+    if (pendingKeywords.length === 0) {
+      toast.error("Nhập ít nhất 1 từ khóa cần theo dõi");
+      return;
+    }
+
+    if (
+      status &&
+      status.follows_limit > 0 &&
+      follows.length + pendingKeywords.length > status.follows_limit
+    ) {
+      const remainingSlots = Math.max(0, status.follows_limit - follows.length);
+      toast.error(
+        `Gói Không Giới Hạn chỉ còn ${remainingSlots} lượt theo dõi (bạn đang chọn ${pendingKeywords.length} từ khóa).`
+      );
+      return;
+    }
 
     setAdding(true);
+    let successCount = 0;
+    let lastError: string | null = null;
     try {
-      const res = await authFetch("/api/telegram/follows", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, filters, only_notable: onlyNotable }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) {
-        if (data?.error === "UPGRADE_REQUIRED" || data?.error === "LIMIT_REACHED") {
-          toast.error(data?.message || "Gói của bạn không tạo thêm được theo dõi");
+      for (const kw of pendingKeywords) {
+        const res = await authFetch("/api/telegram/follows", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            kind: "keyword",
+            filters: { ...baseFilters, text: kw },
+            only_notable: onlyNotable,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (res.ok) {
+          successCount += 1;
         } else {
-          toast.error(data?.error || "Thêm theo dõi thất bại");
+          lastError = data?.message || data?.error || "Thêm theo dõi thất bại";
+          if (data?.error === "UPGRADE_REQUIRED" || data?.error === "LIMIT_REACHED") {
+            break;
+          }
         }
-        return;
       }
-      toast.success("Đã thêm theo dõi");
-      setText("");
-      setPageName("");
-      setCountry("");
-      setIndustry("");
-      setSpend("");
-      setOnlyNotable(kind === "keyword");
-      loadAll();
+
+      if (successCount > 0) {
+        toast.success(
+          successCount > 1
+            ? `Đã thêm ${successCount} từ khóa theo dõi`
+            : "Đã thêm theo dõi từ khóa"
+        );
+        setText("");
+        setQueuedKeywords([]);
+        setCountry("");
+        setIndustry("");
+        setSpend("");
+        setOnlyNotable(true);
+        loadAll();
+      } else if (lastError) {
+        toast.error(lastError);
+      }
     } catch {
       toast.error("Thêm theo dõi thất bại");
     } finally {
@@ -319,325 +447,786 @@ export default function TheoDoiPage() {
   const limitReached =
     status !== null && status.follows_limit > 0 && follows.length >= status.follows_limit;
 
-  return (
-    <div className="min-h-screen bg-background">
-      <Header />
-      <main className="container mx-auto max-w-3xl px-4 py-8">
-        <div className="mb-6">
-          <h1 className="flex items-center gap-2 text-2xl font-bold text-foreground">
-            <Bell className="h-6 w-6 text-primary" />
-            Theo dõi qua Telegram
-          </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            Mỗi đêm sau khi dữ liệu cập nhật, hệ thống quét ad mới khớp theo dõi của bạn và
-            gửi vào Telegram. Gói Ultra báo ngay từng ad mới; gói Không Giới Hạn gom 1 bản
-            digest mỗi ngày.
-          </p>
-        </div>
+  const suggestedKeywords = useMemo(() => {
+    return SUGGESTED_KEYWORDS_BY_INDUSTRY[industry] || SUGGESTED_KEYWORDS_BY_INDUSTRY.default;
+  }, [industry]);
 
-        {authLoading || loading ? (
-          <Card>
-            <CardContent className="flex items-center justify-center py-12">
-              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-            </CardContent>
-          </Card>
-        ) : !user ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Đăng nhập để dùng Theo dõi</CardTitle>
-              <CardDescription>
-                Tính năng báo qua Telegram cần tài khoản để nối chat Telegram với đúng user.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Button asChild>
-                <Link href="/login">
-                  <LogIn className="mr-2 h-4 w-4" />
-                  Đăng nhập
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-6">
-            {/* Kết nối Telegram */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Send className="h-5 w-5 text-primary" />
-                  Kết nối Telegram
-                </CardTitle>
-                <CardDescription>
-                  Mỗi tài khoản nối với 1 chat riêng với bot @ads_spy_tool_bot — mọi báo chỉ gửi
-                  vào chat của bạn.
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {status?.connected ? (
-                  <>
-                    <div className="flex items-center gap-2 text-sm">
-                      <Badge className="bg-primary text-primary-foreground">
-                        <Check className="mr-1 h-3 w-3" />
-                        Đã kết nối
-                      </Badge>
-                      <span className="text-foreground">
-                        {status.telegram_username ? `@${status.telegram_username}` : "Telegram"}
-                      </span>
-                      <span className="text-muted-foreground">
-                        • Gói {planLabel(plan)}
-                      </span>
+  const filteredIndustries = useMemo(() => {
+    const q = industrySearch.trim().toLowerCase();
+    if (!q) return INDUSTRIES;
+    return INDUSTRIES.filter((ind) => ind.label.toLowerCase().includes(q));
+  }, [industrySearch]);
+
+  const filteredFollows = useMemo(() => {
+    const q = listSearch.trim().toLowerCase();
+    return follows.filter((f) => {
+      if (listFilter === "keyword" && f.kind !== "keyword") return false;
+      if (listFilter === "page" && f.kind !== "page") return false;
+      if (listFilter === "active" && !f.is_active) return false;
+      if (!q) return true;
+      const indLabel = f.filters?.industry
+        ? INDUSTRIES.find((i) => i.value === f.filters.industry)?.label || ""
+        : "";
+      return (
+        f.label.toLowerCase().includes(q) ||
+        (f.filters?.text || "").toLowerCase().includes(q) ||
+        (f.filters?.page_name || "").toLowerCase().includes(q) ||
+        indLabel.toLowerCase().includes(q)
+      );
+    });
+  }, [follows, listFilter, listSearch]);
+
+  const pendingKeywordCount = useMemo(() => {
+    if (kind !== "keyword") return 1;
+    const set = new Set(queuedKeywords.map((k) => k.toLowerCase()));
+    if (text.trim()) {
+      for (const p of text.split(",").map((s) => s.trim()).filter(Boolean)) {
+        set.add(p.toLowerCase());
+      }
+    }
+    return set.size;
+  }, [kind, queuedKeywords, text]);
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white">
+      <Header />
+
+      {/* Hero Banner - Đồng bộ Ads Spy Tool */}
+      <section className="relative w-full overflow-hidden bg-slate-950 py-8 md:py-11 text-white border-b border-slate-800">
+        <div className="container relative z-10 mx-auto px-4 md:px-6 lg:px-8 max-w-7xl">
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 items-center">
+            {/* Left: Intro */}
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full bg-slate-900 border border-slate-700/80 px-3.5 py-1 text-xs font-semibold text-indigo-300">
+                <Radar className="h-3.5 w-3.5 text-amber-400" />
+                <span>Ads Spy Alerts • Tự động quét &amp; báo qua Telegram</span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">
+                Theo dõi từ khóa, ngành hàng &amp; Page đối thủ tự động
+              </h1>
+
+              <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
+                Mỗi đêm sau khi dữ liệu cập nhật, hệ thống tự động quét quảng cáo mới khớp tiêu chí của bạn và gửi về Telegram.{" "}
+                <strong className="text-amber-300">Gói Ultra 1-1</strong> báo ngay từng ad mới;{" "}
+                <strong className="text-indigo-300">Gói Không Giới Hạn</strong> gửi 1 bản tổng hợp mỗi ngày.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button
+                  asChild
+                  size="default"
+                  className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold cursor-pointer"
+                >
+                  <Link href="/facebook-ads-search">
+                    <Search className="h-4 w-4 mr-2" />
+                    <span>Tìm Facebook Ads</span>
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </Link>
+                </Button>
+
+                {plan !== "ultra" && (
+                  <Button
+                    asChild
+                    variant="outline"
+                    size="default"
+                    className="h-10 px-4 rounded-xl border-slate-700 bg-slate-900/80 text-slate-200 hover:bg-slate-800 hover:text-white cursor-pointer"
+                  >
+                    <Link href="/pricing">
+                      <Crown className="h-4 w-4 mr-2 text-amber-400" />
+                      <span>Nâng cấp Ultra (Không giới hạn)</span>
+                    </Link>
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* Right: Telegram Connection Card */}
+            <div className="lg:col-span-5">
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/90 p-5 shadow-xl space-y-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-400 border border-sky-500/25">
+                      <Send className="h-5 w-5" />
                     </div>
-                    <Button variant="outline" onClick={handleDisconnect} disabled={disconnecting}>
-                      {disconnecting ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Unlink className="mr-2 h-4 w-4" />
-                      )}
-                      Ngắt kết nối
-                    </Button>
-                  </>
+                    <div>
+                      <h2 className="text-sm font-bold text-white">Kết nối Bot Telegram</h2>
+                      <p className="text-xs text-slate-400">@ads_spy_tool_bot • Nhận cảnh báo riêng tư</p>
+                    </div>
+                  </div>
+                  {user && !loading && (
+                    <Badge
+                      className={`shrink-0 border ${
+                        plan === "ultra"
+                          ? "bg-amber-500/20 text-amber-300 border-amber-400/30"
+                          : plan === "unlimited"
+                            ? "bg-indigo-500/20 text-indigo-300 border-indigo-400/30"
+                            : "bg-slate-800 text-slate-300 border-slate-700"
+                      }`}
+                    >
+                      Gói {planLabel(plan)}
+                    </Badge>
+                  )}
+                </div>
+
+                {authLoading || loading ? (
+                  <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
+                    <span>Đang kiểm tra trạng thái kết nối...</span>
+                  </div>
+                ) : !user ? (
+                  <p className="text-xs text-slate-300 leading-relaxed">
+                    Đăng nhập tài khoản Ads Spy Tool để liên kết Telegram và thiết lập danh sách từ khóa theo dõi.
+                  </p>
+                ) : status?.connected ? (
+                  <div className="space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-500/10 border border-emerald-500/25 px-3.5 py-2.5">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                        <span className="relative flex h-2 w-2">
+                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                          <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-400" />
+                        </span>
+                        <span>
+                          Đã nối:{" "}
+                          <strong className="text-white">
+                            {status.telegram_username ? `@${status.telegram_username}` : "Telegram"}
+                          </strong>
+                        </span>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        onClick={handleDisconnect}
+                        disabled={disconnecting}
+                        className="h-7 px-2.5 text-xs text-rose-300 hover:text-rose-200 hover:bg-rose-500/15 cursor-pointer"
+                      >
+                        {disconnecting ? (
+                          <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Unlink className="mr-1.5 h-3.5 w-3.5" />
+                        )}
+                        Ngắt kết nối
+                      </Button>
+                    </div>
+                  </div>
                 ) : (
-                  <>
-                    <Button onClick={handleConnect} disabled={connecting}>
+                  <div className="space-y-2.5">
+                    <Button
+                      onClick={handleConnect}
+                      disabled={connecting}
+                      className="w-full h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer"
+                    >
                       {connecting ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       ) : (
                         <Link2 className="mr-2 h-4 w-4" />
                       )}
-                      Kết nối Telegram
+                      Kết nối Telegram ngay
                     </Button>
                     {linkHint && (
-                      <p className="text-sm text-muted-foreground">
-                        Đã mở Telegram — bấm <strong>Start</strong> trong chat với bot để hoàn tất.
-                        Link chỉ dùng được 15 phút; hết hạn thì bấm kết nối lại để lấy link mới.
+                      <p className="text-[11px] text-amber-300 leading-relaxed">
+                        Đã mở Telegram — hãy bấm <strong>Start</strong> trong chat với bot để hoàn tất (link có hiệu lực 15 phút).
                       </p>
                     )}
-                  </>
+                  </div>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
-            {/* Upsell cho Free */}
-            {plan === "free" ? (
-              <Card className="border-primary/40">
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Crown className="h-5 w-5 text-primary" />
-                    Theo dõi chỉ dành cho gói Không Giới Hạn và Ultra
-                  </CardTitle>
-                  <CardDescription>
-                    Gói Không Giới Hạn: tối đa 5 theo dõi, báo gom 1 lần/ngày. Gói Ultra: không
-                    giới hạn theo dõi, báo ngay khi có ad mới.
+      <main className="container mx-auto max-w-7xl px-4 md:px-6 lg:px-8 py-8 relative z-20">
+        {authLoading || loading ? (
+          <Card className="border-slate-200 bg-white shadow-sm rounded-2xl">
+            <CardContent className="flex flex-col items-center justify-center py-16 gap-3">
+              <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
+              <p className="text-sm text-slate-500 font-medium">Đang tải danh sách theo dõi...</p>
+            </CardContent>
+          </Card>
+        ) : !user ? (
+          <Card className="max-w-md mx-auto border border-slate-200 bg-white shadow-xl rounded-2xl">
+            <CardContent className="flex flex-col items-center justify-center py-14 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 mb-5 border border-indigo-100">
+                <LogIn className="h-8 w-8" />
+              </div>
+              <h2 className="mb-2 text-xl font-bold text-slate-900">
+                Đăng nhập để dùng Theo dõi Ads
+              </h2>
+              <p className="mb-6 text-sm text-slate-500">
+                Tính năng báo quảng cáo mới qua Telegram cần tài khoản để liên kết đúng chat của bạn.
+              </p>
+              <Button
+                asChild
+                className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[220px]"
+              >
+                <Link href="/login?redirect=/theo-doi">
+                  Đăng nhập
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : plan === "free" ? (
+          <Card className="max-w-2xl mx-auto border-2 border-indigo-200 bg-white shadow-lg rounded-2xl overflow-hidden">
+            <CardHeader className="bg-gradient-to-r from-indigo-50 via-purple-50/50 to-amber-50/40 border-b border-indigo-100 pb-5">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-100 text-indigo-700 text-xs font-bold uppercase tracking-wider w-fit mb-2">
+                <Crown className="h-3.5 w-3.5 text-amber-500 fill-amber-500" />
+                Tính năng Premium
+              </div>
+              <CardTitle className="text-xl font-black text-slate-900">
+                Theo dõi tự động chỉ dành cho gói Không Giới Hạn &amp; Ultra
+              </CardTitle>
+              <CardDescription className="text-sm text-slate-600">
+                Không cần vào web canh đối thủ mỗi ngày — hệ thống tự quét và báo về Telegram của bạn.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-6 space-y-5">
+              <div className="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-1">
+                  <p className="font-bold text-indigo-950">Gói Không Giới Hạn</p>
+                  <p className="text-slate-600">Theo dõi tối đa 5 từ khóa / Page, gửi bản tổng hợp 1 lần/ngày.</p>
+                </div>
+                <div className="rounded-xl border border-amber-300 bg-amber-50/60 p-3.5 space-y-1">
+                  <p className="font-bold text-amber-950">Gói Ultra 1-1</p>
+                  <p className="text-slate-700">Không giới hạn số lượng theo dõi, báo ngay lập tức khi có ad mới.</p>
+                </div>
+              </div>
+              <Button
+                asChild
+                className="w-full sm:w-auto h-11 px-6 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold cursor-pointer"
+              >
+                <Link href="/pricing">
+                  Xem bảng giá &amp; nâng cấp ngay
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
+              </Button>
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="grid gap-8 lg:grid-cols-12 items-start">
+            {/* LEFT COLUMN (5 cols): Form thêm theo dõi nhanh */}
+            <div className="lg:col-span-5 lg:sticky lg:top-24">
+              <Card className="border-slate-200 bg-white shadow-sm rounded-2xl overflow-hidden">
+                <CardHeader className="pb-4 border-b border-slate-100 bg-slate-50/70">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
+                      <Plus className="h-4 w-4 text-indigo-600" />
+                      Thêm theo dõi mới
+                    </CardTitle>
+                    <Badge
+                      variant="secondary"
+                      className={
+                        limitReached
+                          ? "bg-rose-100 text-rose-700 border border-rose-200"
+                          : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                      }
+                    >
+                      {plan === "unlimited" ? `${follows.length}/5 đã dùng` : "Không giới hạn"}
+                    </Badge>
+                  </div>
+                  <CardDescription className="text-xs text-slate-500">
+                    Chọn nhanh từ khóa, ngành nghề, quốc gia chỉ với 1 chạm.
                   </CardDescription>
                 </CardHeader>
-                <CardContent>
-                  <Button asChild>
-                    <Link href="/pricing">Xem bảng giá & nâng cấp</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <>
-                {/* Thêm theo dõi */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Thêm theo dõi</CardTitle>
-                    <CardDescription>
-                      {plan === "unlimited"
-                        ? `Bạn đang dùng ${follows.length}/5 theo dõi.`
-                        : "Gói Ultra: không giới hạn số theo dõi."}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <Tabs value={kind} onValueChange={handleKindChange}>
-                      <TabsList>
-                        <TabsTrigger value="keyword">Theo từ khóa</TabsTrigger>
-                        <TabsTrigger value="page">Theo page</TabsTrigger>
-                      </TabsList>
-                    </Tabs>
 
-                    {kind === "keyword" ? (
-                      <div className="space-y-2">
-                        <Label htmlFor="follow-text">Từ khóa</Label>
+                <CardContent className="p-5 space-y-5">
+                  <Tabs value={kind} onValueChange={handleKindChange}>
+                    <TabsList className="grid w-full grid-cols-2 rounded-xl bg-slate-100 p-1">
+                      <TabsTrigger value="keyword" className="rounded-lg text-xs font-bold cursor-pointer">
+                        <Tag className="h-3.5 w-3.5 mr-1.5" />
+                        Theo từ khóa
+                      </TabsTrigger>
+                      <TabsTrigger value="page" className="rounded-lg text-xs font-bold cursor-pointer">
+                        <Layers className="h-3.5 w-3.5 mr-1.5" />
+                        Theo Page đối thủ
+                      </TabsTrigger>
+                    </TabsList>
+                  </Tabs>
+
+                  {kind === "keyword" ? (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <Label htmlFor="follow-text" className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                          Từ khóa theo dõi
+                        </Label>
+                        <span className="text-[11px] text-slate-400">Nhấn Enter hoặc dấu , để thêm nhiều</span>
+                      </div>
+
+                      {/* Queued keyword chips */}
+                      {queuedKeywords.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5 p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+                          {queuedKeywords.map((kw) => (
+                            <span
+                              key={kw}
+                              className="inline-flex items-center gap-1 rounded-lg bg-white border border-indigo-200 px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-2xs"
+                            >
+                              <span>{kw}</span>
+                              <button
+                                type="button"
+                                onClick={() => removeQueuedKeyword(kw)}
+                                className="text-slate-400 hover:text-rose-600 cursor-pointer"
+                                aria-label={`Bỏ từ khóa ${kw}`}
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex gap-2">
                         <Input
                           id="follow-text"
                           value={text}
                           onChange={(e) => setText(e.target.value)}
-                          placeholder="vd: giảm cân"
+                          onKeyDown={handleKeywordKeyDown}
+                          placeholder="vd: giảm cân, serum, máy massage..."
+                          className="h-10 rounded-xl border-slate-200 bg-white text-sm"
                         />
-                        <p className="text-xs text-muted-foreground">
-                          Chỉ báo khi cụm từ xuất hiện đúng trong ad (không khớp rời từng từ).
-                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => {
+                            if (text.trim()) {
+                              addKeywordToQueue(text);
+                              setText("");
+                            }
+                          }}
+                          disabled={!text.trim()}
+                          className="h-10 px-3 rounded-xl border-slate-200 shrink-0 cursor-pointer"
+                          title="Thêm vào danh sách từ khóa"
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
                       </div>
-                    ) : (
-                      <div className="space-y-2">
-                        <Label htmlFor="follow-page">Tên page</Label>
-                        <Input
-                          id="follow-page"
-                          value={pageName}
-                          onChange={(e) => setPageName(e.target.value)}
-                          placeholder="vd: Điện Máy Xanh"
-                        />
-                        <p className="text-xs text-muted-foreground">
-                          Báo khi page này ra ad mới (khớp tên, không phân biệt dấu).
-                        </p>
-                      </div>
-                    )}
 
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                      <div className="space-y-2">
-                        <Label>Quốc gia</Label>
-                        <Select value={country || "all"} onValueChange={(v) => setCountry(v === "all" ? "" : v)}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Tất cả" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {COUNTRY_OPTIONS.map((c) => (
-                              <SelectItem key={c.value || "all"} value={c.value || "all"}>
-                                {c.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Ngành</Label>
-                        <Select value={industry || "all"} onValueChange={(v) => setIndustry(v === "all" ? "" : v)}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Tất cả" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            <SelectItem value="all">Tất cả ngành</SelectItem>
-                            {INDUSTRIES.map((i) => (
-                              <SelectItem key={i.value} value={i.value}>
-                                {i.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Mức spend</Label>
-                        <Select value={spend || "all"} onValueChange={(v) => setSpend(v === "all" ? "" : v)}>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Tất cả" />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {SPEND_OPTIONS.map((s) => (
-                              <SelectItem key={s.value || "all"} value={s.value || "all"}>
-                                {s.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
+                      {/* Suggested keywords 1-click */}
+                      <div className="space-y-1.5 pt-0.5">
+                        <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
+                          <Sparkles className="h-3 w-3 text-amber-500" />
+                          Gợi ý nhanh (bấm để chọn):
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {suggestedKeywords.map((kw) => {
+                            const isQueued = queuedKeywords.some(
+                              (q) => q.toLowerCase() === kw.toLowerCase()
+                            );
+                            return (
+                              <button
+                                key={kw}
+                                type="button"
+                                onClick={() =>
+                                  isQueued ? removeQueuedKeyword(kw) : addKeywordToQueue(kw)
+                                }
+                                className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border transition-all cursor-pointer ${
+                                  isQueued
+                                    ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                                    : "bg-slate-100/80 text-slate-700 border-slate-200 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700"
+                                }`}
+                              >
+                                {isQueued ? "✓ " : "+ "}
+                                {kw}
+                              </button>
+                            );
+                          })}
+                        </div>
                       </div>
                     </div>
-
-                    <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3">
-                      <Switch
-                        id="follow-only-notable"
-                        checked={onlyNotable}
-                        onCheckedChange={setOnlyNotable}
-                        aria-label="Chỉ báo ad nổi bật"
+                  ) : (
+                    <div className="space-y-2">
+                      <Label htmlFor="follow-page" className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                        Tên Fanpage đối thủ
+                      </Label>
+                      <Input
+                        id="follow-page"
+                        value={pageName}
+                        onChange={(e) => setPageName(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.preventDefault();
+                            handleAddFollow();
+                          }
+                        }}
+                        placeholder="vd: Điện Máy Xanh"
+                        className="h-10 rounded-xl border-slate-200 bg-white text-sm"
                       />
-                      <div className="space-y-1">
-                        <Label htmlFor="follow-only-notable">Chỉ báo ad nổi bật</Label>
-                        <p className="text-xs text-muted-foreground">
-                          Chỉ báo khi ad đang được nhân bản, điểm cao hoặc vào cờ
-                          winner/scale — tắt để báo mọi ad mới.
-                        </p>
+                      <p className="text-[11px] text-slate-500">
+                        Báo khi Fanpage này ra quảng cáo mới (khớp tên, không phân biệt dấu).
+                      </p>
+                    </div>
+                  )}
+
+                  {/* 1-Click Ngành nghề Picker */}
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <Label className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+                        <Filter className="h-3.5 w-3.5 text-indigo-600" />
+                        Ngành nghề
+                      </Label>
+                      {industry && (
+                        <button
+                          type="button"
+                          onClick={() => setIndustry("")}
+                          className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                        >
+                          Bỏ chọn ngành
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="relative">
+                      <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <Input
+                        value={industrySearch}
+                        onChange={(e) => setIndustrySearch(e.target.value)}
+                        placeholder="Lọc nhanh ngành nghề..."
+                        className="h-8 pl-8 rounded-lg border-slate-200 bg-slate-50/70 text-xs"
+                      />
+                    </div>
+
+                    <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto pr-1">
+                      <button
+                        type="button"
+                        onClick={() => setIndustry("")}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-all cursor-pointer ${
+                          industry === ""
+                            ? "bg-indigo-600 text-white border-indigo-600 shadow-2xs"
+                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                        }`}
+                      >
+                        Tất cả ngành
+                      </button>
+                      {filteredIndustries.map((ind) => {
+                        const active = industry === ind.value;
+                        return (
+                          <button
+                            key={ind.value}
+                            type="button"
+                            onClick={() => setIndustry(active ? "" : ind.value)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                              active
+                                ? "bg-indigo-50 text-indigo-800 border-indigo-500 font-bold shadow-2xs"
+                                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
+                            }`}
+                          >
+                            {ind.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* 1-Click Quốc gia & Spend */}
+                  <div className="space-y-3">
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+                        <Globe className="h-3.5 w-3.5 text-indigo-600" />
+                        Quốc gia
+                      </Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {COUNTRY_OPTIONS.map((c) => {
+                          const active = country === c.value;
+                          return (
+                            <button
+                              key={c.value || "all"}
+                              type="button"
+                              onClick={() => setCountry(c.value)}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                                active
+                                  ? "bg-indigo-50 text-indigo-800 border-indigo-500 font-bold"
+                                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                              }`}
+                            >
+                              {c.label}
+                            </button>
+                          );
+                        })}
                       </div>
                     </div>
 
-                    <Button onClick={handleAddFollow} disabled={adding || limitReached}>
-                      {adding ? (
-                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      ) : (
-                        <Plus className="mr-2 h-4 w-4" />
-                      )}
-                      Thêm theo dõi
-                    </Button>
-                    {limitReached && (
-                      <p className="text-sm text-muted-foreground">
-                        Bạn đã dùng hết 5 theo dõi của gói Không Giới Hạn — xóa bớt hoặc nâng cấp
-                        Ultra để thêm.
-                      </p>
-                    )}
-                  </CardContent>
-                </Card>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
+                        <Zap className="h-3.5 w-3.5 text-amber-500" />
+                        Mức chi tiêu (Spend)
+                      </Label>
+                      <div className="flex flex-wrap gap-1.5">
+                        {SPEND_OPTIONS.map((s) => {
+                          const active = spend === s.value;
+                          return (
+                            <button
+                              key={s.value || "all"}
+                              type="button"
+                              onClick={() => setSpend(s.value)}
+                              className={`px-2.5 py-1 rounded-lg text-xs font-medium border transition-all cursor-pointer ${
+                                active
+                                  ? "bg-amber-50 text-amber-900 border-amber-400 font-bold"
+                                  : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                              }`}
+                            >
+                              {s.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
 
-                {/* Danh sách theo dõi */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      Theo dõi của bạn
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={loadAll}
-                        title="Tải lại"
-                      >
-                        <RefreshCw className="h-4 w-4" />
-                      </Button>
-                    </CardTitle>
-                    <CardDescription>
-                      Tắt thì tạm dừng báo cho theo dõi đó (không cần xóa).
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent>
-                    {follows.length === 0 ? (
-                      <p className="py-4 text-sm text-muted-foreground">
-                        Chưa có theo dõi nào. Thêm theo dõi ở trên để nhận báo ad mới qua Telegram.
+                  {/* Chỉ báo ad nổi bật */}
+                  <div className="flex items-start gap-3 rounded-xl border border-slate-200 bg-slate-50/70 p-3">
+                    <Switch
+                      id="follow-only-notable"
+                      checked={onlyNotable}
+                      onCheckedChange={setOnlyNotable}
+                      aria-label="Chỉ báo ad nổi bật"
+                    />
+                    <div className="space-y-0.5">
+                      <Label htmlFor="follow-only-notable" className="text-xs font-bold text-slate-900 cursor-pointer flex items-center gap-1.5">
+                        <Flame className="h-3.5 w-3.5 text-amber-500" />
+                        Chỉ báo ad nổi bật (Đang scale)
+                      </Label>
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        Chỉ báo khi ad đang nhân bản ≥ 2, điểm cao hoặc vào cờ winner — tắt để nhận mọi ad mới.
                       </p>
+                    </div>
+                  </div>
+
+                  <Button
+                    onClick={handleAddFollow}
+                    disabled={adding || limitReached}
+                    className="w-full h-11 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md shadow-indigo-600/20 cursor-pointer"
+                  >
+                    {adding ? (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                     ) : (
-                      <div className="space-y-3">
-                        {follows.map((follow) => (
+                      <Plus className="mr-2 h-4 w-4" />
+                    )}
+                    {kind === "keyword" && pendingKeywordCount > 1
+                      ? `Thêm ${pendingKeywordCount} từ khóa theo dõi`
+                      : "Thêm theo dõi"}
+                  </Button>
+
+                  {limitReached && (
+                    <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 leading-relaxed">
+                      Bạn đã dùng hết 5 theo dõi của gói Không Giới Hạn — xóa bớt hoặc{" "}
+                      <Link href="/pricing" className="font-bold text-indigo-700 underline">
+                        nâng cấp Ultra
+                      </Link>{" "}
+                      để theo dõi không giới hạn.
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
+
+            {/* RIGHT COLUMN (7 cols): Danh sách đang theo dõi */}
+            <div className="lg:col-span-7 space-y-4">
+              <Card className="border-slate-200 bg-white shadow-sm rounded-2xl">
+                <CardHeader className="pb-4 border-b border-slate-100">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
+                        <Bell className="h-5 w-5 text-indigo-600" />
+                        <span>Theo dõi của bạn</span>
+                        <Badge variant="secondary" className="bg-slate-100 text-slate-700 font-bold">
+                          {follows.length}
+                        </Badge>
+                      </CardTitle>
+                      <CardDescription className="text-xs text-slate-500 mt-0.5">
+                        Bật/tắt nhanh để tạm dừng thông báo hoặc bấm mở trực tiếp trên Facebook Ads Spy.
+                      </CardDescription>
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={loadAll}
+                      className="h-9 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer self-start sm:self-auto"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                      Làm mới
+                    </Button>
+                  </div>
+
+                  {/* Quick filter & search inside list */}
+                  {follows.length > 0 && (
+                    <div className="pt-3 flex flex-col sm:flex-row gap-2.5 sm:items-center justify-between">
+                      <div className="relative flex-1 max-w-xs">
+                        <Search className="h-3.5 w-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                        <Input
+                          value={listSearch}
+                          onChange={(e) => setListSearch(e.target.value)}
+                          placeholder="Tìm trong danh sách theo dõi..."
+                          className="h-8 pl-8 rounded-lg border-slate-200 bg-slate-50 text-xs"
+                        />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {(
+                          [
+                            { id: "all", label: "Tất cả" },
+                            { id: "keyword", label: "Từ khóa" },
+                            { id: "page", label: "Page" },
+                            { id: "active", label: "Đang bật" },
+                          ] as const
+                        ).map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setListFilter(tab.id)}
+                            className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                              listFilter === tab.id
+                                ? "bg-slate-900 text-white border-slate-900"
+                                : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </CardHeader>
+
+                <CardContent className="p-5">
+                  {follows.length === 0 ? (
+                    <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/60 px-4">
+                      <Bell className="h-8 w-8 text-slate-300 mx-auto mb-2.5" />
+                      <p className="text-sm font-semibold text-slate-700">
+                        Chưa có quy tắc theo dõi nào
+                      </p>
+                      <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                        Chọn từ khóa hoặc Page đối thủ ở cột bên trái để bắt đầu nhận cảnh báo quảng cáo mới qua Telegram.
+                      </p>
+                    </div>
+                  ) : filteredFollows.length === 0 ? (
+                    <div className="py-8 text-center text-sm text-slate-500">
+                      Không tìm thấy theo dõi nào khớp với bộ lọc hiện tại.
+                    </div>
+                  ) : (
+                    <div className="space-y-3">
+                      {filteredFollows.map((follow) => {
+                        const f = follow.filters || {};
+                        const countryLabel = f.country
+                          ? COUNTRY_OPTIONS.find((c) => c.value === f.country)?.label || f.country
+                          : null;
+                        const industryLabel = f.industry
+                          ? INDUSTRIES.find((i) => i.value === f.industry)?.label || f.industry
+                          : null;
+                        const spendLabel = f.estimated_spend
+                          ? SPEND_OPTIONS.find((s) => s.value === f.estimated_spend)?.label ||
+                            f.estimated_spend
+                          : null;
+
+                        return (
                           <div
                             key={follow.id}
-                            className="flex items-center gap-3 rounded-xl border border-border bg-card p-3"
+                            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border p-4 transition-all ${
+                              follow.is_active
+                                ? "border-slate-200 bg-white hover:border-indigo-200 shadow-2xs"
+                                : "border-slate-200/80 bg-slate-50/70 opacity-75"
+                            }`}
                           >
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-0 flex-1 space-y-2">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="truncate font-medium text-foreground">
+                                <span
+                                  className={`h-2 w-2 rounded-full shrink-0 ${
+                                    follow.is_active ? "bg-emerald-500" : "bg-slate-300"
+                                  }`}
+                                />
+                                <span className="truncate font-bold text-slate-900 text-sm sm:text-base">
                                   {follow.label}
                                 </span>
-                                <Badge variant="secondary">
+                                <Badge
+                                  variant="secondary"
+                                  className={
+                                    follow.kind === "page"
+                                      ? "bg-purple-50 text-purple-700 border border-purple-200"
+                                      : "bg-indigo-50 text-indigo-700 border border-indigo-200"
+                                  }
+                                >
                                   {follow.kind === "page" ? "Page" : "Từ khóa"}
                                 </Badge>
                                 <Badge
-                                  variant={isOnlyNotable(follow) ? "secondary" : "outline"}
+                                  variant="outline"
+                                  className={
+                                    isOnlyNotable(follow)
+                                      ? "border-amber-200 bg-amber-50 text-amber-800"
+                                      : "border-slate-200 text-slate-600"
+                                  }
                                 >
                                   {isOnlyNotable(follow) ? "Chỉ ad nổi bật" : "Tất cả ad mới"}
                                 </Badge>
                                 {!follow.is_active && (
-                                  <Badge variant="outline">Đã tắt</Badge>
+                                  <Badge variant="outline" className="text-slate-500">
+                                    Tạm dừng
+                                  </Badge>
                                 )}
                               </div>
-                              <p className="mt-1 truncate text-xs text-muted-foreground">
-                                {filtersSummary(follow)}
-                              </p>
+
+                              {/* Filter pills */}
+                              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                                {countryLabel && (
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                    🌍 {countryLabel}
+                                  </span>
+                                )}
+                                {industryLabel && (
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                    🏷️ {industryLabel}
+                                  </span>
+                                )}
+                                {spendLabel && (
+                                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">
+                                    💰 {spendLabel}
+                                  </span>
+                                )}
+                                {!countryLabel && !industryLabel && !spendLabel && (
+                                  <span className="text-slate-400">
+                                    Áp dụng cho mọi quốc gia &amp; mọi ngành
+                                  </span>
+                                )}
+                              </div>
                             </div>
-                            <Switch
-                              checked={follow.is_active}
-                              onCheckedChange={() => handleToggleFollow(follow)}
-                              aria-label="Bật/tắt theo dõi"
-                            />
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => handleDeleteFollow(follow)}
-                              title="Xóa theo dõi"
-                            >
-                              <Trash2 className="h-4 w-4 text-destructive" />
-                            </Button>
+
+                            <div className="flex items-center justify-end gap-2 shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
+                              <Button
+                                asChild
+                                variant="outline"
+                                size="sm"
+                                className="h-8 px-2.5 rounded-lg border-slate-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 hover:border-indigo-200 cursor-pointer"
+                                title="Mở tìm kiếm trên Facebook Ads Spy"
+                              >
+                                <Link href={buildSearchUrlForFollow(follow)}>
+                                  <span>Xem ads</span>
+                                  <ExternalLink className="ml-1 h-3 w-3" />
+                                </Link>
+                              </Button>
+
+                              <Switch
+                                checked={follow.is_active}
+                                onCheckedChange={() => handleToggleFollow(follow)}
+                                aria-label="Bật/tắt theo dõi"
+                              />
+
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteFollow(follow)}
+                                title="Xóa theo dõi"
+                                className="h-8 w-8 rounded-lg hover:bg-rose-50 cursor-pointer"
+                              >
+                                <Trash2 className="h-4 w-4 text-rose-600" />
+                              </Button>
+                            </div>
                           </div>
-                        ))}
-                      </div>
-                    )}
-                  </CardContent>
-                </Card>
-              </>
-            )}
+                        );
+                      })}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </div>
           </div>
         )}
       </main>
