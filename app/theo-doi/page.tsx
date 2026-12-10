@@ -57,6 +57,9 @@ interface Follow {
     estimated_spend?: string;
     page_name?: string;
   };
+  /** Chỉ báo ad nổi bật (nhân bản ≥2 / score ≥12 / cờ winner-scale). Follow cũ
+   *  không có field thì dùng mặc định theo kind (keyword -> true, page -> false). */
+  only_notable?: boolean;
   is_active: boolean;
   created_at: string;
 }
@@ -104,6 +107,12 @@ function filtersSummary(follow: Follow): string {
   return parts.join(" • ") || "Mọi ad mới";
 }
 
+/** Follow có bật "chỉ báo ad nổi bật" không — follow cũ chưa có field thì lấy
+ *  mặc định theo kind (keyword -> true, page -> false). */
+function isOnlyNotable(follow: Follow): boolean {
+  return follow.only_notable ?? follow.kind === "keyword";
+}
+
 export default function TheoDoiPage() {
   const { user, loading: authLoading } = useAuth();
   const [status, setStatus] = useState<TelegramStatus | null>(null);
@@ -120,6 +129,14 @@ export default function TheoDoiPage() {
   const [country, setCountry] = useState("");
   const [industry, setIndustry] = useState("");
   const [spend, setSpend] = useState("");
+  // Mặc định theo tab: từ khóa -> chỉ báo ad nổi bật; page -> báo mọi ad mới.
+  const [onlyNotable, setOnlyNotable] = useState(true);
+
+  const handleKindChange = (v: string) => {
+    const next = v as "keyword" | "page";
+    setKind(next);
+    setOnlyNotable(next === "keyword");
+  };
 
   useEffect(() => {
     document.title = "Theo dõi qua Telegram | Ads Spy Tool";
@@ -230,7 +247,7 @@ export default function TheoDoiPage() {
       const res = await authFetch("/api/telegram/follows", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, filters }),
+        body: JSON.stringify({ kind, filters, only_notable: onlyNotable }),
       });
       const data = await res.json().catch(() => null);
       if (!res.ok) {
@@ -247,6 +264,7 @@ export default function TheoDoiPage() {
       setCountry("");
       setIndustry("");
       setSpend("");
+      setOnlyNotable(kind === "keyword");
       loadAll();
     } catch {
       toast.error("Thêm theo dõi thất bại");
@@ -425,7 +443,7 @@ export default function TheoDoiPage() {
                     </CardDescription>
                   </CardHeader>
                   <CardContent className="space-y-4">
-                    <Tabs value={kind} onValueChange={(v) => setKind(v as "keyword" | "page")}>
+                    <Tabs value={kind} onValueChange={handleKindChange}>
                       <TabsList>
                         <TabsTrigger value="keyword">Theo từ khóa</TabsTrigger>
                         <TabsTrigger value="page">Theo page</TabsTrigger>
@@ -509,6 +527,22 @@ export default function TheoDoiPage() {
                       </div>
                     </div>
 
+                    <div className="flex items-start gap-3 rounded-xl border border-border bg-card p-3">
+                      <Switch
+                        id="follow-only-notable"
+                        checked={onlyNotable}
+                        onCheckedChange={setOnlyNotable}
+                        aria-label="Chỉ báo ad nổi bật"
+                      />
+                      <div className="space-y-1">
+                        <Label htmlFor="follow-only-notable">Chỉ báo ad nổi bật</Label>
+                        <p className="text-xs text-muted-foreground">
+                          Chỉ báo khi ad đang được nhân bản, điểm cao hoặc vào cờ
+                          winner/scale — tắt để báo mọi ad mới.
+                        </p>
+                      </div>
+                    </div>
+
                     <Button onClick={handleAddFollow} disabled={adding || limitReached}>
                       {adding ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -563,6 +597,11 @@ export default function TheoDoiPage() {
                                 </span>
                                 <Badge variant="secondary">
                                   {follow.kind === "page" ? "Page" : "Từ khóa"}
+                                </Badge>
+                                <Badge
+                                  variant={isOnlyNotable(follow) ? "secondary" : "outline"}
+                                >
+                                  {isOnlyNotable(follow) ? "Chỉ ad nổi bật" : "Tất cả ad mới"}
                                 </Badge>
                                 {!follow.is_active && (
                                   <Badge variant="outline">Đã tắt</Badge>

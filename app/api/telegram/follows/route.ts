@@ -63,7 +63,7 @@ export async function GET(request: NextRequest) {
 
     const { data, error } = await supabase
       .from('alert_follows')
-      .select('id, kind, label, filters, is_active, created_at')
+      .select('id, kind, label, filters, only_notable, is_active, created_at')
       .eq('user_id', user.id)
       .order('created_at', { ascending: true })
 
@@ -111,6 +111,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validationError }, { status: 400 })
     }
 
+    // only_notable: client gửi boolean thì dùng; không có thì mặc định theo kind
+    // (keyword -> true: chỉ báo ad nổi bật; page -> false: báo mọi ad mới).
+    const onlyNotable =
+      typeof body?.only_notable === 'boolean' ? body.only_notable : kind === 'keyword'
+
     const { count } = await supabase
       .from('alert_follows')
       .select('id', { count: 'exact', head: true })
@@ -137,9 +142,10 @@ export async function POST(request: NextRequest) {
         kind,
         label,
         filters,
+        only_notable: onlyNotable,
         is_active: true,
       })
-      .select('id, kind, label, filters, is_active, created_at')
+      .select('id, kind, label, filters, only_notable, is_active, created_at')
       .single()
 
     if (error || !data) {
@@ -175,7 +181,7 @@ export async function PATCH(request: NextRequest) {
       .update({ is_active: body.is_active })
       .eq('id', body.id)
       .eq('user_id', user.id)
-      .select('id, kind, label, filters, is_active, created_at')
+      .select('id, kind, label, filters, only_notable, is_active, created_at')
       .maybeSingle()
 
     if (error) {
