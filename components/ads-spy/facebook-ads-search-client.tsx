@@ -34,6 +34,7 @@ import {
   Play,
   BookmarkCheck,
   History,
+  RefreshCw,
 } from "lucide-react";
 import { AdsSpyFilterPanel } from "@/components/ads-spy/ads-spy-filter-panel";
 import { AdsSpyResultsToolbar } from "@/components/ads-spy/ads-spy-results-toolbar";
@@ -206,6 +207,9 @@ function FacebookAdsSearchContent({
     }
   }, [initialText]);
 
+  const [activeAdId, setActiveAdId] = useState<string | null>(() => searchParams.get("ad"));
+  const autoOpenedAdRef = useRef<string | null>(null);
+
   // Keep URL updated with state without full reloads
   const updateUrlParams = useCallback((override?: {
     page?: number;
@@ -219,6 +223,7 @@ function FacebookAdsSearchContent({
     spends?: string[];
     dateFrom?: string;
     dateTo?: string;
+    adId?: string | null;
   }) => {
     const effPage = override?.page ?? currentPage;
     const effPreset = override?.preset !== undefined ? override.preset : selectedPreset;
@@ -231,6 +236,7 @@ function FacebookAdsSearchContent({
     const effDateTo = override?.dateTo !== undefined ? override.dateTo : publicDateTo;
     const effSpends = override?.spends !== undefined ? override.spends : selectedSpends;
     const effScaling = override?.scalingLevel !== undefined ? override.scalingLevel : scalingLevel;
+    const effAdId = override?.adId !== undefined ? override.adId : activeAdId;
 
     const params = new URLSearchParams();
     if (effPage > 1 && effPage <= 1000) params.set("page", String(effPage));
@@ -248,6 +254,7 @@ function FacebookAdsSearchContent({
     if (effScaling && effScaling !== "ALL") params.set("scaling_level", effScaling);
     if (isSortExplicit || sortBy !== "start_date") params.set("sort_by", sortBy);
     if (isSortExplicit || sortOrder !== -1) params.set("sort_order", String(sortOrder));
+    if (effAdId) params.set("ad", effAdId);
 
     const newQuery = params.toString();
     const newUrl = `${pathname}${newQuery ? `?${newQuery}` : ""}`;
@@ -268,6 +275,7 @@ function FacebookAdsSearchContent({
     sortOrder,
     isSortExplicit,
     searchText,
+    activeAdId,
     pathname,
   ]);
 
@@ -621,17 +629,25 @@ function FacebookAdsSearchContent({
     };
   };
 
-  const handleAdClick = async (ad: any) => {
+  const handleAdClick = useCallback(async (ad: any, options?: { skipPushState?: boolean }) => {
     const itemId = ad?.ad_archive_id || ad?._id || ad?.id;
     const normalizedAd = normalizeAdForModal(ad);
 
     setSelectedAd(normalizedAd);
     setModalOpen(true);
     setDetailLoading(Boolean(itemId));
-
-    // Thêm modal state vào history để khi ấn nút Back của trình duyệt, modal tự đóng thay vì bị văng về trang trước
-    if (typeof window !== "undefined") {
-      window.history.pushState({ modalOpen: true, adId: itemId }, "");
+    if (itemId) {
+      setActiveAdId(String(itemId));
+      if (typeof window !== "undefined") {
+        const url = new URL(window.location.href);
+        url.searchParams.set("ad", String(itemId));
+        const nextUrl = `${url.pathname}${url.search}`;
+        if (options?.skipPushState) {
+          window.history.replaceState({ modalOpen: true, adId: itemId }, "", nextUrl);
+        } else {
+          window.history.pushState({ modalOpen: true, adId: itemId }, "", nextUrl);
+        }
+      }
     }
 
     if (!itemId) {
@@ -650,7 +666,24 @@ function FacebookAdsSearchContent({
     } finally {
       setDetailLoading(false);
     }
-  };
+  }, []);
+
+  // Tự động mở popup chi tiết Ad ngay khi mount nếu URL có ?ad=<id> (không chờ authLoading nếu đã có initialUserId)
+  useEffect(() => {
+    const canAutoOpen = Boolean(user || initialUserId);
+    if (!canAutoOpen) return;
+    const urlAdId = searchParams.get("ad")?.trim();
+    if (!urlAdId || autoOpenedAdRef.current === urlAdId) return;
+
+    autoOpenedAdRef.current = urlAdId;
+    const matchedFromResults = results.find(
+      (item) => String(item?.ad_archive_id || item?._id || item?.id || "") === urlAdId
+    );
+    handleAdClick(
+      matchedFromResults || { ad_archive_id: urlAdId, id: urlAdId },
+      { skipPushState: true }
+    );
+  }, [user, initialUserId, searchParams, results, handleAdClick]);
 
   // Lắng nghe nút Back của browser để đóng modal hoặc khôi phục bộ lọc khi quay về
   useEffect(() => {
@@ -660,6 +693,8 @@ function FacebookAdsSearchContent({
         setModalOpen(false);
         setSelectedAd(null);
         setDetailLoading(false);
+        setActiveAdId(null);
+        updateUrlParams({ adId: "" });
         return;
       }
 
@@ -1066,7 +1101,11 @@ function FacebookAdsSearchContent({
                 Bạn cần đăng nhập để sử dụng tính năng tìm kiếm và phân tích quảng cáo Facebook.
               </p>
               <Button asChild className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[200px] transition-all">
-                <Link href="/login?redirect=/facebook-ads-search">
+                <Link
+                  href={`/login?redirect=${encodeURIComponent(
+                    `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
+                  )}`}
+                >
                   Đăng nhập
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
@@ -1189,6 +1228,72 @@ function FacebookAdsSearchContent({
               />
             </div>
 
+            {/* Banner trạng thái cập nhật dữ liệu Ads */}
+            {hasFreshness && (
+              <div
+                role="status"
+                aria-live="polite"
+                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-2xl border px-4 py-3 shadow-2xs transition-colors ${
+                  isFreshnessStale
+                    ? "bg-amber-50/95 border-amber-200 text-amber-950"
+                    : "bg-emerald-50/85 border-emerald-200/90 text-emerald-950"
+                }`}
+              >
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <span className="relative flex h-2.5 w-2.5 shrink-0" aria-hidden="true">
+                    {!isFreshnessStale && (
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    )}
+                    <span
+                      className={`relative inline-flex rounded-full h-2.5 w-2.5 ${
+                        isFreshnessStale ? "bg-amber-500" : "bg-emerald-500"
+                      }`}
+                    />
+                  </span>
+
+                  <RefreshCw
+                    className={`h-4 w-4 shrink-0 ${
+                      isFreshnessStale ? "text-amber-600" : "text-emerald-600"
+                    }`}
+                  />
+
+                  <div className="text-xs sm:text-sm leading-snug min-w-0">
+                    <span className="font-bold">Dữ liệu Facebook Ads: </span>
+                    <span
+                      className={`font-extrabold ${
+                        isFreshnessStale ? "text-amber-800" : "text-emerald-700"
+                      }`}
+                    >
+                      Cập nhật {formatFreshnessRelativeTime(freshness?.last_updated_at ?? 0)}
+                    </span>
+                    <span className="hidden md:inline text-xs text-slate-600 ml-1.5">
+                      ({new Date(freshness?.last_updated_at ?? 0).toLocaleString("vi-VN", {
+                        hour: "2-digit",
+                        minute: "2-digit",
+                        day: "2-digit",
+                        month: "2-digit",
+                      })})
+                    </span>
+                  </div>
+                </div>
+
+                {typeof freshness?.new_ads_today === "number" && (
+                  <div
+                    className={`inline-flex items-center gap-1.5 self-start sm:self-auto shrink-0 rounded-full px-3 py-1 text-xs font-extrabold border ${
+                      isFreshnessStale
+                        ? "bg-amber-100/80 border-amber-300 text-amber-900"
+                        : "bg-white border-emerald-200 text-emerald-700 shadow-2xs"
+                    }`}
+                  >
+                    <Sparkles className="h-3.5 w-3.5 shrink-0" />
+                    <span>
+                      +{freshness.new_ads_today.toLocaleString("vi-VN")} ads mới hôm nay
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* 🚀  Preset Quick Bar */}
             <PresetTabs
               currentPreset={selectedPreset}
@@ -1304,28 +1409,6 @@ function FacebookAdsSearchContent({
               >
                 {/* Sort Controller */}
                 <div className="flex items-center gap-2">
-                  {/* Chip độ tươi dữ liệu: chỉ hiện khi lấy được last_updated_at.
-                      Dữ liệu cũ hơn 24 giờ -> kiểu cảnh báo amber (chính độ cũ là tín hiệu). */}
-                  {hasFreshness && (
-                    <span
-                      title={`Dữ liệu cập nhật lúc ${new Date(
-                        freshness?.last_updated_at ?? 0
-                      ).toLocaleString("vi-VN")}`}
-                      className={`hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl border text-xs font-medium whitespace-nowrap ${
-                        isFreshnessStale
-                          ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
-                          : "bg-accent text-accent-foreground border-border"
-                      }`}
-                    >
-                      <History className="h-3.5 w-3.5 shrink-0" />
-                      <span>
-                        Cập nhật {formatFreshnessRelativeTime(freshness?.last_updated_at ?? 0)}
-                        {typeof freshness?.new_ads_today === "number"
-                          ? ` • ${freshness.new_ads_today.toLocaleString("vi-VN")} ad mới hôm nay`
-                          : ""}
-                      </span>
-                    </span>
-                  )}
                   <Select
                     value={sortBy}
                     onValueChange={(val) => {
@@ -1482,6 +1565,8 @@ function FacebookAdsSearchContent({
                           setModalOpen(false);
                           setSelectedAd(null);
                           setDetailLoading(false);
+                          setActiveAdId(null);
+                          updateUrlParams({ adId: "" });
                         } else {
                           setModalOpen(true);
                         }

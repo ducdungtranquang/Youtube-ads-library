@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useCallback, useRef, useMemo, memo, useEffect } from "react";
+import { useState, useCallback, useRef, useMemo, memo, useEffect, Suspense } from "react";
+import { useSearchParams, usePathname } from "next/navigation";
 import Image from "next/image";
 import { Header } from "@/components/header";
 import { VideoCard } from "@/components/video-card";
@@ -204,7 +205,10 @@ const NoDataDisplay = memo(
 );
 NoDataDisplay.displayName = "NoDataDisplay";
 
-export default function MKTPage() {
+function MKTPageContent() {
+  const searchParams = useSearchParams();
+  const pathname = usePathname();
+  const autoOpenedAdRef = useRef<string | null>(null);
   const searchQueryRef = useRef<HTMLInputElement>(null);
   const { category: selectedCompanyCategory, fetchCategory } = useCategory();
   const [selectedCountry, setSelectedCountry] = useState("0");
@@ -283,6 +287,65 @@ export default function MKTPage() {
   const [selectedVideo, setSelectedVideo] = useState<any>(null);
   const [selectedBrand, setSelectedBrand] = useState<any>(null);
   const [selectedCompany, setSelectedCompany] = useState<any>(null);
+
+  const syncAdParamInUrl = useCallback(
+    (adId: string | null) => {
+      if (typeof window === "undefined") return;
+      const params = new URLSearchParams(window.location.search);
+      if (adId) {
+        params.set("ad", adId);
+      } else {
+        params.delete("ad");
+      }
+      const query = params.toString();
+      window.history.replaceState(null, "", `${pathname}${query ? `?${query}` : ""}`);
+    },
+    [pathname]
+  );
+
+  const openVideoDetail = useCallback(
+    (video: any) => {
+      const adId = video?.ytVideoId || video?.videoId || null;
+      setSelectedVideo(video);
+      if (adId) {
+        syncAdParamInUrl(String(adId));
+      }
+    },
+    [syncAdParamInUrl]
+  );
+
+  const closeVideoDetail = useCallback(() => {
+    setSelectedVideo(null);
+    syncAdParamInUrl(null);
+  }, [syncAdParamInUrl]);
+
+  // Tự động mở popup chi tiết YouTube Ad nếu URL có ?ad=<id>
+  useEffect(() => {
+    if (authLoading || !user) return;
+    const urlAdId = searchParams.get("ad")?.trim();
+    if (!urlAdId || autoOpenedAdRef.current === urlAdId) return;
+
+    autoOpenedAdRef.current = urlAdId;
+    const allLoadedVideos = [
+      ...(Array.isArray(adsSearchResults?.data?.results) ? adsSearchResults.data.results : []),
+      ...previewAds,
+    ];
+    const matched = allLoadedVideos.find(
+      (v: any) => String(v?.ytVideoId || v?.videoId || "") === urlAdId
+    );
+    setSelectedVideo(
+      matched || {
+        ytVideoId: urlAdId,
+        videoId: urlAdId,
+        title: "",
+        channel: "",
+        views: "0",
+        ctr: "0%",
+        date: "",
+        thumbnail: "",
+      }
+    );
+  }, [authLoading, user, searchParams, adsSearchResults, previewAds]);
 
   const handleOpenBrandModal = useCallback((brandId: string | number | undefined) => {
     if (brandId) {
@@ -619,7 +682,11 @@ export default function MKTPage() {
                 phân tích đối thủ
               </p>
               <Button asChild className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[200px] transition-all">
-                <a href="/login?redirect=/mkt">
+                <a
+                  href={`/login?redirect=${encodeURIComponent(
+                    `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
+                  )}`}
+                >
                   Đăng nhập
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
@@ -767,7 +834,7 @@ export default function MKTPage() {
                                 <VideoCard
                                   key={video.ytVideoId || `video-${index}`}
                                   {...video}
-                                  onClick={() => setSelectedVideo(video)}
+                                  onClick={() => openVideoDetail(video)}
                                   onCompanyClick={() => handleOpenBrandModal(video.brandId)}
                                 />
                               )
@@ -831,7 +898,7 @@ export default function MKTPage() {
                           <VideoCard
                             key={video.ytVideoId || `preview-${index}`}
                             {...video}
-                            onClick={() => setSelectedVideo(video)}
+                            onClick={() => openVideoDetail(video)}
                             onCompanyClick={() => handleOpenBrandModal(video.brandId)}
                           />
                         ))}
@@ -913,7 +980,7 @@ export default function MKTPage() {
 
       <VideoDetailModal
         open={!!selectedVideo}
-        onOpenChange={(open) => !open && setSelectedVideo(null)}
+        onOpenChange={(open) => !open && closeVideoDetail()}
         video={{
           title: selectedVideo?.title || "",
           channel: selectedVideo?.channel || "",
@@ -964,5 +1031,19 @@ export default function MKTPage() {
         </div>
       </footer>
     </div>
+  );
+}
+
+export default function MKTPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-indigo-600" />
+        </div>
+      }
+    >
+      <MKTPageContent />
+    </Suspense>
   );
 }

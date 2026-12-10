@@ -54,6 +54,7 @@ export function VideoDetailModal({ open, onOpenChange, video, onCompanyClick, on
   const [isManualRevealing, setIsManualRevealing] = useState(false)
   const [isPlaying, setIsPlaying] = useState(false)
   const [isCopied, setIsCopied] = useState(false)
+  const [isCopiedShareUrl, setIsCopiedShareUrl] = useState(false)
   const [descExpanded, setDescExpanded] = useState(false)
   const [transcriptExpanded, setTranscriptExpanded] = useState(false)
   const [isCopiedTranscript, setIsCopiedTranscript] = useState(false)
@@ -75,6 +76,7 @@ export function VideoDetailModal({ open, onOpenChange, video, onCompanyClick, on
     if (!open) {
       setIsPlaying(false)
       setIsCopied(false)
+      setIsCopiedShareUrl(false)
       setDescExpanded(false)
       setTranscriptExpanded(false)
       setIsCopiedTranscript(false)
@@ -449,6 +451,34 @@ export function VideoDetailModal({ open, onOpenChange, video, onCompanyClick, on
                       </a>
                     </Button>
                   )}
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => {
+                      const adId = video?.ytVideoId
+                      if (!adId || typeof window === "undefined") return
+                      const shareUrl = `${window.location.origin}/mkt?ad=${encodeURIComponent(adId)}`
+                      navigator.clipboard.writeText(shareUrl)
+                      setIsCopiedShareUrl(true)
+                      toast.success("Đã sao chép link chi tiết Ad!")
+                      setTimeout(() => setIsCopiedShareUrl(false), 2000)
+                    }}
+                    className="h-9 rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 cursor-pointer shadow-2xs"
+                    title="Sao chép link mở trực tiếp popup quảng cáo này"
+                  >
+                    {isCopiedShareUrl ? (
+                      <>
+                        <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                        Đã chép link Ad
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="mr-1.5 h-3.5 w-3.5 text-indigo-600" />
+                        Sao chép link Ad
+                      </>
+                    )}
+                  </Button>
 
                   <Button
                     type="button"

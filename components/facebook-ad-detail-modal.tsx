@@ -113,6 +113,7 @@ export function FacebookAdDetailModal({
 }: FacebookAdDetailModalProps) {
   const [expanded, setExpanded] = useState(false);
   const [copiedId, setCopiedId] = useState(false);
+  const [copiedShareLink, setCopiedShareLink] = useState(false);
   const [copiedText, setCopiedText] = useState(false);
   const [activeTab, setActiveTab] = useState("estimates");
   const [isPlayingVideo, setIsPlayingVideo] = useState(false);
@@ -259,10 +260,12 @@ export function FacebookAdDetailModal({
       }
     }
 
-    if (!open || !pageName || pageName === "Facebook Ad") {
-      setPageAds([]);
-      setPageAdsTotal(0);
-      setPageAdsPage(1);
+    if (!open || loading || !pageName || pageName === "Facebook Ad") {
+      if (!open) {
+        setPageAds([]);
+        setPageAdsTotal(0);
+        setPageAdsPage(1);
+      }
       return;
     }
 
@@ -290,14 +293,16 @@ export function FacebookAdDetailModal({
     return () => {
       isMounted = false;
     };
-  }, [open, pageName, pageAdsPage, itemId]);
+  }, [open, loading, pageName, pageAdsPage, itemId]);
 
-  // Quản lý Similar Ads: tải riêng biệt từ route /api/ads/[id]/similar
+  // Quản lý Similar Ads: tải riêng biệt từ route /api/ads/[id]/similar (chỉ chạy sau khi detail chính đã nạp xong)
   useEffect(() => {
-    if (!open || !itemId) {
-      setSimilarAds([]);
-      setSimilarTotal(null);
-      setSimilarLoading(false);
+    if (!open || loading || !itemId) {
+      if (!open) {
+        setSimilarAds([]);
+        setSimilarTotal(null);
+        setSimilarLoading(false);
+      }
       return;
     }
 
@@ -324,7 +329,7 @@ export function FacebookAdDetailModal({
     return () => {
       isMounted = false;
     };
-  }, [open, itemId]);
+  }, [open, loading, itemId]);
 
   // Tự động cuộn lên đầu modal khi chuyển sang xem ad khác
   useEffect(() => {
@@ -405,6 +410,15 @@ export function FacebookAdDetailModal({
       toast.success("Đã sao chép Ad ID vào clipboard!");
       setTimeout(() => setCopiedId(false), 2000);
     }
+  };
+
+  const handleCopyShareLink = () => {
+    if (!itemId || typeof window === "undefined") return;
+    const shareUrl = `${window.location.origin}/facebook-ads-search?ad=${encodeURIComponent(String(itemId))}`;
+    navigator.clipboard.writeText(shareUrl);
+    setCopiedShareLink(true);
+    toast.success("Đã sao chép link chi tiết Ad!");
+    setTimeout(() => setCopiedShareLink(false), 2000);
   };
 
   const handleCopyText = () => {
@@ -514,6 +528,24 @@ export function FacebookAdDetailModal({
               className="h-9 w-9 rounded-full border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700"
             />
 
+            {itemId && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={handleCopyShareLink}
+                className="h-9 rounded-xl border-slate-200 text-xs font-semibold text-slate-700 hover:bg-slate-100 shadow-2xs cursor-pointer"
+                title="Sao chép link chia sẻ trực tiếp Ad này"
+              >
+                {copiedShareLink ? (
+                  <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600" />
+                ) : (
+                  <Share2 className="mr-1.5 h-3.5 w-3.5 text-indigo-600" />
+                )}
+                <span className="hidden sm:inline">{copiedShareLink ? "Đã chép link" : "Sao chép link"}</span>
+              </Button>
+            )}
+
             {fbPageUrl && (
               <Button
                 asChild
@@ -582,13 +614,35 @@ export function FacebookAdDetailModal({
 
         {/* Scrollable Modal Content */}
         <div ref={modalBodyRef} className="flex-1 overflow-y-auto p-4 sm:p-6 md:p-8 space-y-6">
-          {loading && !pageName && !mediaUrl && !description ? (
-            <div className="flex min-h-[400px] items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50/50">
-              <div className="flex flex-col items-center gap-3 text-center text-slate-500">
-                <Loader2 className="h-9 w-9 animate-spin text-indigo-600" />
-                <div>
-                  <p className="font-bold text-slate-900 text-base">Đang tải phân tích chi tiết quảng cáo...</p>
-                  <p className="text-xs text-slate-400 mt-1">Đang đối soát dữ liệu ước tính chi tiêu & thuật toán nhân nhóm</p>
+          {loading && !(ad?.page_name || snapshot?.page_name || mediaUrl || description) ? (
+            <div className="grid gap-6 lg:grid-cols-12 items-start animate-pulse">
+              <div className="lg:col-span-7 space-y-5">
+                <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                  <div className="p-4 flex items-center gap-3 border-b border-slate-100">
+                    <div className="h-10 w-10 rounded-full bg-slate-200 shrink-0" />
+                    <div className="space-y-2 flex-1">
+                      <div className="h-3.5 w-40 rounded bg-slate-200" />
+                      <div className="h-2.5 w-24 rounded bg-slate-100" />
+                    </div>
+                  </div>
+                  <div className="p-4 space-y-2">
+                    <div className="h-3 w-full rounded bg-slate-100" />
+                    <div className="h-3 w-5/6 rounded bg-slate-100" />
+                    <div className="h-3 w-2/3 rounded bg-slate-100" />
+                  </div>
+                  <div className="h-[320px] sm:h-[380px] w-full bg-slate-200/80" />
+                </div>
+              </div>
+              <div className="lg:col-span-5 space-y-4">
+                <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
+                  <div className="h-4 w-36 rounded bg-slate-200" />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="h-20 rounded-xl bg-slate-100" />
+                    <div className="h-20 rounded-xl bg-slate-100" />
+                    <div className="h-20 rounded-xl bg-slate-100" />
+                    <div className="h-20 rounded-xl bg-slate-100" />
+                  </div>
+                  <div className="h-24 rounded-xl bg-slate-100" />
                 </div>
               </div>
             </div>
