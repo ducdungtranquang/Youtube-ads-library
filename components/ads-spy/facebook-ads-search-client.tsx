@@ -82,6 +82,20 @@ function getPageNumbers(current: number, total: number): (number | "...")[] {
   return [1, "...", current - 1, current, current + 1, "...", total];
 }
 
+// Định dạng thời gian tương đối tiếng Việt cho chip độ tươi dữ liệu
+// (last_updated_at = thời điểm FULL analyzer gần nhất xong, ms epoch).
+function formatFreshnessRelativeTime(lastUpdatedAtMs: number): string {
+  const diffMs = Date.now() - lastUpdatedAtMs;
+  if (diffMs < 0) return "Vừa xong";
+  const diffMin = Math.floor(diffMs / 60000);
+  if (diffMin < 5) return "Vừa xong";
+  if (diffMin < 60) return `${diffMin} phút trước`;
+  const diffHours = Math.floor(diffMin / 60);
+  if (diffHours < 24) return `${diffHours} giờ trước`;
+  const diffDays = Math.floor(diffHours / 24);
+  return `${diffDays} ngày trước`;
+}
+
 export function FacebookAdsSearchClient(props: FacebookAdsSearchClientProps) {
   return (
     <Suspense
@@ -285,6 +299,41 @@ function FacebookAdsSearchContent({
   const itemsPerPage = 20;
 
   const { searchFacebookAds, loading, error, data } = useFacebookAdsSearch();
+
+  // Độ tươi dữ liệu: fetch 1 lần khi mount trang search qua route proxy /api/freshness.
+  // Backend chưa deploy endpoint (hoặc lỗi) -> giữ null -> chip tự ẩn, không hiện lỗi.
+  const [freshness, setFreshness] = useState<{
+    last_updated_at: number | null;
+    new_ads_today: number | null;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/freshness", { cache: "no-store" });
+        if (!res.ok) return;
+        const payload = await res.json().catch(() => null);
+        if (cancelled || !payload) return;
+        if (typeof payload.last_updated_at === "number" && payload.last_updated_at > 0) {
+          setFreshness({
+            last_updated_at: payload.last_updated_at,
+            new_ads_today: typeof payload.new_ads_today === "number" ? payload.new_ads_today : null,
+          });
+        }
+      } catch {
+        // Không lấy được độ tươi -> ẩn chip, không làm phiền user
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const hasFreshness =
+    typeof freshness?.last_updated_at === "number" && (freshness?.last_updated_at ?? 0) > 0;
+  const isFreshnessStale =
+    hasFreshness && Date.now() - (freshness?.last_updated_at ?? 0) >= 24 * 60 * 60 * 1000;
 
   // Scroll mượt lên đầu khung tìm kiếm khi người dùng chuyển trang
   const scrollToSearch = useCallback(() => {
@@ -1255,6 +1304,28 @@ function FacebookAdsSearchContent({
               >
                 {/* Sort Controller */}
                 <div className="flex items-center gap-2">
+                  {/* Chip độ tươi dữ liệu: chỉ hiện khi lấy được last_updated_at.
+                      Dữ liệu cũ hơn 24 giờ -> kiểu cảnh báo amber (chính độ cũ là tín hiệu). */}
+                  {hasFreshness && (
+                    <span
+                      title={`Dữ liệu cập nhật lúc ${new Date(
+                        freshness?.last_updated_at ?? 0
+                      ).toLocaleString("vi-VN")}`}
+                      className={`hidden sm:inline-flex items-center gap-1.5 h-9 px-2.5 rounded-xl border text-xs font-medium whitespace-nowrap ${
+                        isFreshnessStale
+                          ? "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800"
+                          : "bg-accent text-accent-foreground border-border"
+                      }`}
+                    >
+                      <History className="h-3.5 w-3.5 shrink-0" />
+                      <span>
+                        Cập nhật {formatFreshnessRelativeTime(freshness?.last_updated_at ?? 0)}
+                        {typeof freshness?.new_ads_today === "number"
+                          ? ` • ${freshness.new_ads_today.toLocaleString("vi-VN")} ad mới hôm nay`
+                          : ""}
+                      </span>
+                    </span>
+                  )}
                   <Select
                     value={sortBy}
                     onValueChange={(val) => {
