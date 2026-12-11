@@ -95,9 +95,9 @@ export function Header() {
           </span>
         </div>
       </Link>
-      <div className="container px-4 md:px-6 lg:px-8 flex h-16 items-center justify-between">
-        <div className="flex items-center gap-6">
-          <div className="flex items-center gap-3">
+      <div className="mx-auto max-w-[1440px] px-4 md:px-6 lg:px-8 flex h-16 items-center justify-between gap-3">
+        <div className="flex items-center gap-3 2xl:gap-6 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0">
             {/* Logo Icon with DropdownMenu for Dashboard & Blog */}
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
@@ -198,15 +198,15 @@ export function Header() {
             </DropdownMenu>
 
             {/* Brand text links to Home */}
-            <Link href="/" className="flex items-center group">
-              <span className="text-lg md:text-xl font-black text-white tracking-tight group-hover:text-indigo-400 transition-colors">
+            <Link href="/" className="flex items-center group shrink-0 whitespace-nowrap">
+              <span className="text-base md:text-lg 2xl:text-xl font-black text-white tracking-tight group-hover:text-indigo-400 transition-colors whitespace-nowrap">
                 Ads Spy Tool
               </span>
             </Link>
           </div>
 
           {/* Desktop Navigation - Hidden on 1024px and below */}
-          <nav className="hidden xl:flex items-center gap-6">
+          <nav className="hidden xl:flex items-center gap-1 2xl:gap-2">
             {navigationItems.map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
@@ -214,12 +214,12 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-2 text-sm font-medium transition-colors ${isActive
-                    ? 'text-indigo-400 border-b-2 border-indigo-500 pb-1'
-                    : 'text-slate-400 hover:text-white'
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors ${isActive
+                    ? 'text-indigo-300 bg-indigo-500/15 border border-indigo-500/30'
+                    : 'text-slate-300 hover:text-white hover:bg-slate-900'
                     }`}
                 >
-                  <Icon className="h-4 w-4" />
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
                   <span>{item.label}</span>
                   {/* {item.badge && (
                     <span className="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-md shadow-amber-400/30 tracking-wider animate-pulse">
@@ -232,7 +232,7 @@ export function Header() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           {/* Mobile Menu Button - Show on 1024px and below */}
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
@@ -453,8 +453,8 @@ export function Header() {
           </Sheet>
 
           {/* Desktop Pricing Link - Hidden on mobile */}
-          <Link href="/pricing" className="hidden xl:block">
-            <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-slate-900">
+          <Link href="/pricing" className="hidden xl:block shrink-0">
+            <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-slate-900 whitespace-nowrap">
               Bảng giá
             </Button>
           </Link>
@@ -574,14 +574,14 @@ export function Header() {
             </DropdownMenu>
           ) : (
             /* Desktop Auth Buttons - Hidden on mobile */
-            <div className="hidden xl:flex items-center gap-2">
+            <div className="hidden xl:flex items-center gap-2 shrink-0">
               <Link href={buildAuthPageUrl("/login", pathname)}>
-                <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-slate-900">
+                <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-slate-900 whitespace-nowrap">
                   Đăng nhập
                 </Button>
               </Link>
               <Link href={buildAuthPageUrl("/register", pathname)}>
-                <Button size="sm" className="bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/30">
+                <Button size="sm" className="bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/30 whitespace-nowrap">
                   Đăng ký
                 </Button>
               </Link>

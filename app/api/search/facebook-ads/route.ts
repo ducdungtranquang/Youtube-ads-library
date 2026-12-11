@@ -22,9 +22,9 @@ export async function GET(request: NextRequest) {
       return serverRateLimiter.createTooManyRequestsResponse(rateLimitResult);
     }
 
-    // 🔒 Bắt buộc giới hạn tối đa 20 items / trang (limit <= 20)
-    const rawLimit = parseInt(searchParams.get("limit") || "20", 10);
-    const safeLimit = Math.min(Math.max(rawLimit || 20, 1), 20);
+    // 🔒 Bắt buộc giới hạn tối đa 30 items / trang (limit <= 30)
+    const rawLimit = parseInt(searchParams.get("limit") || "30", 10);
+    const safeLimit = Math.min(Math.max(rawLimit || 30, 1), 30);
     searchParams.set("limit", String(safeLimit));
 
     // 🔒 Chống crawl: Giới hạn số trang duyệt tối đa 50 trang - an toàn fallback về trang 1 thay vì chặn lỗi
@@ -152,7 +152,7 @@ export async function GET(request: NextRequest) {
       {
         success: true,
         data: [],
-        pagination: { total: 0, page: 1, limit: 20, pages: 1 },
+        pagination: { total: 0, page: 1, limit: 30, pages: 1 },
         error: errorMessage,
         message: errorMessage,
       },

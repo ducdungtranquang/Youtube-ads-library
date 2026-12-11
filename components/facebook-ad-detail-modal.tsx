@@ -568,10 +568,10 @@ export function FacebookAdDetailModal({
                   onOpenChange(false);
                 }}
                 className="hidden lg:inline-flex h-9 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold border border-indigo-200/80 cursor-pointer shadow-2xs"
-                title={`Xem toàn bộ ads của ${pageName} trên trang tìm kiếm (tối đa 20 ads/trang)`}
+                title={`Xem toàn bộ ads của ${pageName} trên trang tìm kiếm (tối đa 30 ads/trang)`}
               >
                 <Layers className="mr-1.5 size-3.5 text-indigo-600" />
-                Lọc ads của Page (20/trang)
+                Lọc ads của Page (30/trang)
               </Button>
             )}
 
