@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Header } from "@/components/header"
 import { SiteFooter } from "@/components/site-footer"
-import { Check, CheckCircle, X, Sparkles, ArrowRight, Zap, Shield, Users, Loader2, CreditCard, Clock, Crown, Headphones, PhoneCall } from "lucide-react"
+import { Check, CheckCircle, X, Sparkles, ArrowRight, Zap, Shield, Users, Loader2, CreditCard, Clock, Crown, Headphones, PhoneCall, Send } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { toast } from "sonner"
 import { BILLING_CYCLES, ULTRA_BILLING_CYCLES, BillingCycle } from "@/lib/subscription-plans"
@@ -419,6 +419,12 @@ export default function PricingPage() {
                     </div>
                     <span className="text-xs sm:text-sm"><strong className="text-indigo-950 font-black">ĐẶC QUYỀN: Giới thiệu 3–5 sản phẩm tiềm năng mỗi tuần</strong> (Tuyển chọn độc quyền)</span>
                   </li>
+                  <li className="flex items-start gap-3 bg-sky-50/80 p-2.5 rounded-xl border border-sky-200">
+                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-100 text-sky-700 mt-0.5 shrink-0 shadow-2xs">
+                      <Send className="h-3.5 w-3.5 font-bold text-sky-600" />
+                    </div>
+                    <span className="text-xs sm:text-sm"><strong className="text-sky-950 font-black">Gửi thông báo Ads mới về Telegram:</strong> Theo dõi tối đa 5 từ khóa / Page (báo tổng hợp hằng ngày)</span>
+                  </li>
                   <li className="flex items-start gap-3">
                     <div className="flex h-5 w-5 items-center justify-center rounded-full bg-indigo-100 text-indigo-700 mt-0.5 shrink-0">
                       <Check className="h-3.5 w-3.5 font-bold" />
@@ -595,6 +601,12 @@ export default function PricingPage() {
                     </div>
                     <span><strong className="text-white font-black">Toàn bộ quyền lợi Gói Không Giới Hạn</strong> (Tìm kiếm ∞, Winning Products, AI Score...)</span>
                   </li>
+                  <li className="flex items-start gap-3 bg-sky-500/15 p-2.5 rounded-xl border border-sky-400/30">
+                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-400/20 text-sky-300 mt-0.5 shrink-0">
+                      <Send className="h-3.5 w-3.5 font-bold" />
+                    </div>
+                    <span className="text-xs sm:text-sm"><strong className="text-sky-300 font-black">Gửi thông báo Ads mới về Telegram KHÔNG GIỚI HẠN:</strong> Theo dõi không giới hạn từ khóa / Page, báo ngay lập tức khi có ad mới</span>
+                  </li>
                   <li className="flex items-start gap-3 bg-amber-500/15 p-2.5 rounded-xl border border-amber-400/30">
                     <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-400/20 text-amber-300 mt-0.5 shrink-0">
                       <Headphones className="h-3.5 w-3.5 font-bold" />
@@ -729,6 +741,19 @@ export default function PricingPage() {
                   <td className="py-4 px-6 text-center bg-indigo-50/30"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
                   <td className="py-4 px-6 text-center bg-amber-100/60 font-black text-amber-900">
                     Lọc & gửi riêng theo ngách cá nhân
+                  </td>
+                </tr>
+                <tr className="bg-sky-50/30">
+                  <td className="py-4 px-6 font-bold text-slate-900 flex items-center gap-2">
+                    <Send className="h-4 w-4 text-sky-600 shrink-0" />
+                    <span>Theo dõi &amp; gửi thông báo Ads mới về Telegram</span>
+                  </td>
+                  <td className="py-4 px-6 text-center"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
+                  <td className="py-4 px-6 text-center bg-indigo-50/40 font-bold text-indigo-800">
+                    Tối đa 5 theo dõi (Báo 1 lần/ngày)
+                  </td>
+                  <td className="py-4 px-6 text-center bg-amber-50/50 font-black text-amber-900">
+                    Không giới hạn (Báo ngay lập tức)
                   </td>
                 </tr>
                 <tr>

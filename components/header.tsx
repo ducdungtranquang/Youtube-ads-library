@@ -76,7 +76,7 @@ export function Header() {
     { href: "/data-scraper", icon: Radar, label: "Quét dữ liệu", badge: "Sắp ra mắt" },
     { href: "/tutorials", icon: MonitorPlay, label: "Hướng dẫn" },
     { href: "/favorites", icon: Heart, label: "Yêu thích" },
-    { href: "/theo-doi", icon: Bell, label: "Theo dõi" },
+    ...(user ? [{ href: "/theo-doi", icon: Bell, label: "Theo dõi" }] : []),
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
@@ -96,7 +96,7 @@ export function Header() {
         </div>
       </Link>
       <div className="mx-auto max-w-[1440px] px-4 md:px-6 lg:px-8 flex h-16 items-center justify-between gap-3">
-        <div className="flex items-center gap-3 2xl:gap-6 min-w-0">
+        <div className="flex items-center gap-3 2xl:gap-5 min-w-0 flex-1">
           <div className="flex items-center gap-2.5 shrink-0">
             {/* Logo Icon with DropdownMenu for Dashboard & Blog */}
             <DropdownMenu>
@@ -206,7 +206,7 @@ export function Header() {
           </div>
 
           {/* Desktop Navigation - Hidden on 1024px and below */}
-          <nav className="hidden xl:flex items-center gap-1 2xl:gap-2">
+          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {navigationItems.map((item) => {
               const Icon = item.icon
               const isActive = pathname === item.href
@@ -214,12 +214,12 @@ export function Header() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors ${isActive
+                  className={`shrink-0 flex items-center gap-1.5 px-2 2xl:px-2.5 py-1.5 rounded-lg text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors ${isActive
                     ? 'text-indigo-300 bg-indigo-500/15 border border-indigo-500/30'
                     : 'text-slate-300 hover:text-white hover:bg-slate-900'
                     }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <Icon className="h-3.5 w-3.5 shrink-0 hidden 2xl:block" />
                   <span>{item.label}</span>
                   {/* {item.badge && (
                     <span className="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-md shadow-amber-400/30 tracking-wider animate-pulse">

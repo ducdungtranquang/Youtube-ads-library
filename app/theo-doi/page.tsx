@@ -213,6 +213,10 @@ export default function TheoDoiPage() {
   }, [authLoading, user?.id, loadAll]);
 
   const handleConnect = async () => {
+    if (plan === "free") {
+      toast.error("Tính năng kết nối Telegram chỉ dành cho gói Không Giới Hạn và Ultra.");
+      return;
+    }
     setConnecting(true);
     setLinkHint(false);
     try {
@@ -614,16 +618,25 @@ export default function TheoDoiPage() {
                   <div className="space-y-2.5">
                     <Button
                       onClick={handleConnect}
-                      disabled={connecting}
-                      className="w-full h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer"
+                      disabled={connecting || plan === "free"}
+                      className="w-full h-10 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs sm:text-sm cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       {connecting ? (
                         <Loader2 className="mr-2 h-4 w-4 animate-spin" />
                       ) : (
                         <Link2 className="mr-2 h-4 w-4" />
                       )}
-                      Kết nối Telegram ngay
+                      {plan === "free" ? "Nâng cấp gói để kết nối Telegram" : "Kết nối Telegram ngay"}
                     </Button>
+                    {plan === "free" && (
+                      <p className="text-[11px] text-slate-400 leading-relaxed">
+                        Tài khoản Miễn phí không thể tạo link kết nối Telegram. Hãy nâng cấp gói{" "}
+                        <Link href="/pricing" className="text-sky-400 underline font-semibold">
+                          Không Giới Hạn hoặc Ultra
+                        </Link>{" "}
+                        để sử dụng.
+                      </p>
+                    )}
                     {linkHint && (
                       <p className="text-[11px] text-amber-300 leading-relaxed">
                         Đã mở Telegram — hãy bấm <strong>Start</strong> trong chat với bot để hoàn tất (link có hiệu lực 15 phút).

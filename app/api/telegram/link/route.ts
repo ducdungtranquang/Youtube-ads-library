@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createHash, randomBytes } from 'crypto'
 import { getServerSessionUser } from '@/lib/supabase-server'
 import { serverRateLimiter } from '@/lib/server-rate-limiter'
+import { getPlanForUser } from '@/lib/telegram-plan'
 
 export const runtime = 'nodejs'
 
@@ -33,6 +34,14 @@ export async function POST(request: NextRequest) {
     const { user, supabase } = await getServerSessionUser(getAccessToken(request))
     if (!user || !supabase) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+    }
+
+    const { plan } = await getPlanForUser(user.id, user.user_metadata?.subscription_plan)
+    if (plan === 'free') {
+      return NextResponse.json(
+        { error: 'UPGRADE_REQUIRED', message: 'Tính năng kết nối Telegram chỉ dành cho gói Không Giới Hạn và Ultra' },
+        { status: 403 }
+      )
     }
 
     // 1 user tối đa 1 link Telegram đang active — đã nối rồi thì từ chối sinh

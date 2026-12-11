@@ -241,6 +241,10 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                 <Sparkles className="h-4 w-4 text-indigo-600 fill-indigo-600 shrink-0" />
                 <span className="font-bold text-indigo-950">ĐẶC QUYỀN: Được giới thiệu 3–5 sản phẩm tiềm năng mỗi tuần</span>
               </div>
+              <div className="flex items-center gap-2 sm:col-span-2">
+                <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
+                <span className="font-semibold text-slate-900">Theo dõi &amp; gửi thông báo Ads mới về Telegram (tối đa 5 từ khóa/Page)</span>
+              </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
                 <span>Nghiên cứu video Unlisted & tải MP4</span>
