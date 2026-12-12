@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { useAuth } from '@/contexts/auth-context'
 import { savePendingAuthRedirect } from '@/lib/auth-redirect'
 import { toast } from 'sonner'
+import { useLanguage } from '@/contexts/language-context'
 
 interface GoogleAuthButtonProps {
   mode?: 'login' | 'register'
@@ -18,6 +19,7 @@ interface GoogleAuthButtonProps {
 export function GoogleAuthButton({ mode = 'login', className, disabled, redirectTo, onBeforeAuth }: GoogleAuthButtonProps) {
   const [isLoading, setIsLoading] = useState(false)
   const { signInWithOAuth } = useAuth()
+  const { isZh } = useLanguage()
 
   const handleGoogleAuth = async () => {
     if (onBeforeAuth && !onBeforeAuth()) {
@@ -34,16 +36,28 @@ export function GoogleAuthButton({ mode = 'login', className, disabled, redirect
       }
       const { error } = await signInWithOAuth('google')
       if (error) {
-        toast.error(error.message || `${mode === 'login' ? 'Đăng nhập' : 'Đăng ký'} bằng Google thất bại`)
+        toast.error(
+          error.message ||
+            (isZh
+              ? `使用 Google ${mode === 'login' ? '登录' : '注册'}失败`
+              : `${mode === 'login' ? 'Đăng nhập' : 'Đăng ký'} bằng Google thất bại`)
+        )
         setIsLoading(false)
       }
     } catch {
-      toast.error('Đã xảy ra lỗi không mong muốn')
+      toast.error(isZh ? '发生未知错误' : 'Đã xảy ra lỗi không mong muốn')
       setIsLoading(false)
     }
   }
 
-  const label = mode === 'login' ? 'Tiếp tục với Google' : 'Đăng ký với Google'
+  const label =
+    mode === 'login'
+      ? isZh
+        ? '使用 Google 继续'
+        : 'Tiếp tục với Google'
+      : isZh
+        ? '使用 Google 注册'
+        : 'Đăng ký với Google'
 
   return (
     <Button
@@ -56,7 +70,7 @@ export function GoogleAuthButton({ mode = 'login', className, disabled, redirect
       {isLoading ? (
         <>
           <Loader2 className="h-4 w-4 animate-spin text-slate-600" />
-          <span className="text-slate-700">Đang kết nối Google...</span>
+          <span className="text-slate-700">{isZh ? '正在连接 Google...' : 'Đang kết nối Google...'}</span>
         </>
       ) : (
         <>

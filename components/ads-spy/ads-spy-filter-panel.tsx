@@ -4,6 +4,7 @@ import { ReactNode, useState } from "react";
 import { SlidersHorizontal, RotateCcw, X, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/contexts/language-context";
 import {
   Sheet,
   SheetContent,
@@ -21,12 +22,14 @@ interface AdsSpyFilterPanelProps {
 }
 
 export function AdsSpyFilterPanel({
-  title = "Bộ lọc tìm kiếm",
+  title,
   activeCount = 0,
   children,
   onClear,
   className = "",
 }: AdsSpyFilterPanelProps) {
+  const { isZh } = useLanguage();
+  const resolvedTitle = title || (isZh ? "搜索筛选" : "Bộ lọc tìm kiếm");
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -40,7 +43,7 @@ export function AdsSpyFilterPanel({
               <div className="h-7 w-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center border border-indigo-100/80">
                 <SlidersHorizontal className="h-3.5 w-3.5" />
               </div>
-              <h3 className="font-bold text-sm tracking-tight text-slate-900">{title}</h3>
+              <h3 className="font-bold text-sm tracking-tight text-slate-900">{resolvedTitle}</h3>
               {activeCount > 0 && (
                 <Badge className="bg-indigo-50 text-indigo-700 border-indigo-200 text-[11px] font-semibold px-2 py-0 h-5">
                   {activeCount}
@@ -57,7 +60,7 @@ export function AdsSpyFilterPanel({
                 className="h-7 px-2 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer"
               >
                 <RotateCcw className="h-3 w-3 mr-1" />
-                Đặt lại
+                {isZh ? "重置" : "Đặt lại"}
               </Button>
             )}
           </div>
@@ -77,7 +80,7 @@ export function AdsSpyFilterPanel({
         >
           <div className="flex items-center gap-2">
             <SlidersHorizontal className="h-4 w-4 text-indigo-600" />
-            <span className="font-medium text-sm">{title}</span>
+            <span className="font-medium text-sm">{resolvedTitle}</span>
           </div>
           {activeCount > 0 ? (
             <Badge className="bg-indigo-600 text-white text-xs px-2 py-0.5 font-bold">

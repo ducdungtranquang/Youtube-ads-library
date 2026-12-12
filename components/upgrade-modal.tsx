@@ -19,6 +19,7 @@ import { useAuth } from '@/contexts/auth-context'
 import { toast } from 'sonner'
 import { QuotaStatus } from '@/lib/search-quota'
 import { BILLING_CYCLES, BillingCycle } from '@/lib/subscription-plans'
+import { useLanguage } from '@/contexts/language-context'
 
 interface UpgradeModalProps {
   isOpen: boolean
@@ -27,6 +28,7 @@ interface UpgradeModalProps {
 }
 
 export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
+  const { isZh } = useLanguage()
   const router = useRouter()
   const { user, loading: authLoading } = useAuth()
   const [selectedCycle, setSelectedCycle] = useState<BillingCycle>('quarterly')
@@ -55,7 +57,7 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
 
   const handleCheckout = async () => {
     if (!user) {
-      toast.error('Vui lòng đăng nhập để nâng cấp gói Không Giới Hạn')
+      toast.error(isZh ? '请先登录后再升级 Unlimited 套餐' : 'Vui lòng đăng nhập để nâng cấp gói Không Giới Hạn')
       onClose()
       router.push('/login?redirect=/pricing')
       return
@@ -81,12 +83,12 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
       const data = await response.json()
 
       if (!response.ok || !data.success || !data.checkoutUrl) {
-        throw new Error(data.error || 'Không thể tạo liên kết thanh toán. Vui lòng thử lại sau.')
+        throw new Error(data.error || (isZh ? '无法创建支付链接，请稍后重试。' : 'Không thể tạo liên kết thanh toán. Vui lòng thử lại sau.'))
       }
 
       window.location.href = data.checkoutUrl
     } catch (error: any) {
-      toast.error(error?.message || 'Đã có lỗi xảy ra khi tạo thanh toán')
+      toast.error(error?.message || (isZh ? '创建支付时发生错误' : 'Đã có lỗi xảy ra khi tạo thanh toán'))
     } finally {
       setIsProcessing(false)
     }
@@ -121,23 +123,31 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
             type="button"
             onClick={onClose}
             className="absolute top-2.5 right-2.5 sm:top-3.5 sm:right-3.5 z-30 p-2 rounded-full text-white/90 hover:text-white bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md transition-all cursor-pointer border border-white/20 shadow-md"
-            aria-label="Đóng modal"
-            title="Đóng (ESC)"
+            aria-label={isZh ? '关闭弹窗' : 'Đóng modal'}
+            title={isZh ? '关闭 (ESC)' : 'Đóng (ESC)'}
           >
             <X className="h-5 w-5" />
           </button>
 
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/20 border border-rose-400/40 text-rose-300 text-[11px] font-bold uppercase tracking-wider mb-1">
             <ShieldAlert className="h-3 w-3 text-rose-400" />
-            Đã đạt giới hạn tìm kiếm hôm nay (5 lượt)
+            {isZh ? '已达今日免费搜索上限（5 次）' : 'Đã đạt giới hạn tìm kiếm hôm nay (5 lượt)'}
           </div>
 
           <h2 className="text-lg sm:text-xl md:text-2xl font-black tracking-tight text-white pr-7 sm:pr-0">
-            Nâng Cấp Gói Không Giới Hạn (Unlimited)
+            {isZh ? '升级不限次套餐 (Unlimited)' : 'Nâng Cấp Gói Không Giới Hạn (Unlimited)'}
           </h2>
 
           <p className="mt-1 text-xs text-slate-300 max-w-lg mx-auto leading-relaxed line-clamp-2 sm:line-clamp-none">
-            Tài khoản <span className="font-bold text-amber-400">Miễn phí</span> vẫn xem được Full thông tin quảng cáo nhưng giới hạn 5 lượt tìm kiếm/ngày và không xem được Winning Products. Nâng cấp ngay để tìm kiếm không giới hạn, xem Winning Products và nhận 3–5 sản phẩm tiềm năng mỗi tuần!
+            {isZh ? (
+              <>
+                <span className="font-bold text-amber-400">免费版</span>账户可查看广告完整信息，但每日限搜 5 次且无法查看 Winning Products。立即升级解锁无限搜索、爆款产品库及每周 3–5 款精选潜力品推荐！
+              </>
+            ) : (
+              <>
+                Tài khoản <span className="font-bold text-amber-400">Miễn phí</span> vẫn xem được Full thông tin quảng cáo nhưng giới hạn 5 lượt tìm kiếm/ngày và không xem được Winning Products. Nâng cấp ngay để tìm kiếm không giới hạn, xem Winning Products và nhận 3–5 sản phẩm tiềm năng mỗi tuần!
+              </>
+            )}
           </p>
         </div>
 
@@ -146,11 +156,11 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
           {/* Cycle Options */}
           <div>
             <div className="mb-3 rounded-xl border border-rose-200 bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 flex items-center justify-between gap-2">
-              <span>🔥 Ưu đãi giảm giá chỉ áp dụng đến hết ngày 12/12</span>
-              <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">HẾT 12/12</span>
+              <span>{isZh ? '🔥 限时优惠仅截至 12/12' : '🔥 Ưu đãi giảm giá chỉ áp dụng đến hết ngày 12/12'}</span>
+              <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">{isZh ? '12/12 截止' : 'HẾT 12/12'}</span>
             </div>
             <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
-              1. Chọn chu kỳ thanh toán:
+              {isZh ? '1. 选择付款周期：' : '1. Chọn chu kỳ thanh toán:'}
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* Theo Tháng */}
@@ -163,15 +173,15 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow-xs">
-                  Giảm 20k
+                  {isZh ? '立减 20k' : 'Giảm 20k'}
                 </span>
-                <div className="font-bold text-xs text-slate-700">Theo Tháng</div>
+                <div className="font-bold text-xs text-slate-700">{isZh ? '按月付费' : 'Theo Tháng'}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="text-xs font-semibold text-slate-400 line-through">119.000₫</span>
                   <span className="text-lg font-black text-slate-900">99.000₫</span>
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium">/ tháng</div>
-                <div className="mt-1 text-[11px] text-slate-400">Trả từng tháng</div>
+                <div className="text-[11px] text-slate-500 font-medium">{isZh ? '/ 月' : '/ tháng'}</div>
+                <div className="mt-1 text-[11px] text-slate-400">{isZh ? '按月灵活续费' : 'Trả từng tháng'}</div>
               </button>
 
               {/* Theo Quý */}
@@ -184,16 +194,16 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-xs">
-                  Tiết kiệm 25%
+                  {isZh ? '省 25%' : 'Tiết kiệm 25%'}
                 </span>
-                <div className="font-bold text-xs text-slate-700">Theo Quý (3T)</div>
+                <div className="font-bold text-xs text-slate-700">{isZh ? '按季付费 (3个月)' : 'Theo Quý (3T)'}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="text-xs font-semibold text-slate-400 line-through">119.000₫</span>
                   <span className="text-lg font-black text-indigo-700">89.000₫</span>
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium">/ tháng</div>
+                <div className="text-[11px] text-slate-500 font-medium">{isZh ? '/ 月' : '/ tháng'}</div>
                 <div className="mt-1 text-[11px] font-semibold text-emerald-700">
-                  267.000₫ / 3 tháng
+                  {isZh ? '267.000₫ / 3 个月' : '267.000₫ / 3 tháng'}
                 </div>
               </button>
 
@@ -207,16 +217,16 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-[10px] font-bold shadow-xs">
-                  Tiết kiệm 34%
+                  {isZh ? '省 34%' : 'Tiết kiệm 34%'}
                 </span>
-                <div className="font-bold text-xs text-slate-700">Theo Năm (12T)</div>
+                <div className="font-bold text-xs text-slate-700">{isZh ? '按年付费 (12个月)' : 'Theo Năm (12T)'}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="text-xs font-semibold text-slate-400 line-through">119.000₫</span>
                   <span className="text-lg font-black text-indigo-700">79.000₫</span>
                 </div>
-                <div className="text-[11px] text-slate-500 font-medium">/ tháng</div>
+                <div className="text-[11px] text-slate-500 font-medium">{isZh ? '/ 月' : '/ tháng'}</div>
                 <div className="mt-1 text-[11px] font-semibold text-purple-700">
-                  948.000₫ / 12 tháng • Lên Ultra
+                  {isZh ? '948.000₫ / 12 个月 • 直升 Ultra' : '948.000₫ / 12 tháng • Lên Ultra'}
                 </div>
               </button>
             </div>
@@ -226,44 +236,44 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4">
             <div className="text-xs font-bold text-slate-700 mb-2.5 flex items-center gap-1.5">
               <Sparkles className="h-4 w-4 text-indigo-600" />
-              Quyền lợi gói Không Giới Hạn (Unlimited):
+              {isZh ? 'Unlimited 套餐核心权益：' : 'Quyền lợi gói Không Giới Hạn (Unlimited):'}
             </div>
             <div className="grid sm:grid-cols-2 gap-2 text-xs text-slate-600">
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
-                <span className="font-bold text-slate-900">Tìm kiếm KHÔNG GIỚI HẠN (∞)</span>
+                <span className="font-bold text-slate-900">{isZh ? '无限次搜索 (∞)' : 'Tìm kiếm KHÔNG GIỚI HẠN (∞)'}</span>
               </div>
               <div className="flex items-center gap-2 sm:col-span-2">
                 <Sparkles className="h-4 w-4 text-amber-500 fill-amber-500 shrink-0" />
-                <span className="font-black text-amber-950">Độc quyền: Mở khóa Kho Sản Phẩm Chiến Thắng (Winning Products)</span>
+                <span className="font-black text-amber-950">{isZh ? '专属特权：解锁 Winning Products 爆款产品库' : 'Độc quyền: Mở khóa Kho Sản Phẩm Chiến Thắng (Winning Products)'}</span>
               </div>
               <div className="flex items-center gap-2 sm:col-span-2">
                 <Sparkles className="h-4 w-4 text-indigo-600 fill-indigo-600 shrink-0" />
-                <span className="font-bold text-indigo-950">ĐẶC QUYỀN: Được giới thiệu 3–5 sản phẩm tiềm năng mỗi tuần</span>
+                <span className="font-bold text-indigo-950">{isZh ? '专属推荐：每周精选推荐 3–5 款潜力产品' : 'ĐẶC QUYỀN: Được giới thiệu 3–5 sản phẩm tiềm năng mỗi tuần'}</span>
               </div>
               <div className="flex items-center gap-2 sm:col-span-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
-                <span className="font-semibold text-slate-900">Theo dõi &amp; gửi thông báo Ads mới về Telegram (tối đa 5 từ khóa/Page)</span>
+                <span className="font-semibold text-slate-900">{isZh ? '监控并通过 Telegram 推送新广告通知（最多 5 个关键词/主页）' : 'Theo dõi & gửi thông báo Ads mới về Telegram (tối đa 5 từ khóa/Page)'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
-                <span>Nghiên cứu video Unlisted & tải MP4</span>
+                <span>{isZh ? '查看不公开视频 & 下载 MP4' : 'Nghiên cứu video Unlisted & tải MP4'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
-                <span>Xem Full kịch bản Hook 3s & Landing Page</span>
+                <span>{isZh ? '查看完整 3秒 Hook 脚本与落地页' : 'Xem Full kịch bản Hook 3s & Landing Page'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
-                <span>Nghiên cứu Spend, Reach & Scaling score</span>
+                <span>{isZh ? '研究预估消耗、触达与扩量评分' : 'Nghiên cứu Spend, Reach & Scaling score'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
-                <span>Không giới hạn mục yêu thích lưu trữ</span>
+                <span>{isZh ? '无限量收藏夹存储空间' : 'Không giới hạn mục yêu thích lưu trữ'}</span>
               </div>
               <div className="flex items-center gap-2">
                 <Check className="h-4 w-4 text-emerald-600 shrink-0 font-bold" />
-                <span>Hỗ trợ ưu tiên kỹ thuật 24/7</span>
+                <span>{isZh ? '7×24 优先技术支持' : 'Hỗ trợ ưu tiên kỹ thuật 24/7'}</span>
               </div>
             </div>
           </div>
@@ -273,13 +283,21 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
             <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <p className="font-bold text-amber-950 flex items-center gap-1.5">
-                <span>Lưu ý thanh toán VietQR:</span>
+                <span>{isZh ? 'VietQR 付款说明：' : 'Lưu ý thanh toán VietQR:'}</span>
                 <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900 border border-amber-300">
-                  Hiệu lực 24 giờ
+                  {isZh ? '有效期 24 小时' : 'Hiệu lực 24 giờ'}
                 </span>
               </p>
               <p className="text-amber-800 leading-relaxed text-[11px]">
-                Mã VietQR có hiệu lực trong vòng <strong>24 giờ</strong> kể từ lúc khởi tạo. Vui lòng chuyển khoản đúng số tiền &amp; nội dung trên màn hình để hệ thống <strong>kích hoạt gói tự động ngay lập tức</strong>.
+                {isZh ? (
+                  <>
+                    VietQR 二维码自生成起 <strong>24 小时</strong>内有效。请按屏幕提示金额与附言转账，系统将<strong>立即自动激活套餐</strong>。
+                  </>
+                ) : (
+                  <>
+                    Mã VietQR có hiệu lực trong vòng <strong>24 giờ</strong> kể từ lúc khởi tạo. Vui lòng chuyển khoản đúng số tiền &amp; nội dung trên màn hình để hệ thống <strong>kích hoạt gói tự động ngay lập tức</strong>.
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -294,13 +312,13 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
               {isProcessing ? (
                 <span className="flex items-center gap-2">
                   <Loader2 className="h-5 w-5 animate-spin" />
-                  Đang khởi tạo thanh toán...
+                  {isZh ? '正在创建支付...' : 'Đang khởi tạo thanh toán...'}
                 </span>
               ) : (
                 <div className="flex items-center justify-between w-full">
                   <div className="flex items-center gap-2">
                     <Zap className="h-5 w-5 fill-white" />
-                    <span>Nâng Cấp Ngay ({formatCurrency(activeCycle.totalPrice)})</span>
+                    <span>{isZh ? `立即升级 (${formatCurrency(activeCycle.totalPrice)})` : `Nâng Cấp Ngay (${formatCurrency(activeCycle.totalPrice)})`}</span>
                   </div>
                   <ArrowRight className="h-5 w-5" />
                 </div>
@@ -310,12 +328,12 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
             <div className="flex items-center justify-center gap-3 text-[11px] text-slate-500">
               <span className="inline-flex items-center gap-1">
                 <CreditCard className="h-3.5 w-3.5 text-emerald-600" />
-                Bảo mật VietQR PayOS
+                {isZh ? 'VietQR PayOS 安全支付' : 'Bảo mật VietQR PayOS'}
               </span>
               <span>•</span>
               <span className="inline-flex items-center gap-1">
                 <Zap className="h-3.5 w-3.5 text-amber-500" />
-                Kích hoạt tự động tức thì
+                {isZh ? '实时自动开通' : 'Kích hoạt tự động tức thì'}
               </span>
             </div>
           </div>
@@ -323,7 +341,7 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
           {/* Footer actions */}
           <div className="pt-1 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 border-t border-slate-100">
             <span>
-              💡 Lượt tìm kiếm miễn phí làm mới vào ngày mai (00:00).
+              {isZh ? '💡 免费搜索次数将于次日 (00:00) 重置。' : '💡 Lượt tìm kiếm miễn phí làm mới vào ngày mai (00:00).'}
             </span>
             <div className="flex items-center gap-3">
               <Link
@@ -331,14 +349,14 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                 onClick={onClose}
                 className="font-semibold text-indigo-600 hover:text-indigo-700 underline"
               >
-                Xem chi tiết bảng giá
+                {isZh ? '查看完整价格表' : 'Xem chi tiết bảng giá'}
               </Link>
               <button
                 type="button"
                 onClick={onClose}
                 className="px-3 py-1.5 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-bold transition-colors cursor-pointer text-xs"
               >
-                Đóng / Để sau
+                {isZh ? '关闭 / 稍后再说' : 'Đóng / Để sau'}
               </button>
             </div>
           </div>

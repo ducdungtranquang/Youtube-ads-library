@@ -37,6 +37,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/contexts/auth-context";
+import { useLanguage } from "@/contexts/language-context";
 import { supabase } from "@/lib/supabase";
 import { INDUSTRIES } from "@/lib/constants/industries";
 
@@ -68,20 +69,20 @@ interface Follow {
 }
 
 const COUNTRY_OPTIONS = [
-  { value: "", label: "Tất cả" },
-  { value: "VN", label: "Việt Nam" },
-  { value: "TH", label: "Thái Lan" },
-  { value: "KH", label: "Campuchia" },
-  { value: "LA", label: "Lào" },
-  { value: "ID", label: "Indonesia" },
-  { value: "OTHER", label: "Khác" },
+  { value: "", label: "Tất cả", labelZh: "全部" },
+  { value: "VN", label: "Việt Nam", labelZh: "越南" },
+  { value: "TH", label: "Thái Lan", labelZh: "泰国" },
+  { value: "KH", label: "Campuchia", labelZh: "柬埔寨" },
+  { value: "LA", label: "Lào", labelZh: "老挝" },
+  { value: "ID", label: "Indonesia", labelZh: "印度尼西亚" },
+  { value: "OTHER", label: "Khác", labelZh: "其他" },
 ];
 
 const SPEND_OPTIONS = [
-  { value: "", label: "Mọi mức" },
-  { value: "HIGH", label: "Spend cao" },
-  { value: "MEDIUM", label: "Trung bình" },
-  { value: "LOW", label: "Thấp" },
+  { value: "", label: "Mọi mức", labelZh: "全部预算" },
+  { value: "HIGH", label: "Spend cao", labelZh: "高消耗" },
+  { value: "MEDIUM", label: "Trung bình", labelZh: "中等" },
+  { value: "LOW", label: "Thấp", labelZh: "低" },
 ];
 
 const SUGGESTED_KEYWORDS_BY_INDUSTRY: Record<string, string[]> = {
@@ -107,10 +108,10 @@ const SUGGESTED_KEYWORDS_BY_INDUSTRY: Record<string, string[]> = {
   pets: ["thức ăn cho mèo", "cát vệ sinh", "sữa tắm chó", "phụ kiện thú cưng"],
 };
 
-function planLabel(plan: AlertPlan): string {
+function planLabel(plan: AlertPlan, isZh: boolean): string {
   if (plan === "ultra") return "Ultra 1-1";
-  if (plan === "unlimited") return "Không Giới Hạn";
-  return "Miễn phí";
+  if (plan === "unlimited") return isZh ? "不限次套餐" : "Không Giới Hạn";
+  return isZh ? "免费版" : "Miễn phí";
 }
 
 function isOnlyNotable(follow: Follow): boolean {
@@ -134,6 +135,7 @@ function buildSearchUrlForFollow(follow: Follow): string {
 
 export default function TheoDoiPage() {
   const { user, loading: authLoading } = useAuth();
+  const { t, isZh } = useLanguage();
   const [status, setStatus] = useState<TelegramStatus | null>(null);
   const [follows, setFollows] = useState<Follow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -503,17 +505,15 @@ export default function TheoDoiPage() {
             <div className="lg:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-2 rounded-full bg-slate-900 border border-slate-700/80 px-3.5 py-1 text-xs font-semibold text-indigo-300">
                 <Radar className="h-3.5 w-3.5 text-amber-400" />
-                <span>Ads Spy Alerts • Tự động quét &amp; báo qua Telegram</span>
+                <span>{t.theoDoi.heroBadge}</span>
               </div>
 
               <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">
-                Theo dõi từ khóa, ngành hàng &amp; Page đối thủ tự động
+                {t.theoDoi.heroTitle}
               </h1>
 
               <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
-                Mỗi đêm sau khi dữ liệu cập nhật, hệ thống tự động quét quảng cáo mới khớp tiêu chí của bạn và gửi về Telegram.{" "}
-                <strong className="text-amber-300">Gói Ultra 1-1</strong> báo ngay từng ad mới;{" "}
-                <strong className="text-indigo-300">Gói Không Giới Hạn</strong> gửi 1 bản tổng hợp mỗi ngày.
+                {t.theoDoi.heroSubtitle}
               </p>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -524,7 +524,7 @@ export default function TheoDoiPage() {
                 >
                   <Link href="/facebook-ads-search">
                     <Search className="h-4 w-4 mr-2" />
-                    <span>Tìm Facebook Ads</span>
+                    <span>{t.theoDoi.searchFbBtn}</span>
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Link>
                 </Button>
@@ -538,7 +538,7 @@ export default function TheoDoiPage() {
                   >
                     <Link href="/pricing">
                       <Crown className="h-4 w-4 mr-2 text-amber-400" />
-                      <span>Nâng cấp Ultra (Không giới hạn)</span>
+                      <span>{t.theoDoi.upgradeUltraBtn}</span>
                     </Link>
                   </Button>
                 )}
@@ -554,8 +554,8 @@ export default function TheoDoiPage() {
                       <Send className="h-5 w-5" />
                     </div>
                     <div>
-                      <h2 className="text-sm font-bold text-white">Kết nối Bot Telegram</h2>
-                      <p className="text-xs text-slate-400">@ads_spy_tool_bot • Nhận cảnh báo riêng tư</p>
+                      <h2 className="text-sm font-bold text-white">{t.theoDoi.botTitle}</h2>
+                      <p className="text-xs text-slate-400">{t.theoDoi.botSubtitle}</p>
                     </div>
                   </div>
                   {user && !loading && (
@@ -568,7 +568,7 @@ export default function TheoDoiPage() {
                             : "bg-slate-800 text-slate-300 border-slate-700"
                       }`}
                     >
-                      Gói {planLabel(plan)}
+                      {isZh ? `${planLabel(plan, true)}` : `Gói ${planLabel(plan, false)}`}
                     </Badge>
                   )}
                 </div>
@@ -576,11 +576,13 @@ export default function TheoDoiPage() {
                 {authLoading || loading ? (
                   <div className="flex items-center gap-2 text-xs text-slate-400 py-2">
                     <Loader2 className="h-4 w-4 animate-spin text-indigo-400" />
-                    <span>Đang kiểm tra trạng thái kết nối...</span>
+                    <span>{isZh ? "正在检查绑定状态..." : "Đang kiểm tra trạng thái kết nối..."}</span>
                   </div>
                 ) : !user ? (
                   <p className="text-xs text-slate-300 leading-relaxed">
-                    Đăng nhập tài khoản Ads Spy Tool để liên kết Telegram và thiết lập danh sách từ khóa theo dõi.
+                    {isZh
+                      ? "登录 Ads Spy Tool 账户即可绑定 Telegram 并设置广告监控关键词列表。"
+                      : "Đăng nhập tài khoản Ads Spy Tool để liên kết Telegram và thiết lập danh sách từ khóa theo dõi."}
                   </p>
                 ) : status?.connected ? (
                   <div className="space-y-3">
@@ -626,15 +628,11 @@ export default function TheoDoiPage() {
                       ) : (
                         <Link2 className="mr-2 h-4 w-4" />
                       )}
-                      {plan === "free" ? "Nâng cấp gói để kết nối Telegram" : "Kết nối Telegram ngay"}
+                      {plan === "free" ? t.theoDoi.connectDisabledBtn : t.theoDoi.connectBtn}
                     </Button>
                     {plan === "free" && (
                       <p className="text-[11px] text-slate-400 leading-relaxed">
-                        Tài khoản Miễn phí không thể tạo link kết nối Telegram. Hãy nâng cấp gói{" "}
-                        <Link href="/pricing" className="text-sky-400 underline font-semibold">
-                          Không Giới Hạn hoặc Ultra
-                        </Link>{" "}
-                        để sử dụng.
+                        {t.theoDoi.freeNotice}
                       </p>
                     )}
                     {linkHint && (
@@ -655,7 +653,9 @@ export default function TheoDoiPage() {
           <Card className="border-slate-200 bg-white shadow-sm rounded-2xl">
             <CardContent className="flex flex-col items-center justify-center py-16 gap-3">
               <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
-              <p className="text-sm text-slate-500 font-medium">Đang tải danh sách theo dõi...</p>
+              <p className="text-sm text-slate-500 font-medium">
+                {isZh ? "正在加载监控列表..." : "Đang tải danh sách theo dõi..."}
+              </p>
             </CardContent>
           </Card>
         ) : !user ? (
@@ -665,17 +665,17 @@ export default function TheoDoiPage() {
                 <LogIn className="h-8 w-8" />
               </div>
               <h2 className="mb-2 text-xl font-bold text-slate-900">
-                Đăng nhập để dùng Theo dõi Ads
+                {t.theoDoi.loginTitle}
               </h2>
               <p className="mb-6 text-sm text-slate-500">
-                Tính năng báo quảng cáo mới qua Telegram cần tài khoản để liên kết đúng chat của bạn.
+                {t.theoDoi.loginDesc}
               </p>
               <Button
                 asChild
                 className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[220px]"
               >
                 <Link href="/login?redirect=/theo-doi">
-                  Đăng nhập
+                  {t.adsSpy.loginBtn}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -726,7 +726,7 @@ export default function TheoDoiPage() {
                   <div className="flex items-center justify-between gap-2">
                     <CardTitle className="text-base font-bold text-slate-900 flex items-center gap-2">
                       <Plus className="h-4 w-4 text-indigo-600" />
-                      Thêm theo dõi mới
+                      {t.theoDoi.addCardTitle}
                     </CardTitle>
                     <Badge
                       variant="secondary"
@@ -740,7 +740,7 @@ export default function TheoDoiPage() {
                     </Badge>
                   </div>
                   <CardDescription className="text-xs text-slate-500">
-                    Chọn nhanh từ khóa, ngành nghề, quốc gia chỉ với 1 chạm.
+                    {t.theoDoi.addCardDesc}
                   </CardDescription>
                 </CardHeader>
 
@@ -749,11 +749,11 @@ export default function TheoDoiPage() {
                     <TabsList className="grid w-full grid-cols-2 rounded-xl bg-slate-100 p-1">
                       <TabsTrigger value="keyword" className="rounded-lg text-xs font-bold cursor-pointer">
                         <Tag className="h-3.5 w-3.5 mr-1.5" />
-                        Theo từ khóa
+                        {t.theoDoi.tabKeyword}
                       </TabsTrigger>
                       <TabsTrigger value="page" className="rounded-lg text-xs font-bold cursor-pointer">
                         <Layers className="h-3.5 w-3.5 mr-1.5" />
-                        Theo Page đối thủ
+                        {t.theoDoi.tabPage}
                       </TabsTrigger>
                     </TabsList>
                   </Tabs>
@@ -762,9 +762,9 @@ export default function TheoDoiPage() {
                     <div className="space-y-2.5">
                       <div className="flex items-center justify-between">
                         <Label htmlFor="follow-text" className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                          Từ khóa theo dõi
+                          {t.theoDoi.keywordLabel}
                         </Label>
-                        <span className="text-[11px] text-slate-400">Nhấn Enter hoặc dấu , để thêm nhiều</span>
+                        <span className="text-[11px] text-slate-400">{t.theoDoi.keywordHint}</span>
                       </div>
 
                       {/* Queued keyword chips */}
@@ -795,7 +795,7 @@ export default function TheoDoiPage() {
                           value={text}
                           onChange={(e) => setText(e.target.value)}
                           onKeyDown={handleKeywordKeyDown}
-                          placeholder="vd: giảm cân, serum, máy massage..."
+                          placeholder={t.theoDoi.keywordPlaceholder}
                           className="h-10 rounded-xl border-slate-200 bg-white text-sm"
                         />
                         <Button
@@ -819,7 +819,7 @@ export default function TheoDoiPage() {
                       <div className="space-y-1.5 pt-0.5">
                         <span className="text-[11px] font-semibold text-slate-500 flex items-center gap-1">
                           <Sparkles className="h-3 w-3 text-amber-500" />
-                          Gợi ý nhanh (bấm để chọn):
+                          {t.theoDoi.suggestedLabel}
                         </span>
                         <div className="flex flex-wrap gap-1.5">
                           {suggestedKeywords.map((kw) => {
@@ -876,7 +876,7 @@ export default function TheoDoiPage() {
                     <div className="flex items-center justify-between gap-2">
                       <Label className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
                         <Filter className="h-3.5 w-3.5 text-indigo-600" />
-                        Ngành nghề
+                        {t.theoDoi.industryLabel}
                       </Label>
                       {industry && (
                         <button
@@ -884,7 +884,7 @@ export default function TheoDoiPage() {
                           onClick={() => setIndustry("")}
                           className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer"
                         >
-                          Bỏ chọn ngành
+                          {t.theoDoi.industryClear}
                         </button>
                       )}
                     </div>
@@ -894,7 +894,7 @@ export default function TheoDoiPage() {
                       <Input
                         value={industrySearch}
                         onChange={(e) => setIndustrySearch(e.target.value)}
-                        placeholder="Lọc nhanh ngành nghề..."
+                        placeholder={t.theoDoi.industrySearchPlaceholder}
                         className="h-8 pl-8 rounded-lg border-slate-200 bg-slate-50/70 text-xs"
                       />
                     </div>
@@ -909,7 +909,7 @@ export default function TheoDoiPage() {
                             : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                         }`}
                       >
-                        Tất cả ngành
+                        {t.theoDoi.industryAll}
                       </button>
                       {filteredIndustries.map((ind) => {
                         const active = industry === ind.value;
@@ -924,7 +924,7 @@ export default function TheoDoiPage() {
                                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300"
                             }`}
                           >
-                            {ind.label}
+                            {isZh ? ind.labelZh : ind.label}
                           </button>
                         );
                       })}
@@ -936,7 +936,7 @@ export default function TheoDoiPage() {
                     <div className="space-y-1.5">
                       <Label className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
                         <Globe className="h-3.5 w-3.5 text-indigo-600" />
-                        Quốc gia
+                        {t.theoDoi.countryLabel}
                       </Label>
                       <div className="flex flex-wrap gap-1.5">
                         {COUNTRY_OPTIONS.map((c) => {
@@ -952,7 +952,7 @@ export default function TheoDoiPage() {
                                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                               }`}
                             >
-                              {c.label}
+                              {isZh ? c.labelZh : c.label}
                             </button>
                           );
                         })}
@@ -962,7 +962,7 @@ export default function TheoDoiPage() {
                     <div className="space-y-1.5">
                       <Label className="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
                         <Zap className="h-3.5 w-3.5 text-amber-500" />
-                        Mức chi tiêu (Spend)
+                        {t.theoDoi.spendLabel}
                       </Label>
                       <div className="flex flex-wrap gap-1.5">
                         {SPEND_OPTIONS.map((s) => {
@@ -978,7 +978,7 @@ export default function TheoDoiPage() {
                                   : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                               }`}
                             >
-                              {s.label}
+                              {isZh ? s.labelZh : s.label}
                             </button>
                           );
                         })}
@@ -997,10 +997,10 @@ export default function TheoDoiPage() {
                     <div className="space-y-0.5">
                       <Label htmlFor="follow-only-notable" className="text-xs font-bold text-slate-900 cursor-pointer flex items-center gap-1.5">
                         <Flame className="h-3.5 w-3.5 text-amber-500" />
-                        Chỉ báo ad nổi bật (Đang scale)
+                        {t.theoDoi.notableTitle}
                       </Label>
                       <p className="text-[11px] text-slate-500 leading-relaxed">
-                        Chỉ báo khi ad đang nhân bản ≥ 2, điểm cao hoặc vào cờ winner — tắt để nhận mọi ad mới.
+                        {t.theoDoi.notableDesc}
                       </p>
                     </div>
                   </div>
@@ -1016,8 +1016,8 @@ export default function TheoDoiPage() {
                       <Plus className="mr-2 h-4 w-4" />
                     )}
                     {kind === "keyword" && pendingKeywordCount > 1
-                      ? `Thêm ${pendingKeywordCount} từ khóa theo dõi`
-                      : "Thêm theo dõi"}
+                      ? (isZh ? `添加 ${pendingKeywordCount} 个关键词监控` : `Thêm ${pendingKeywordCount} từ khóa theo dõi`)
+                      : t.theoDoi.submitBtn}
                   </Button>
 
                   {limitReached && (
@@ -1041,13 +1041,13 @@ export default function TheoDoiPage() {
                     <div>
                       <CardTitle className="flex items-center gap-2 text-lg font-bold text-slate-900">
                         <Bell className="h-5 w-5 text-indigo-600" />
-                        <span>Theo dõi của bạn</span>
+                        <span>{t.theoDoi.listTitle}</span>
                         <Badge variant="secondary" className="bg-slate-100 text-slate-700 font-bold">
                           {follows.length}
                         </Badge>
                       </CardTitle>
                       <CardDescription className="text-xs text-slate-500 mt-0.5">
-                        Bật/tắt nhanh để tạm dừng thông báo hoặc bấm mở trực tiếp trên Facebook Ads Spy.
+                        {t.theoDoi.listDesc}
                       </CardDescription>
                     </div>
 
@@ -1058,7 +1058,7 @@ export default function TheoDoiPage() {
                       className="h-9 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer self-start sm:self-auto"
                     >
                       <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                      Làm mới
+                      {t.theoDoi.refresh}
                     </Button>
                   </div>
 
@@ -1070,17 +1070,17 @@ export default function TheoDoiPage() {
                         <Input
                           value={listSearch}
                           onChange={(e) => setListSearch(e.target.value)}
-                          placeholder="Tìm trong danh sách theo dõi..."
+                          placeholder={isZh ? "在监控列表中搜索..." : "Tìm trong danh sách theo dõi..."}
                           className="h-8 pl-8 rounded-lg border-slate-200 bg-slate-50 text-xs"
                         />
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         {(
                           [
-                            { id: "all", label: "Tất cả" },
-                            { id: "keyword", label: "Từ khóa" },
+                            { id: "all", label: isZh ? "全部" : "Tất cả" },
+                            { id: "keyword", label: isZh ? "关键词" : "Từ khóa" },
                             { id: "page", label: "Page" },
-                            { id: "active", label: "Đang bật" },
+                            { id: "active", label: isZh ? "已开启" : "Đang bật" },
                           ] as const
                         ).map((tab) => (
                           <button
@@ -1106,30 +1106,46 @@ export default function TheoDoiPage() {
                     <div className="py-12 text-center border border-dashed border-slate-200 rounded-2xl bg-slate-50/60 px-4">
                       <Bell className="h-8 w-8 text-slate-300 mx-auto mb-2.5" />
                       <p className="text-sm font-semibold text-slate-700">
-                        Chưa có quy tắc theo dõi nào
+                        {t.theoDoi.emptyTitle}
                       </p>
                       <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                        Chọn từ khóa hoặc Page đối thủ ở cột bên trái để bắt đầu nhận cảnh báo quảng cáo mới qua Telegram.
+                        {t.theoDoi.emptyDesc}
                       </p>
                     </div>
                   ) : filteredFollows.length === 0 ? (
                     <div className="py-8 text-center text-sm text-slate-500">
-                      Không tìm thấy theo dõi nào khớp với bộ lọc hiện tại.
+                      {isZh
+                        ? "未找到符合当前筛选条件的监控项。"
+                        : "Không tìm thấy theo dõi nào khớp với bộ lọc hiện tại."}
                     </div>
                   ) : (
                     <div className="space-y-3">
                       {filteredFollows.map((follow) => {
                         const f = follow.filters || {};
-                        const countryLabel = f.country
-                          ? COUNTRY_OPTIONS.find((c) => c.value === f.country)?.label || f.country
+                        const matchedCountry = f.country
+                          ? COUNTRY_OPTIONS.find((c) => c.value === f.country)
                           : null;
-                        const industryLabel = f.industry
-                          ? INDUSTRIES.find((i) => i.value === f.industry)?.label || f.industry
+                        const countryLabel = matchedCountry
+                          ? isZh
+                            ? matchedCountry.labelZh
+                            : matchedCountry.label
+                          : f.country || null;
+                        const matchedIndustry = f.industry
+                          ? INDUSTRIES.find((i) => i.value === f.industry)
                           : null;
-                        const spendLabel = f.estimated_spend
-                          ? SPEND_OPTIONS.find((s) => s.value === f.estimated_spend)?.label ||
-                            f.estimated_spend
+                        const industryLabel = matchedIndustry
+                          ? isZh
+                            ? matchedIndustry.labelZh
+                            : matchedIndustry.label
+                          : f.industry || null;
+                        const matchedSpend = f.estimated_spend
+                          ? SPEND_OPTIONS.find((s) => s.value === f.estimated_spend)
                           : null;
+                        const spendLabel = matchedSpend
+                          ? isZh
+                            ? matchedSpend.labelZh
+                            : matchedSpend.label
+                          : f.estimated_spend || null;
 
                         return (
                           <div
@@ -1158,7 +1174,7 @@ export default function TheoDoiPage() {
                                       : "bg-indigo-50 text-indigo-700 border border-indigo-200"
                                   }
                                 >
-                                  {follow.kind === "page" ? "Page" : "Từ khóa"}
+                                  {follow.kind === "page" ? "Page" : (isZh ? "关键词" : "Từ khóa")}
                                 </Badge>
                                 <Badge
                                   variant="outline"
@@ -1168,11 +1184,17 @@ export default function TheoDoiPage() {
                                       : "border-slate-200 text-slate-600"
                                   }
                                 >
-                                  {isOnlyNotable(follow) ? "Chỉ ad nổi bật" : "Tất cả ad mới"}
+                                  {isOnlyNotable(follow)
+                                    ? isZh
+                                      ? "仅高热度广告"
+                                      : "Chỉ ad nổi bật"
+                                    : isZh
+                                      ? "全部新广告"
+                                      : "Tất cả ad mới"}
                                 </Badge>
                                 {!follow.is_active && (
                                   <Badge variant="outline" className="text-slate-500">
-                                    Tạm dừng
+                                    {isZh ? "已暂停" : "Tạm dừng"}
                                   </Badge>
                                 )}
                               </div>
@@ -1196,7 +1218,7 @@ export default function TheoDoiPage() {
                                 )}
                                 {!countryLabel && !industryLabel && !spendLabel && (
                                   <span className="text-slate-400">
-                                    Áp dụng cho mọi quốc gia &amp; mọi ngành
+                                    {isZh ? "适用于所有国家与全行业" : "Áp dụng cho mọi quốc gia & mọi ngành"}
                                   </span>
                                 )}
                               </div>
@@ -1208,10 +1230,10 @@ export default function TheoDoiPage() {
                                 variant="outline"
                                 size="sm"
                                 className="h-8 px-2.5 rounded-lg border-slate-200 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 hover:border-indigo-200 cursor-pointer"
-                                title="Mở tìm kiếm trên Facebook Ads Spy"
+                                title={isZh ? "在 Facebook Ads Spy 中打开搜索" : "Mở tìm kiếm trên Facebook Ads Spy"}
                               >
                                 <Link href={buildSearchUrlForFollow(follow)}>
-                                  <span>Xem ads</span>
+                                  <span>{t.theoDoi.viewAds}</span>
                                   <ExternalLink className="ml-1 h-3 w-3" />
                                 </Link>
                               </Button>
@@ -1219,14 +1241,14 @@ export default function TheoDoiPage() {
                               <Switch
                                 checked={follow.is_active}
                                 onCheckedChange={() => handleToggleFollow(follow)}
-                                aria-label="Bật/tắt theo dõi"
+                                aria-label={isZh ? "开启/暂停监控" : "Bật/tắt theo dõi"}
                               />
 
                               <Button
                                 variant="ghost"
                                 size="icon"
                                 onClick={() => handleDeleteFollow(follow)}
-                                title="Xóa theo dõi"
+                                title={isZh ? "删除监控" : "Xóa theo dõi"}
                                 className="h-8 w-8 rounded-lg hover:bg-rose-50 cursor-pointer"
                               >
                                 <Trash2 className="h-4 w-4 text-rose-600" />

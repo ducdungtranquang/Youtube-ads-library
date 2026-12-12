@@ -20,46 +20,48 @@ import {
   HeartCrack,
   Trophy,
 } from "lucide-react"
+import { useLanguage } from "@/contexts/language-context"
 
 const AUTO_REDIRECT_SECONDS = 10
 
-const QUICK_LINKS = [
-  {
-    href: "/",
-    title: "Trang chủ",
-    desc: "Khám phá tổng quan nền tảng Ads Spy",
-    icon: Home,
-    badge: "Chính",
-    color: "from-blue-500/20 to-cyan-500/20 border-blue-500/30 text-blue-400",
-  },
-  {
-    href: "/winning-products",
-    title: "Winning Products",
-    desc: "Kho sản phẩm win thị trường VN & Global",
-    icon: Trophy,
-    badge: "Hot",
-    color: "from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-400",
-  },
-  {
-    href: "/facebook-ads-search",
-    title: "Facebook Ads Spy",
-    desc: "Kho dữ liệu quảng cáo Facebook toàn cầu",
-    icon: Video,
-    badge: "Hot",
-    color: "from-blue-500/20 to-indigo-500/20 border-blue-500/30 text-blue-400",
-  },
-  {
-    href: "/mkt",
-    title: "YouTube Ads Spy",
-    desc: "Nghiên cứu ngân sách & reach video ads",
-    icon: TrendingUp,
-    badge: "Trending",
-    color: "from-rose-500/20 to-pink-500/20 border-rose-500/30 text-rose-400",
-  },
-]
-
 export function NotFoundContent() {
+  const { isZh } = useLanguage()
   const router = useRouter()
+
+  const quickLinks = [
+    {
+      href: "/",
+      title: isZh ? "首页" : "Trang chủ",
+      desc: isZh ? "了解 Ads Spy 平台概览" : "Khám phá tổng quan nền tảng Ads Spy",
+      icon: Home,
+      badge: isZh ? "主页" : "Chính",
+      color: "from-blue-500/20 to-cyan-500/20 border-blue-500/30 text-blue-400",
+    },
+    {
+      href: "/winning-products",
+      title: "Winning Products",
+      desc: isZh ? "越南与全球爆款产品库" : "Kho sản phẩm win thị trường VN & Global",
+      icon: Trophy,
+      badge: "Hot",
+      color: "from-amber-500/20 to-orange-500/20 border-amber-500/30 text-amber-400",
+    },
+    {
+      href: "/facebook-ads-search",
+      title: "Facebook Ads Spy",
+      desc: isZh ? "全球 Facebook 广告数据库" : "Kho dữ liệu quảng cáo Facebook toàn cầu",
+      icon: Video,
+      badge: "Hot",
+      color: "from-blue-500/20 to-indigo-500/20 border-blue-500/30 text-blue-400",
+    },
+    {
+      href: "/mkt",
+      title: "YouTube Ads Spy",
+      desc: isZh ? "研究视频广告预算与触达量" : "Nghiên cứu ngân sách & reach video ads",
+      icon: TrendingUp,
+      badge: "Trending",
+      color: "from-rose-500/20 to-pink-500/20 border-rose-500/30 text-rose-400",
+    },
+  ]
   const [secondsLeft, setSecondsLeft] = useState<number>(AUTO_REDIRECT_SECONDS)
   const [isPaused, setIsPaused] = useState<boolean>(false)
   const [hasHistory, setHasHistory] = useState<boolean>(false)
@@ -151,13 +153,15 @@ export function NotFoundContent() {
                   <div className="absolute -bottom-3 left-1/2 transform -translate-x-1/2 whitespace-nowrap px-4 py-1.5 rounded-full bg-slate-900/90 border border-pink-400/40 backdrop-blur-md shadow-lg flex items-center gap-2">
                     <HeartCrack className="w-4 h-4 text-pink-400 animate-bounce" />
                     <span className="text-xs font-medium text-pink-200">
-                      (｡•́︿•̀｡) Lạc mất rồi...
+                      {isZh ? "(｡•́︿•̀｡) 迷路了..." : "(｡•́︿•̀｡) Lạc mất rồi..."}
                     </span>
                   </div>
                 </div>
 
                 <p className="mt-6 text-xs text-slate-400 italic">
-                  &ldquo;Bé tìm khắp dải ngân hà mà không thấy trang này đâu cả...&rdquo;
+                  {isZh
+                    ? "“找遍了整个银河系也没有找到这个页面...”"
+                    : "“Bé tìm khắp dải ngân hà mà không thấy trang này đâu cả...”"}
                 </p>
               </div>
 
@@ -168,7 +172,7 @@ export function NotFoundContent() {
                 <div className="space-y-3">
                   <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-semibold tracking-wide bg-pink-500/10 text-pink-300 border border-pink-500/30">
                     <Sparkles className="w-3.5 h-3.5 text-pink-400" />
-                    <span>LỖI 404 - KHÔNG TÌM THẤY TRANG</span>
+                    <span>{isZh ? "404 错误 - 未找到页面" : "LỖI 404 - KHÔNG TÌM THẤY TRANG"}</span>
                   </div>
 
                   <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight">
@@ -178,7 +182,9 @@ export function NotFoundContent() {
                   </h1>
 
                   <p className="text-slate-300 text-base sm:text-lg leading-relaxed">
-                    Huhu, trang bạn đang truy cập có thể đã bị xóa, thay đổi tên miền hoặc chưa từng tồn tại trên Ads Spy Tool.
+                    {isZh
+                      ? "抱歉，您访问的页面可能已被删除、更改链接，或在 Ads Spy Tool 上不存在。"
+                      : "Huhu, trang bạn đang truy cập có thể đã bị xóa, thay đổi tên miền hoặc chưa từng tồn tại trên Ads Spy Tool."}
                   </p>
                 </div>
 
@@ -188,10 +194,22 @@ export function NotFoundContent() {
                     <div className="flex items-center gap-2 text-slate-300">
                       <Compass className="w-4 h-4 text-cyan-400 animate-spin" />
                       <span>
-                        Tự động về <strong>Trang Chủ</strong> sau:{" "}
-                        <span className="font-mono font-bold text-pink-400 text-base">
-                          {secondsLeft}s
-                        </span>
+                        {isZh ? (
+                          <>
+                            将在{" "}
+                            <span className="font-mono font-bold text-pink-400 text-base">
+                              {secondsLeft}s
+                            </span>{" "}
+                            后自动返回<strong>首页</strong>
+                          </>
+                        ) : (
+                          <>
+                            Tự động về <strong>Trang Chủ</strong> sau:{" "}
+                            <span className="font-mono font-bold text-pink-400 text-base">
+                              {secondsLeft}s
+                            </span>
+                          </>
+                        )}
                       </span>
                     </div>
 
@@ -200,15 +218,15 @@ export function NotFoundContent() {
                         type="button"
                         onClick={handleTogglePause}
                         className="px-2.5 py-1 text-xs rounded-lg border border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-slate-500 transition-colors flex items-center gap-1"
-                        title={isPaused ? "Tiếp tục đếm ngược" : "Tạm dừng đếm ngược"}
+                        title={isPaused ? (isZh ? "继续倒计时" : "Tiếp tục đếm ngược") : (isZh ? "暂停倒计时" : "Tạm dừng đếm ngược")}
                       >
                         {isPaused ? (
                           <>
-                            <Play className="w-3 h-3 text-emerald-400" /> Tiếp tục
+                            <Play className="w-3 h-3 text-emerald-400" /> {isZh ? "继续" : "Tiếp tục"}
                           </>
                         ) : (
                           <>
-                            <Pause className="w-3 h-3 text-amber-400" /> Dừng lại
+                            <Pause className="w-3 h-3 text-amber-400" /> {isZh ? "暂停" : "Dừng lại"}
                           </>
                         )}
                       </button>
@@ -218,7 +236,7 @@ export function NotFoundContent() {
                           type="button"
                           onClick={handleResetTimer}
                           className="p-1 text-slate-400 hover:text-white transition-colors"
-                          title="Đặt lại thời gian"
+                          title={isZh ? "重置倒计时" : "Đặt lại thời gian"}
                         >
                           <RotateCcw className="w-3.5 h-3.5" />
                         </button>
@@ -245,7 +263,7 @@ export function NotFoundContent() {
                   >
                     <Link href="/">
                       <Home className="w-5 h-5 mr-2 transition-transform duration-300 group-hover:-translate-y-0.5" />
-                      <span>Về Trang Chủ Ngay</span>
+                      <span>{isZh ? "立即返回首页" : "Về Trang Chủ Ngay"}</span>
                     </Link>
                   </Button>
 
@@ -258,7 +276,7 @@ export function NotFoundContent() {
                     className="bg-slate-900/80 border-slate-700 text-slate-200 hover:bg-slate-800 hover:text-white hover:border-slate-500 px-5 py-3 rounded-xl transition-all duration-300 cursor-pointer"
                   >
                     <ArrowLeft className="w-4 h-4 mr-2" />
-                    <span>Quay lại trang trước</span>
+                    <span>{isZh ? "返回上一页" : "Quay lại trang trước"}</span>
                   </Button>
 
                   {/* Nút Tìm Kiếm Facebook Ads */}
@@ -270,7 +288,7 @@ export function NotFoundContent() {
                   >
                     <Link href="/facebook-ads-search">
                       <Search className="w-4 h-4 mr-2 text-pink-400" />
-                      <span>Tìm Facebook Ads</span>
+                      <span>{isZh ? "搜索 Facebook 广告" : "Tìm Facebook Ads"}</span>
                     </Link>
                   </Button>
                 </div>
@@ -278,10 +296,10 @@ export function NotFoundContent() {
                 {/* Danh mục đề xuất truy cập nhanh */}
                 <div className="pt-4 border-t border-slate-800/80">
                   <p className="text-xs font-semibold text-slate-400 mb-3 uppercase tracking-wider">
-                    Hoặc bạn có thể ghé thăm:
+                    {isZh ? "或者您可以快速访问：" : "Hoặc bạn có thể ghé thăm:"}
                   </p>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                    {QUICK_LINKS.map((item) => {
+                    {quickLinks.map((item) => {
                       const IconComponent = item.icon
                       return (
                         <Link

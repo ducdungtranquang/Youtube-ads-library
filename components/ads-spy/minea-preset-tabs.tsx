@@ -2,6 +2,7 @@
 
 import { Sparkles, Zap, Flame, Trophy, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/language-context";
 
 export interface PresetTabsProps {
   currentPreset: string;
@@ -25,11 +26,12 @@ export function PresetTabs({
   stats,
   className,
 }: PresetTabsProps) {
+  const { isZh } = useLanguage();
   const tabs = [
     {
       id: "",
-      label: "Tất cả Ads",
-      sublabel: "Toàn bộ dữ liệu",
+      label: isZh ? "全部广告" : "Tất cả Ads",
+      sublabel: isZh ? "全部数据" : "Toàn bộ dữ liệu",
       icon: Layers,
       count: undefined,
       badgeColor: "bg-slate-100 text-slate-700",
@@ -37,8 +39,8 @@ export function PresetTabs({
     },
     {
       id: "new_ads",
-      label: "Ads mới lên",
-      sublabel: "Mới lên (<= 5 ngày)",
+      label: isZh ? "最新上线" : "Ads mới lên",
+      sublabel: isZh ? "近 5 天新发布" : "Mới lên (<= 5 ngày)",
       icon: Zap,
       count: stats?.presets?.new_ads,
       badgeColor: "bg-indigo-100 text-indigo-700",
@@ -46,8 +48,8 @@ export function PresetTabs({
     },
     {
       id: "ready_to_scale",
-      label: "Sẵn sàng Scale",
-      sublabel: "Tiềm năng vít mạnh",
+      label: isZh ? "准备放量" : "Sẵn sàng Scale",
+      sublabel: isZh ? "高放量潜力" : "Tiềm năng vít mạnh",
       icon: Flame,
       count: stats?.presets?.ready_to_scale,
       badgeColor: "bg-amber-100 text-amber-800",
@@ -55,8 +57,8 @@ export function PresetTabs({
     },
     {
       id: "weekly_winner",
-      label: "Quảng cáo bứt phá tuần",
-      sublabel: "Bứt phá trong tuần",
+      label: isZh ? "本周爆款广告" : "Quảng cáo bứt phá tuần",
+      sublabel: isZh ? "本周表现突出" : "Bứt phá trong tuần",
       icon: Trophy,
       count: stats?.presets?.weekly_winner,
       badgeColor: "bg-rose-100 text-rose-800",

@@ -2,6 +2,7 @@
 
 import { X, Sparkles, Filter, Loader2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { useLanguage } from "@/contexts/language-context";
 
 export interface ActiveFilterChip {
   id: string;
@@ -36,12 +37,14 @@ export function AdsSpyResultsToolbar({
   onClearAll,
   children,
 }: AdsSpyResultsToolbarProps) {
+  const { isZh } = useLanguage();
+
   const renderBadgeText = () => {
     if (isLoading) {
       return (
         <span className="inline-flex items-center gap-1.5">
           <Loader2 className="w-3 h-3 animate-spin text-indigo-600" />
-          <span>Đang tải kết quả...</span>
+          <span>{isZh ? "正在加载结果..." : "Đang tải kết quả..."}</span>
         </span>
       );
     }
@@ -49,19 +52,25 @@ export function AdsSpyResultsToolbar({
     // Ẩn tổng số lượng ở phần Tất cả (tránh lộ số lượng crawl ban đầu chưa đầy đủ)
     if (hideTotalCount) {
       if (currentPage && totalPages) {
-        return `Trang ${currentPage} / ${totalPages}`;
+        return isZh ? `第 ${currentPage} / ${totalPages} 页` : `Trang ${currentPage} / ${totalPages}`;
       }
       return null;
     }
 
     if (total === null) {
-      return `Đang đếm...${currentPage && totalPages ? ` (Trang ${currentPage}/${totalPages})` : ""}`;
+      return isZh
+        ? `统计中...${currentPage && totalPages ? ` (第 ${currentPage}/${totalPages} 页)` : ""}`
+        : `Đang đếm...${currentPage && totalPages ? ` (Trang ${currentPage}/${totalPages})` : ""}`;
     }
     if (typeof total === "number") {
-      return `Tổng ${total.toLocaleString("vi-VN")} ad${currentPage && totalPages ? ` — trang ${currentPage}/${totalPages}` : ""}`;
+      return isZh
+        ? `共 ${total.toLocaleString("vi-VN")} 条广告${currentPage && totalPages ? ` — 第 ${currentPage}/${totalPages} 页` : ""}`
+        : `Tổng ${total.toLocaleString("vi-VN")} ad${currentPage && totalPages ? ` — trang ${currentPage}/${totalPages}` : ""}`;
     }
     if (typeof count === "number") {
-      return `${count.toLocaleString("vi-VN")} kết quả`;
+      return isZh
+        ? `${count.toLocaleString("vi-VN")} 条结果`
+        : `${count.toLocaleString("vi-VN")} kết quả`;
     }
     return null;
   };
@@ -97,7 +106,7 @@ export function AdsSpyResultsToolbar({
         <div className="flex flex-wrap items-center gap-1.5 pt-1">
           <span className="text-xs font-semibold text-slate-500 flex items-center gap-1 mr-1">
             <Filter className="w-3 h-3 text-indigo-600" />
-            Đang lọc:
+            {isZh ? "已选筛选：" : "Đang lọc:"}
           </span>
 
           {activeChips.map((chip) => (
@@ -114,7 +123,7 @@ export function AdsSpyResultsToolbar({
                   chip.onRemove?.();
                 }}
                 className="hover:bg-rose-50 hover:text-rose-600 p-1 rounded-full text-slate-400 transition-colors cursor-pointer inline-flex items-center justify-center"
-                aria-label={`Xóa bộ lọc ${chip.label}`}
+                aria-label={isZh ? `移除筛选 ${chip.label}` : `Xóa bộ lọc ${chip.label}`}
               >
                 <X className="w-3.5 h-3.5 pointer-events-none" />
               </button>
@@ -127,7 +136,7 @@ export function AdsSpyResultsToolbar({
               onClick={onClearAll}
               className="text-xs text-indigo-600 hover:text-indigo-800 font-medium ml-1.5 hover:underline cursor-pointer"
             >
-              Xóa tất cả
+              {isZh ? "清除全部" : "Xóa tất cả"}
             </button>
           )}
         </div>

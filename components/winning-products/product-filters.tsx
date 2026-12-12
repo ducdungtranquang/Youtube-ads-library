@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import type { ProductSearchParams } from "@/types/winning-product";
+import { useLanguage } from "@/contexts/language-context";
 
 interface ProductFiltersProps {
   filters: ProductSearchParams;
@@ -27,6 +28,7 @@ export function ProductFilters({
   onReset,
   isLoading = false,
 }: ProductFiltersProps) {
+  const { isZh } = useLanguage();
   const [searchInput, setSearchInput] = useState(filters.q || "");
   const [domainInput, setDomainInput] = useState(filters.domain || "");
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -67,7 +69,11 @@ export function ProductFilters({
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
           <Input
             type="text"
-            placeholder="Tìm theo tên sản phẩm hoặc domain (vd: kitchen, shopify, balenciaga)..."
+            placeholder={
+              isZh
+                ? "按产品名称或域名搜索（如：kitchen, shopify, balenciaga）..."
+                : "Tìm theo tên sản phẩm hoặc domain (vd: kitchen, shopify, balenciaga)..."
+            }
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             maxLength={100}
@@ -81,7 +87,7 @@ export function ProductFilters({
                 onFilterChange({ q: "", page: 1 });
               }}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
-              title="Xóa từ khóa"
+              title={isZh ? "清除关键词" : "Xóa từ khóa"}
             >
               <X className="h-4 w-4" />
             </button>
@@ -94,7 +100,7 @@ export function ProductFilters({
             disabled={isLoading}
             className="h-11 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer shadow-xs transition-colors shrink-0"
           >
-            {isLoading ? "Đang tìm..." : "Tìm kiếm"}
+            {isLoading ? (isZh ? "搜索中..." : "Đang tìm...") : isZh ? "搜索" : "Tìm kiếm"}
           </Button>
 
           <Button
@@ -105,7 +111,7 @@ export function ProductFilters({
               }`}
           >
             <SlidersHorizontal className="h-4 w-4 mr-1.5" />
-            <span>Bộ lọc nâng cao</span>
+            <span>{isZh ? "高级筛选" : "Bộ lọc nâng cao"}</span>
             {activeFiltersCount > 0 && (
               <Badge className="ml-1.5 h-5 px-1.5 rounded-full bg-indigo-600 text-white text-[10px]">
                 {activeFiltersCount}
@@ -122,12 +128,12 @@ export function ProductFilters({
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5 text-slate-400" />
-              <span>Domain chính xác</span>
+              <span>{isZh ? "精确域名" : "Domain chính xác"}</span>
             </label>
             <div className="relative">
               <Input
                 type="text"
-                placeholder="vd: kingsport.vn"
+                placeholder={isZh ? "例如: kingsport.vn" : "vd: kingsport.vn"}
                 value={domainInput}
                 onChange={(e) => setDomainInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -158,7 +164,7 @@ export function ProductFilters({
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
               <Flame className="h-3.5 w-3.5 text-rose-500" />
-              <span>Điểm sản phẩm tối thiểu</span>
+              <span>{isZh ? "最低产品评分" : "Điểm sản phẩm tối thiểu"}</span>
             </label>
             <Select
               value={String(filters.min_product_score || "0")}
@@ -170,14 +176,14 @@ export function ProductFilters({
               }
             >
               <SelectTrigger className="h-9 text-xs rounded-xl border-slate-200 bg-white">
-                <SelectValue placeholder="Tất cả điểm số" />
+                <SelectValue placeholder={isZh ? "所有评分" : "Tất cả điểm số"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">Tất cả điểm số</SelectItem>
-                <SelectItem value="20">Từ 20+ (Bắt đầu tiềm năng)</SelectItem>
-                <SelectItem value="50">Từ 50+ (Sản phẩm hot)</SelectItem>
-                <SelectItem value="80">Từ 80+ (Siêu Winner)</SelectItem>
-                <SelectItem value="100">Từ 100+ (Đỉnh cao)</SelectItem>
+                <SelectItem value="0">{isZh ? "所有评分" : "Tất cả điểm số"}</SelectItem>
+                <SelectItem value="20">{isZh ? "20+（具备潜力）" : "Từ 20+ (Bắt đầu tiềm năng)"}</SelectItem>
+                <SelectItem value="50">{isZh ? "50+（热卖商品）" : "Từ 50+ (Sản phẩm hot)"}</SelectItem>
+                <SelectItem value="80">{isZh ? "80+（超级爆款）" : "Từ 80+ (Siêu Winner)"}</SelectItem>
+                <SelectItem value="100">{isZh ? "100+（顶级爆品）" : "Từ 100+ (Đỉnh cao)"}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -186,7 +192,7 @@ export function ProductFilters({
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
               <Trophy className="h-3.5 w-3.5 text-amber-500" />
-              <span>Số Winning Ads tối thiểu</span>
+              <span>{isZh ? "最少爆款广告数" : "Số Winning Ads tối thiểu"}</span>
             </label>
             <Select
               value={String(filters.min_winning_ads || "0")}
@@ -198,14 +204,14 @@ export function ProductFilters({
               }
             >
               <SelectTrigger className="h-9 text-xs rounded-xl border-slate-200 bg-white">
-                <SelectValue placeholder="Tất cả ads win" />
+                <SelectValue placeholder={isZh ? "全部爆款广告" : "Tất cả ads win"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">Tất cả</SelectItem>
-                <SelectItem value="1">Ít nhất 1 winning ad</SelectItem>
-                <SelectItem value="2">Từ 2 winning ads</SelectItem>
-                <SelectItem value="5">Từ 5 winning ads</SelectItem>
-                <SelectItem value="10">Từ 10 winning ads (Vít mạnh)</SelectItem>
+                <SelectItem value="0">{isZh ? "全部" : "Tất cả"}</SelectItem>
+                <SelectItem value="1">{isZh ? "至少 1 条爆款广告" : "Ít nhất 1 winning ad"}</SelectItem>
+                <SelectItem value="2">{isZh ? "2 条以上爆款广告" : "Từ 2 winning ads"}</SelectItem>
+                <SelectItem value="5">{isZh ? "5 条以上爆款广告" : "Từ 5 winning ads"}</SelectItem>
+                <SelectItem value="10">{isZh ? "10 条以上爆款广告（强力扩量）" : "Từ 10 winning ads (Vít mạnh)"}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -214,7 +220,7 @@ export function ProductFilters({
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
               <Layers className="h-3.5 w-3.5 text-indigo-500" />
-              <span>Tổng số ads tối thiểu</span>
+              <span>{isZh ? "最少总广告数" : "Tổng số ads tối thiểu"}</span>
             </label>
             <Select
               value={String(filters.min_total_ads || "0")}
@@ -226,14 +232,14 @@ export function ProductFilters({
               }
             >
               <SelectTrigger className="h-9 text-xs rounded-xl border-slate-200 bg-white">
-                <SelectValue placeholder="Tất cả số lượng ads" />
+                <SelectValue placeholder={isZh ? "全部广告数量" : "Tất cả số lượng ads"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="0">Tất cả</SelectItem>
-                <SelectItem value="5">Từ 5+ ads</SelectItem>
-                <SelectItem value="10">Từ 10+ ads</SelectItem>
-                <SelectItem value="20">Từ 20+ ads</SelectItem>
-                <SelectItem value="50">Từ 50+ ads</SelectItem>
+                <SelectItem value="0">{isZh ? "全部" : "Tất cả"}</SelectItem>
+                <SelectItem value="5">{isZh ? "5 条以上广告" : "Từ 5+ ads"}</SelectItem>
+                <SelectItem value="10">{isZh ? "10 条以上广告" : "Từ 10+ ads"}</SelectItem>
+                <SelectItem value="20">{isZh ? "20 条以上广告" : "Từ 20+ ads"}</SelectItem>
+                <SelectItem value="50">{isZh ? "50 条以上广告" : "Từ 50+ ads"}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -242,7 +248,7 @@ export function ProductFilters({
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
               <ArrowUpDown className="h-3.5 w-3.5 text-slate-400" />
-              <span>Sắp xếp theo</span>
+              <span>{isZh ? "排序字段" : "Sắp xếp theo"}</span>
             </label>
             <Select
               value={filters.sort_by || "product_score"}
@@ -251,19 +257,19 @@ export function ProductFilters({
               }
             >
               <SelectTrigger className="h-9 text-xs rounded-xl border-slate-200 bg-white">
-                <SelectValue placeholder="Sắp xếp" />
+                <SelectValue placeholder={isZh ? "排序" : "Sắp xếp"} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="product_score">🔥 Điểm sản phẩm (Product Score)</SelectItem>
-                <SelectItem value="winning_ads">🏆 Số Winning Ads</SelectItem>
-                <SelectItem value="total_ads">📊 Tổng số Ads</SelectItem>
+                <SelectItem value="product_score">{isZh ? "🔥 产品评分 (Product Score)" : "🔥 Điểm sản phẩm (Product Score)"}</SelectItem>
+                <SelectItem value="winning_ads">{isZh ? "🏆 爆款广告数量" : "🏆 Số Winning Ads"}</SelectItem>
+                <SelectItem value="total_ads">{isZh ? "📊 总广告数量" : "📊 Tổng số Ads"}</SelectItem>
               </SelectContent>
             </Select>
           </div>
 
           {/* Sort Order */}
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-600">Thứ tự sắp xếp</label>
+            <label className="text-xs font-semibold text-slate-600">{isZh ? "排序方式" : "Thứ tự sắp xếp"}</label>
             <Select
               value={String(filters.sort_order ?? "-1")}
               onValueChange={(val) =>
@@ -274,8 +280,8 @@ export function ProductFilters({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="-1">Cao nhất trước (Giảm dần)</SelectItem>
-                <SelectItem value="1">Thấp nhất trước (Tăng dần)</SelectItem>
+                <SelectItem value="-1">{isZh ? "从高到低（降序）" : "Cao nhất trước (Giảm dần)"}</SelectItem>
+                <SelectItem value="1">{isZh ? "从低到高（升序）" : "Thấp nhất trước (Tăng dần)"}</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -285,19 +291,19 @@ export function ProductFilters({
       {/* Active Filter Tags */}
       {activeFiltersCount > 0 && (
         <div className="pt-2 border-t border-slate-100 flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-medium text-slate-400">Đang lọc:</span>
+          <span className="text-xs font-medium text-slate-400">{isZh ? "当前筛选:" : "Đang lọc:"}</span>
 
           {filters.q && (
             <Badge
               variant="secondary"
               className="rounded-lg bg-slate-100 text-slate-700 text-xs py-1 px-2.5 flex items-center gap-1.5"
             >
-              <span>Từ khóa: "{filters.q}"</span>
+              <span>{isZh ? "关键词:" : "Từ khóa:"} "{filters.q}"</span>
               <button
                 type="button"
                 onClick={() => onFilterChange({ q: "", page: 1 })}
                 className="hover:text-rose-500 cursor-pointer"
-                title="Gỡ bộ lọc này"
+                title={isZh ? "移除此筛选" : "Gỡ bộ lọc này"}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -314,7 +320,7 @@ export function ProductFilters({
                 type="button"
                 onClick={() => onFilterChange({ domain: "", page: 1 })}
                 className="hover:text-rose-500 cursor-pointer"
-                title="Gỡ bộ lọc này"
+                title={isZh ? "移除此筛选" : "Gỡ bộ lọc này"}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -377,7 +383,7 @@ export function ProductFilters({
             className="h-7 px-2 text-xs text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg cursor-pointer ml-auto"
           >
             <RotateCcw className="h-3 w-3 mr-1" />
-            <span>Đặt lại tất cả</span>
+            <span>{isZh ? "重置全部" : "Đặt lại tất cả"}</span>
           </Button>
         </div>
       )}

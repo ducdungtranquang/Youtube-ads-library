@@ -22,6 +22,7 @@ import {
   ArrowRight,
 } from 'lucide-react'
 import { useAuth } from '@/contexts/auth-context'
+import { useLanguage } from '@/contexts/language-context'
 import { toast } from 'sonner'
 import { supabase } from '@/lib/supabase'
 
@@ -51,6 +52,7 @@ interface SupportQuotaState {
 
 export function SupportChatWidget() {
   const { user } = useAuth()
+  const { isZh } = useLanguage()
   const pathname = usePathname()
 
   const [isOpen, setIsOpen] = useState(false)
@@ -560,14 +562,14 @@ export function SupportChatWidget() {
                           type="text"
                           value={name}
                           onChange={(e) => setName(e.target.value)}
-                          placeholder="Tên của bạn"
+                          placeholder={isZh ? "您的姓名" : "Tên của bạn"}
                           className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500"
                         />
                       </div>
                     </div>
                     <div className="space-y-1">
                       <label htmlFor={emailInputId} className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                        Email liên hệ
+                        {isZh ? "联系邮箱" : "Email liên hệ"}
                       </label>
                       <div className="relative">
                         <Mail className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
@@ -588,9 +590,10 @@ export function SupportChatWidget() {
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label htmlFor={contactInputId} className="block text-[11px] font-medium text-slate-600 dark:text-slate-400">
-                      SĐT / Zalo / Telegram <span className="text-slate-400 font-normal">(Không bắt buộc)</span>
+                      {isZh ? "电话 / 微信 / Telegram " : "SĐT / Zalo / Telegram "}
+                      <span className="text-slate-400 font-normal">{isZh ? "（选填）" : "(Không bắt buộc)"}</span>
                     </label>
-                    <span className="text-[10px] text-slate-400">Để nhận phản hồi nhanh</span>
+                    <span className="text-[10px] text-slate-400">{isZh ? "用于快速回复" : "Để nhận phản hồi nhanh"}</span>
                   </div>
                   <div className="relative">
                     <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5 pointer-events-none" />
@@ -599,17 +602,28 @@ export function SupportChatWidget() {
                       type="text"
                       value={contact}
                       onChange={(e) => setContact(e.target.value)}
-                      placeholder="VD: 0987654321 (Zalo)"
+                      placeholder={isZh ? "例如：微信 / +86... / @username" : "VD: 0987654321 (Zalo)"}
                       className="w-full pl-8 pr-2.5 py-1.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500"
                     />
                   </div>
                   <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed flex items-start gap-1 pt-0.5">
                     <Mail className="w-3.5 h-3.5 text-indigo-500 shrink-0 mt-0.5" />
                     <span>
-                      Nếu không có SĐT, <strong>AST sẽ hỗ trợ qua email</strong>{' '}
-                      <span className="font-medium text-slate-700 dark:text-slate-200">
-                        ({user?.email || 'tài khoản của bạn'})
-                      </span>.
+                      {isZh ? (
+                        <>
+                          如未填写电话，<strong>AST 将通过邮箱支持您</strong>{' '}
+                          <span className="font-medium text-slate-700 dark:text-slate-200">
+                            ({user?.email || '您的账户邮箱'})
+                          </span>。
+                        </>
+                      ) : (
+                        <>
+                          Nếu không có SĐT, <strong>AST sẽ hỗ trợ qua email</strong>{' '}
+                          <span className="font-medium text-slate-700 dark:text-slate-200">
+                            ({user?.email || 'tài khoản của bạn'})
+                          </span>.
+                        </>
+                      )}
                     </span>
                   </p>
                 </div>
@@ -618,7 +632,8 @@ export function SupportChatWidget() {
                 <div className="space-y-1">
                   <div className="flex items-center justify-between">
                     <label htmlFor={messageInputId} className="block text-[11px] font-semibold text-slate-700 dark:text-slate-300">
-                      Nội dung phản hồi / yêu cầu <span className="text-rose-500">*</span>
+                      {isZh ? "反馈或需求内容 " : "Nội dung phản hồi / yêu cầu "}
+                      <span className="text-rose-500">*</span>
                     </label>
                     <span className="text-[10px] text-slate-400">
                       {message.length}/3000
@@ -631,7 +646,11 @@ export function SupportChatWidget() {
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     maxLength={3000}
-                    placeholder="Mô tả chi tiết vấn đề bạn gặp phải, từ khóa hoặc link bạn đang xem..."
+                    placeholder={
+                      isZh
+                        ? "请详细描述您遇到的问题、关键词或正在查看的链接..."
+                        : "Mô tả chi tiết vấn đề bạn gặp phải, từ khóa hoặc link bạn đang xem..."
+                    }
                     className="w-full p-2.5 text-xs rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-800 text-slate-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-rose-500 focus:border-rose-500 resize-none leading-relaxed placeholder:text-slate-400"
                   />
                 </div>
@@ -645,12 +664,12 @@ export function SupportChatWidget() {
                   {isSubmitting ? (
                     <>
                       <Loader2 className="w-4 h-4 animate-spin" />
-                      <span>Đang gửi về Slack...</span>
+                      <span>{isZh ? "正在发送..." : "Đang gửi về Slack..."}</span>
                     </>
                   ) : (
                     <>
                       <Send className="w-4 h-4" />
-                      <span>Gửi yêu cầu hỗ trợ</span>
+                      <span>{isZh ? "提交支持请求" : "Gửi yêu cầu hỗ trợ"}</span>
                     </>
                   )}
                 </button>

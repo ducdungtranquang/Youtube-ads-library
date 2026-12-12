@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { QuotaStatus } from "@/lib/search-quota";
+import { useLanguage } from "@/contexts/language-context";
 
 interface AdsSpyHeroProps {
   platform: "facebook" | "youtube";
@@ -20,6 +21,7 @@ interface AdsSpyHeroProps {
 }
 
 export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps) {
+  const { t, isZh } = useLanguage();
   const isUnlimited = Boolean(quota?.isUnlimited);
   const isFacebook = platform === "facebook";
 
@@ -33,21 +35,21 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
               <Sparkles className="h-3.5 w-3.5 text-amber-400" />
               <span>
                 {isFacebook
-                  ? "Thư viện Facebook Ads • Cập nhật liên tục"
-                  : "Thư viện YouTube Ads • Phân tích chuyên sâu"}
+                  ? t.adsSpy.fbHeroBadge
+                  : t.adsSpy.ytHeroBadge}
               </span>
             </div>
 
             <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-white leading-tight">
               {isFacebook
-                ? "Tìm kiếm & phân tích quảng cáo Facebook đang chạy hiệu quả"
-                : "Nghiên cứu chiến dịch YouTube Ads & kịch bản Hook 3 giây"}
+                ? t.adsSpy.fbHeroTitle
+                : t.adsSpy.ytHeroTitle}
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 max-w-2xl leading-relaxed">
               {isFacebook
-                ? "Lọc nhanh theo từ khóa, quốc gia, ngành hàng, mức chi tiêu ước tính và mở trực tiếp trên Facebook Ads Library."
-                : "Tra cứu video quảng cáo Unlisted, ước tính chi tiêu, lượt tiếp cận và tìm nhanh các thương hiệu đang scale mạnh."}
+                ? t.adsSpy.fbHeroSubtitle
+                : t.adsSpy.ytHeroSubtitle}
             </p>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -59,7 +61,7 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
                 >
                   <Link href="/winning-products">
                     <Trophy className="h-4 w-4 mr-2 text-amber-300" />
-                    <span>Khám phá Winning Products</span>
+                    <span>{t.adsSpy.exploreWinning}</span>
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Link>
                 </Button>
@@ -71,7 +73,7 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
                   className="h-10 px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold cursor-pointer"
                 >
                   <Crown className="h-4 w-4 mr-2 text-amber-300" />
-                  <span>Nâng cấp gói Unlimited</span>
+                  <span>{t.adsSpy.upgradeUnlimited}</span>
                   <ArrowRight className="h-4 w-4 ml-2" />
                 </Button>
               ) : (
@@ -82,7 +84,7 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
                 >
                   <Link href="/pricing">
                     <Crown className="h-4 w-4 mr-2 text-amber-300" />
-                    <span>Nâng cấp gói Unlimited</span>
+                    <span>{t.adsSpy.upgradeUnlimited}</span>
                     <ArrowRight className="h-4 w-4 ml-2" />
                   </Link>
                 </Button>
@@ -96,7 +98,7 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
               >
                 <Link href="/tutorials">
                   <BookOpen className="h-4 w-4 mr-2 text-slate-400" />
-                  <span>Hướng dẫn sử dụng</span>
+                  <span>{isZh ? "使用教程" : "Hướng dẫn sử dụng"}</span>
                 </Link>
               </Button>
             </div>
@@ -110,12 +112,16 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
               </div>
               <div className="min-w-0">
                 <h2 className="text-xs sm:text-sm font-semibold text-white">
-                  Mẹo tìm nhanh quảng cáo Win
+                  {isZh ? "快速发现爆款广告技巧" : "Mẹo tìm nhanh quảng cáo Win"}
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
                   {isFacebook
-                    ? "Kết hợp từ khóa ngách + bộ lọc Quốc gia (VN, Thái Lan, Lào, Campuchia, Indonesia) và sắp xếp theo Điểm Scaling."
-                    : "Lọc theo Quốc gia, Danh mục và khoảng Ngày đăng để tìm video quảng cáo đang chạy ngân sách lớn."}
+                    ? (isZh
+                        ? "结合细分关键词 + 国家筛选（越南、泰国、老挝、柬埔寨、印尼）并按 Scaling 评分排序。"
+                        : "Kết hợp từ khóa ngách + bộ lọc Quốc gia (VN, Thái Lan, Lào, Campuchia, Indonesia) và sắp xếp theo Điểm Scaling.")
+                    : (isZh
+                        ? "按国家、类目与发布时间筛选，快速发现高预算放量中的视频广告。"
+                        : "Lọc theo Quốc gia, Danh mục và khoảng Ngày đăng để tìm video quảng cáo đang chạy ngân sách lớn.")}
                 </p>
               </div>
             </div>
@@ -127,17 +133,19 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xs sm:text-sm font-semibold text-white">
-                    Ưu đãi đến hết 12/12: Unlimited chỉ từ 79K/tháng
+                    {isZh ? "12/12 限时特惠：无限版低至 79K/月" : "Ưu đãi đến hết 12/12: Unlimited chỉ từ 79K/tháng"}
                   </h2>
                   <Link
                     href="/pricing"
                     className="text-[11px] font-semibold text-amber-300 hover:text-amber-200 shrink-0"
                   >
-                    Bảng giá →
+                    {isZh ? "查看价格 →" : "Bảng giá →"}
                   </Link>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Tìm kiếm không giới hạn, mở khóa toàn bộ kho Winning Products &amp; kích hoạt tự động tức thì qua VietQR.
+                  {isZh
+                    ? "无限次搜索，解锁全套爆品库，支持 VietQR 扫码即时自动开通。"
+                    : "Tìm kiếm không giới hạn, mở khóa toàn bộ kho Winning Products & kích hoạt tự động tức thì qua VietQR."}
                 </p>
               </div>
             </div>
@@ -149,17 +157,19 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xs sm:text-sm font-semibold text-white">
-                    Kho Winning Products VN &amp; Trung Quốc
+                    {isZh ? "越南 & 中国爆品库 (Winning Products)" : "Kho Winning Products VN & Trung Quốc"}
                   </h2>
                   <Link
                     href="/winning-products"
                     className="text-[11px] font-semibold text-emerald-300 hover:text-emerald-200 shrink-0"
                   >
-                    Xem ngay →
+                    {isZh ? "立即查看 →" : "Xem ngay →"}
                   </Link>
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  Cập nhật sản phẩm đang bán chạy, kèm giá vốn ước tính, giá bán đề xuất và danh sách yêu thích theo dõi hết Win.
+                  {isZh
+                    ? "实时更新热销爆品，附预估成本价、建议零售价及收藏追踪清单。"
+                    : "Cập nhật sản phẩm đang bán chạy, kèm giá vốn ước tính, giá bán đề xuất và danh sách yêu thích theo dõi hết Win."}
                 </p>
               </div>
             </div>

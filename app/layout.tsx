@@ -3,6 +3,7 @@ import Script from 'next/script'
 import { Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/contexts/auth-context'
+import { LanguageProvider } from '@/contexts/language-context'
 import { Toaster } from '@/components/ui/toaster'
 import { Toaster as Sonner } from 'sonner'
 import { ReferralTracker } from '@/components/referral-tracker'
@@ -217,14 +218,16 @@ export default function RootLayout({
       </head>
 
       <body className={`font-sans ${plusJakartaSans.variable} ${jetbrainsMono.variable}`}>
-        <AuthProvider>
-          <PresenceTracker />
-          <ReferralTracker />
-          {children}
-          <Toaster />
-          <Sonner />
-          <SupportChatWidget />
-        </AuthProvider>
+        <LanguageProvider>
+          <AuthProvider>
+            <PresenceTracker />
+            <ReferralTracker />
+            {children}
+            <Toaster />
+            <Sonner />
+            <SupportChatWidget />
+          </AuthProvider>
+        </LanguageProvider>
         <Analytics />
       </body>
     </html>

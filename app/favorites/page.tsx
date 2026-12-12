@@ -45,6 +45,7 @@ import { ProductDetailModal } from "@/components/winning-products/product-detail
 import { ChinaProductDetailModal } from "@/components/winning-products/china-product-detail-modal";
 import type { WinningProduct, ChinaWinningProduct } from "@/types/winning-product";
 import { useAuth } from "@/contexts/auth-context";
+import { useLanguage } from "@/contexts/language-context";
 import {
   FavoriteType,
   FavoriteItem,
@@ -58,6 +59,7 @@ import {
 import { toast } from "sonner";
 
 export default function FavoritesPage() {
+  const { isZh } = useLanguage();
   const [activeTab, setActiveTab] = useState<FavoriteType>("video");
   const [favorites, setFavorites] = useState<FavoriteItem[]>([]);
   const [counts, setCounts] = useState<FavoriteCountsByType & { facebook_ad: number; winning_product: number; [key: string]: number }>({
@@ -208,51 +210,53 @@ export default function FavoritesPage() {
       const emptyConfig = {
         video: {
           icon: Video,
-          title: "Chưa có video yêu thích",
-          description: "Bắt đầu lưu video từ trang Tìm kiếm Youtube Ads",
-          actionText: "Duyệt Video",
+          title: isZh ? "暂无收藏的视频" : "Chưa có video yêu thích",
+          description: isZh ? "前往 YouTube Ads 搜索页开始收藏视频" : "Bắt đầu lưu video từ trang Tìm kiếm Youtube Ads",
+          actionText: isZh ? "浏览视频" : "Duyệt Video",
           actionUrl: "/mkt",
         },
         offer: {
           icon: DollarSign,
-          title: "Chưa có offer yêu thích",
-          description: "Bắt đầu lưu offer từ trang Tìm kiếm Affiliate",
-          actionText: "Duyệt Offer",
+          title: isZh ? "暂无收藏的 Offer" : "Chưa có offer yêu thích",
+          description: isZh ? "前往联盟广告搜索页收藏 Offer" : "Bắt đầu lưu offer từ trang Tìm kiếm Affiliate",
+          actionText: isZh ? "浏览 Offer" : "Duyệt Offer",
           actionUrl: "/aff",
         },
         affiliate: {
           icon: Users,
-          title: "Chưa có affiliate yêu thích",
-          description: "Bắt đầu theo dõi affiliate từ trang Tìm kiếm Affiliate",
-          actionText: "Duyệt Affiliate",
+          title: isZh ? "暂无收藏的 Affiliate" : "Chưa có affiliate yêu thích",
+          description: isZh ? "前往联盟广告搜索页追踪 Affiliate" : "Bắt đầu theo dõi affiliate từ trang Tìm kiếm Affiliate",
+          actionText: isZh ? "浏览 Affiliate" : "Duyệt Affiliate",
           actionUrl: "/aff",
         },
         brand: {
           icon: Building2,
-          title: "Chưa có thương hiệu yêu thích",
-          description: "Bắt đầu lưu thương hiệu từ trang Tìm kiếm Youtube Ads",
-          actionText: "Duyệt Thương hiệu",
+          title: isZh ? "暂无收藏的品牌" : "Chưa có thương hiệu yêu thích",
+          description: isZh ? "前往 YouTube Ads 搜索页开始收藏品牌" : "Bắt đầu lưu thương hiệu từ trang Tìm kiếm Youtube Ads",
+          actionText: isZh ? "浏览品牌" : "Duyệt Thương hiệu",
           actionUrl: "/mkt",
         },
         company: {
           icon: Building,
-          title: "Chưa có doanh nghiệp yêu thích",
-          description: "Bắt đầu lưu doanh nghiệp từ trang Tìm kiếm Youtube Ads",
-          actionText: "Duyệt Doanh nghiệp",
+          title: isZh ? "暂无收藏的企业" : "Chưa có doanh nghiệp yêu thích",
+          description: isZh ? "前往 YouTube Ads 搜索页开始收藏企业" : "Bắt đầu lưu doanh nghiệp từ trang Tìm kiếm Youtube Ads",
+          actionText: isZh ? "浏览企业" : "Duyệt Doanh nghiệp",
           actionUrl: "/mkt",
         },
         facebook_ad: {
           icon: Heart,
-          title: "Chưa có Facebook Ad yêu thích",
-          description: "Bắt đầu lưu quảng cáo Facebook từ trang Facebook Ads Search",
-          actionText: "Duyệt Facebook Ads",
+          title: isZh ? "暂无收藏的 Facebook 广告" : "Chưa có Facebook Ad yêu thích",
+          description: isZh ? "前往 Facebook Ads 搜索页开始收藏广告" : "Bắt đầu lưu quảng cáo Facebook từ trang Facebook Ads Search",
+          actionText: isZh ? "浏览 Facebook Ads" : "Duyệt Facebook Ads",
           actionUrl: "/facebook-ads-search",
         },
         winning_product: {
           icon: Trophy,
-          title: "Chưa có sản phẩm Win yêu thích",
-          description: "Lưu các sản phẩm tiềm năng từ Kho Sản Phẩm Win để theo dõi trạng thái còn Win hay đã hết Win",
-          actionText: "Khám phá Winning Products",
+          title: isZh ? "暂无收藏的爆款产品" : "Chưa có sản phẩm Win yêu thích",
+          description: isZh
+            ? "从爆款产品库收藏潜力商品，随时追踪其是否仍在热卖"
+            : "Lưu các sản phẩm tiềm năng từ Kho Sản Phẩm Win để theo dõi trạng thái còn Win hay đã hết Win",
+          actionText: isZh ? "探索 Winning Products" : "Khám phá Winning Products",
           actionUrl: "/winning-products",
         },
       };
@@ -444,14 +448,14 @@ export default function FavoritesPage() {
                 <LogIn className="h-8 w-8" />
               </div>
               <h3 className="mb-2 text-lg font-semibold text-foreground">
-                Đăng nhập để xem yêu thích
+                {isZh ? "登录以查看收藏" : "Đăng nhập để xem yêu thích"}
               </h3>
               <p className="mb-4 text-sm text-muted-foreground">
-                Bạn cần đăng nhập để quản lý danh sách yêu thích của mình
+                {isZh ? "您需要登录才能管理您的收藏列表" : "Bạn cần đăng nhập để quản lý danh sách yêu thích của mình"}
               </p>
               <Button asChild className="cursor-pointer">
                 <a href="/login?redirect=/favorites">
-                  Đăng nhập
+                  {isZh ? "登录" : "Đăng nhập"}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
               </Button>
@@ -476,13 +480,13 @@ export default function FavoritesPage() {
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/20 backdrop-blur-sm px-4 py-2 text-sm font-medium text-white">
               <Heart className="h-4 w-4" />
-              Yêu thích của tôi
+              {isZh ? "我的收藏" : "Yêu thích của tôi"}
             </div>
             <h1 className="mb-3 text-2xl font-extrabold tracking-tight text-white md:text-3xl lg:text-4xl">
-              Danh sách yêu thích
+              {isZh ? "收藏列表" : "Danh sách yêu thích"}
             </h1>
             <p className="text-base text-white/80 max-w-xl mx-auto">
-              Theo dõi và quản lý ads, thương hiệu và doanh nghiệp đã lưu
+              {isZh ? "追踪并管理您已收藏的广告、品牌与企业" : "Theo dõi và quản lý ads, thương hiệu và doanh nghiệp đã lưu"}
             </p>
           </div>
         </div>
@@ -497,7 +501,7 @@ export default function FavoritesPage() {
                 <Video className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Video</p>
+                <p className="text-sm text-muted-foreground">{isZh ? "视频" : "Video"}</p>
                 <p className="text-2xl font-bold text-foreground">
                   {counts.video}
                 </p>
@@ -511,7 +515,7 @@ export default function FavoritesPage() {
                 <Building2 className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Thương hiệu</p>
+                <p className="text-sm text-muted-foreground">{isZh ? "品牌" : "Thương hiệu"}</p>
                 <p className="text-2xl font-bold text-foreground">
                   {counts.brand}
                 </p>
@@ -525,7 +529,7 @@ export default function FavoritesPage() {
                 <Building className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Doanh nghiệp</p>
+                <p className="text-sm text-muted-foreground">{isZh ? "企业" : "Doanh nghiệp"}</p>
                 <p className="text-2xl font-bold text-foreground">
                   {counts.company}
                 </p>
@@ -553,7 +557,7 @@ export default function FavoritesPage() {
                 <Trophy className="h-6 w-6" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Sản phẩm Win</p>
+                <p className="text-sm text-muted-foreground">{isZh ? "爆款产品" : "Sản phẩm Win"}</p>
                 <p className="text-2xl font-bold text-foreground">
                   {counts.winning_product || 0}
                 </p>
@@ -570,7 +574,7 @@ export default function FavoritesPage() {
           <TabsList className="mb-6 flex w-full overflow-x-auto whitespace-nowrap custom-scroll">
             <TabsTrigger value="video" className=" cursor-pointer">
               <Video className="mr-2 h-4 w-4" />
-              Video yêu thích
+              {isZh ? "收藏视频" : "Video yêu thích"}
             </TabsTrigger>
             {/* <TabsTrigger value="offer">
               <DollarSign className="mr-2 h-4 w-4" />
@@ -582,19 +586,19 @@ export default function FavoritesPage() {
             </TabsTrigger> */}
             <TabsTrigger value="brand" className="cursor-pointer">
               <Building2 className="mr-2 h-4 w-4" />
-              Thương hiệu yêu thích
+              {isZh ? "收藏品牌" : "Thương hiệu yêu thích"}
             </TabsTrigger>
             <TabsTrigger value="company" className="cursor-pointer">
               <Building className="mr-2 h-4 w-4" />
-              Doanh nghiệp yêu thích
+              {isZh ? "收藏企业" : "Doanh nghiệp yêu thích"}
             </TabsTrigger>
             <TabsTrigger value="facebook_ad" className="cursor-pointer">
               <Heart className="mr-2 h-4 w-4" />
-              Facebook Ads yêu thích
+              {isZh ? "收藏 Facebook Ads" : "Facebook Ads yêu thích"}
             </TabsTrigger>
             <TabsTrigger value="winning_product" className="cursor-pointer">
               <Trophy className="mr-2 h-4 w-4 text-amber-500" />
-              Sản phẩm Win yêu thích
+              {isZh ? "收藏爆款产品" : "Sản phẩm Win yêu thích"}
             </TabsTrigger>
           </TabsList>
 
@@ -619,7 +623,7 @@ export default function FavoritesPage() {
                         : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
                     }`}
                   >
-                    Tất cả ({favorites.length})
+                    {isZh ? `全部 (${favorites.length})` : `Tất cả (${favorites.length})`}
                   </button>
                   <button
                     type="button"
@@ -630,7 +634,9 @@ export default function FavoritesPage() {
                         : "bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100"
                     }`}
                   >
-                    🔥 Đang Win ({favorites.filter((f) => (winStatuses[f.id] || "active") === "active").length})
+                    {isZh
+                      ? `🔥 热卖中 (${favorites.filter((f) => (winStatuses[f.id] || "active") === "active").length})`
+                      : `🔥 Đang Win (${favorites.filter((f) => (winStatuses[f.id] || "active") === "active").length})`}
                   </button>
                   <button
                     type="button"
@@ -641,14 +647,16 @@ export default function FavoritesPage() {
                         : "bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100"
                     }`}
                   >
-                    ⚠️ Hàng hết Win ({favorites.filter((f) => winStatuses[f.id] === "expired").length})
+                    {isZh
+                      ? `⚠️ 已过气 (${favorites.filter((f) => winStatuses[f.id] === "expired").length})`
+                      : `⚠️ Hàng hết Win (${favorites.filter((f) => winStatuses[f.id] === "expired").length})`}
                   </button>
                 </div>
               )}
               {counts[type] > 0 && (
                 <div className="mb-4 flex items-center justify-between">
                   <p className="text-sm text-muted-foreground">
-                    {counts[type]} mục đã lưu
+                    {isZh ? `已收藏 ${counts[type]} 项` : `${counts[type]} mục đã lưu`}
                   </p>
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
@@ -658,23 +666,25 @@ export default function FavoritesPage() {
                         className="text-destructive hover:text-destructive"
                       >
                         <Trash2 className="mr-2 h-4 w-4" />
-                        Xóa tất cả
+                        {isZh ? "清空全部" : "Xóa tất cả"}
                       </Button>
                     </AlertDialogTrigger>
                     <AlertDialogContent className="lg:max-w-[50%]">
                       <AlertDialogHeader>
-                        <AlertDialogTitle>Xác nhận xóa</AlertDialogTitle>
+                        <AlertDialogTitle>{isZh ? "确认删除" : "Xác nhận xóa"}</AlertDialogTitle>
                         <AlertDialogDescription>
-                          Bạn có chắc muốn xóa tất cả {type} yêu thích? Hành động này không thể hoàn tác.
+                          {isZh
+                            ? `确定要清空所有收藏的 ${type} 吗？此操作无法撤销。`
+                            : `Bạn có chắc muốn xóa tất cả ${type} yêu thích? Hành động này không thể hoàn tác.`}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>
-                        <AlertDialogCancel>Hủy</AlertDialogCancel>
+                        <AlertDialogCancel>{isZh ? "取消" : "Hủy"}</AlertDialogCancel>
                         <AlertDialogAction
                           onClick={() => handleClearAll(type as FavoriteType)}
                           className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                         >
-                          Xóa tất cả
+                          {isZh ? "清空全部" : "Xóa tất cả"}
                         </AlertDialogAction>
                       </AlertDialogFooter>
                     </AlertDialogContent>

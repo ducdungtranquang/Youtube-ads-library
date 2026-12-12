@@ -57,35 +57,51 @@ import { YoutubeAdsFilters } from "@/components/ads-spy/youtube-ads-filters";
 import { useSearchQuota } from "@/hooks/use-search-quota";
 import { SearchQuotaBadge } from "@/components/search-quota-badge";
 import { UpgradeModal } from "@/components/upgrade-modal";
+import { useLanguage } from "@/contexts/language-context";
 
 // Pre-process static data once at module level for better performance
-const sortOptions = [
+const sortOptionsVi = [
   { value: "date", label: "Ngày tháng" },
   { value: "totalSpend", label: "Tổng chi tiêu" },
   { value: "views", label: "Lượt xem" },
   { value: "relevance", label: "Độ liên quan" },
 ];
 
-const showVideosOptions = [
+const sortOptionsZh = [
+  { value: "date", label: "日期" },
+  { value: "totalSpend", label: "总花费" },
+  { value: "views", label: "观看次数" },
+  { value: "relevance", label: "相关性" },
+];
+
+const showVideosOptionsVi = [
   { value: "unlisted", label: "Chỉ video ẩn" },
   { value: "all", label: "Tất cả video" },
   { value: "public", label: "Chỉ video công khai" },
+];
+
+const showVideosOptionsZh = [
+  { value: "unlisted", label: "仅不公开视频" },
+  { value: "all", label: "全部视频" },
+  { value: "public", label: "仅公开视频" },
 ];
 
 const SortSelect = memo(
   ({
     value,
     onValueChange,
+    isZh,
   }: {
     value: string;
     onValueChange: (value: string) => void;
+    isZh: boolean;
   }) => (
     <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger className="h-9 text-sm bg-white border-slate-200 text-slate-900 shadow-sm hover:bg-slate-50 transition-colors">
-        <SelectValue placeholder="Sắp xếp theo" />
+        <SelectValue placeholder={isZh ? "排序方式" : "Sắp xếp theo"} />
       </SelectTrigger>
       <SelectContent className="bg-white border-slate-200 text-slate-900 shadow-lg">
-        {sortOptions.map((option) => (
+        {(isZh ? sortOptionsZh : sortOptionsVi).map((option) => (
           <SelectItem key={option.value} value={option.value} className="focus:bg-slate-100 focus:text-slate-900 cursor-pointer">
             {option.label}
           </SelectItem>
@@ -100,16 +116,18 @@ const ShowVideosSelect = memo(
   ({
     value,
     onValueChange,
+    isZh,
   }: {
     value: string;
     onValueChange: (value: string) => void;
+    isZh: boolean;
   }) => (
     <Select value={value} onValueChange={onValueChange}>
       <SelectTrigger className="h-9 text-sm bg-white border-slate-200 text-slate-900 shadow-sm hover:bg-slate-50 transition-colors">
-        <SelectValue placeholder="Hiển thị video" />
+        <SelectValue placeholder={isZh ? "显示视频" : "Hiển thị video"} />
       </SelectTrigger>
       <SelectContent className="bg-white border-slate-200 text-slate-900 shadow-lg">
-        {showVideosOptions.map((option) => (
+        {(isZh ? showVideosOptionsZh : showVideosOptionsVi).map((option) => (
           <SelectItem key={option.value} value={option.value} className="focus:bg-slate-100 focus:text-slate-900 cursor-pointer">
             {option.label}
           </SelectItem>
@@ -125,51 +143,59 @@ const NoDataDisplay = memo(
   ({
     type,
     hasSearched,
+    isZh,
   }: {
     type: "ads" | "brands" | "companies";
     hasSearched: boolean;
+    isZh: boolean;
   }) => {
     const getDisplayText = () => {
       if (!hasSearched) {
         switch (type) {
           case "ads":
             return {
-              title: "🎬 Sẵn sàng khám phá những quảng cáo tuyệt vời?",
-              subtitle:
-                "Nhập từ khóa ở trên để bắt đầu tìm kiếm quảng cáo và chiến dịch của đối thủ",
+              title: isZh ? "🎬 准备好发掘优质广告了吗？" : "🎬 Sẵn sàng khám phá những quảng cáo tuyệt vời?",
+              subtitle: isZh
+                ? "在上方输入关键词，立即搜索竞品广告与投放活动"
+                : "Nhập từ khóa ở trên để bắt đầu tìm kiếm quảng cáo và chiến dịch của đối thủ",
             };
           case "brands":
             return {
-              title: "🏢 Khám phá chiến lược thương hiệu",
-              subtitle:
-                "Tìm kiếm thương hiệu để phân tích cách tiếp cận quảng cáo và hiệu suất của họ",
+              title: isZh ? "🏢 探索品牌投放策略" : "🏢 Khám phá chiến lược thương hiệu",
+              subtitle: isZh
+                ? "搜索品牌以分析其广告切入点与投放效果"
+                : "Tìm kiếm thương hiệu để phân tích cách tiếp cận quảng cáo và hiệu suất của họ",
             };
           case "companies":
             return {
-              title: "🏭 Thông tin doanh nghiệp đang chờ bạn",
-              subtitle:
-                "Khám phá các doanh nghiệp và chiến lược marketing của họ qua nhiều thương hiệu",
+              title: isZh ? "🏭 企业信息等您探索" : "🏭 Thông tin doanh nghiệp đang chờ bạn",
+              subtitle: isZh
+                ? "探索企业及其在多品牌下的营销策略"
+                : "Khám phá các doanh nghiệp và chiến lược marketing của họ qua nhiều thương hiệu",
             };
         }
       } else {
         switch (type) {
           case "ads":
             return {
-              title: "🔍 Không tìm thấy quảng cáo",
-              subtitle:
-                "Thử điều chỉnh từ khóa tìm kiếm hoặc bộ lọc để tìm thêm kết quả",
+              title: isZh ? "🔍 未找到相关广告" : "🔍 Không tìm thấy quảng cáo",
+              subtitle: isZh
+                ? "请尝试调整搜索关键词或筛选条件以获取更多结果"
+                : "Thử điều chỉnh từ khóa tìm kiếm hoặc bộ lọc để tìm thêm kết quả",
             };
           case "brands":
             return {
-              title: "🔍 Không tìm thấy thương hiệu",
-              subtitle:
-                "Thử các từ khóa khác hoặc duyệt cơ sở dữ liệu thương hiệu đang phát triển của chúng tôi",
+              title: isZh ? "🔍 未找到相关品牌" : "🔍 Không tìm thấy thương hiệu",
+              subtitle: isZh
+                ? "请尝试其他关键词或浏览我们的品牌数据库"
+                : "Thử các từ khóa khác hoặc duyệt cơ sở dữ liệu thương hiệu đang phát triển của chúng tôi",
             };
           case "companies":
             return {
-              title: "🔍 Không tìm thấy doanh nghiệp",
-              subtitle:
-                "Điều chỉnh tiêu chí tìm kiếm để khám phá thêm doanh nghiệp",
+              title: isZh ? "🔍 未找到相关企业" : "🔍 Không tìm thấy doanh nghiệp",
+              subtitle: isZh
+                ? "调整搜索条件以探索更多企业"
+                : "Điều chỉnh tiêu chí tìm kiếm để khám phá thêm doanh nghiệp",
             };
         }
       }
@@ -194,7 +220,9 @@ const NoDataDisplay = memo(
           {!hasSearched && (
             <div className="mt-4 px-4 py-2 rounded-full bg-white border border-slate-200 shadow-sm">
               <span className="text-sm text-indigo-600 font-medium">
-                💡 Mẹo nhỏ: Sử dụng từ khóa cụ thể để có kết quả tốt hơn
+                {isZh
+                  ? "💡 小提示：使用更具体的关键词可获得更精准的结果"
+                  : "💡 Mẹo nhỏ: Sử dụng từ khóa cụ thể để có kết quả tốt hơn"}
               </span>
             </div>
           )}
@@ -206,6 +234,7 @@ const NoDataDisplay = memo(
 NoDataDisplay.displayName = "NoDataDisplay";
 
 function MKTPageContent() {
+  const { isZh } = useLanguage();
   const searchParams = useSearchParams();
   const pathname = usePathname();
   const autoOpenedAdRef = useRef<string | null>(null);
@@ -675,11 +704,12 @@ function MKTPageContent() {
                 <LogIn className="h-8 w-8" />
               </div>
               <h3 className="mb-2 text-xl font-bold text-slate-900">
-                Đăng nhập để tìm kiếm Youtube Ads - ADS Spy Tool
+                {isZh ? "登录以搜索 YouTube Ads - ADS Spy Tool" : "Đăng nhập để tìm kiếm Youtube Ads - ADS Spy Tool"}
               </h3>
               <p className="mb-6 text-sm text-slate-500">
-                Bạn cần đăng nhập để sử dụng tính năng tìm kiếm quảng cáo và
-                phân tích đối thủ
+                {isZh
+                  ? "您需要登录才能使用广告搜索与竞品分析功能"
+                  : "Bạn cần đăng nhập để sử dụng tính năng tìm kiếm quảng cáo và phân tích đối thủ"}
               </p>
               <Button asChild className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[200px] transition-all">
                 <a
@@ -687,7 +717,7 @@ function MKTPageContent() {
                     `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
                   )}`}
                 >
-                  Đăng nhập
+                  {isZh ? "登录" : "Đăng nhập"}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </a>
               </Button>
@@ -712,7 +742,7 @@ function MKTPageContent() {
           {/* Cột bộ lọc - Theme sáng tối ưu UI/UX */}
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
             <AdsSpyFilterPanel
-              title="Bộ lọc Ads"
+              title={isZh ? "广告筛选" : "Bộ lọc Ads"}
               activeCount={activeFilterCount}
               onClear={handleClearAllFilters}
             >
@@ -752,10 +782,10 @@ function MKTPageContent() {
                   onPaste={(e) => {
                     const pastedText = e.clipboardData.getData("text") || "";
                     if (pastedText.length > 100) {
-                      toast.warning("Từ khóa tìm kiếm được giới hạn tối đa 100 ký tự");
+                      toast.warning(isZh ? "搜索关键词最多支持 100 个字符" : "Từ khóa tìm kiếm được giới hạn tối đa 100 ký tự");
                     }
                   }}
-                  placeholder="Tìm kiếm bằng từ khóa, URL hoặc tên thương hiệu..."
+                  placeholder={isZh ? "输入关键词、网址或品牌名称进行搜索..." : "Tìm kiếm bằng từ khóa, URL hoặc tên thương hiệu..."}
                   className="pl-12 h-12 bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus-visible:ring-indigo-500 focus-visible:border-indigo-500 rounded-xl shadow-xs transition-all text-sm"
                 />
               </div>
@@ -763,12 +793,12 @@ function MKTPageContent() {
                 {loading ? (
                   <>
                     <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                    Đang quét...
+                    {isZh ? "正在扫描..." : "Đang quét..."}
                   </>
                 ) : (
                   <>
                     <Search className="h-5 w-5 mr-2" />
-                    Tìm kiếm
+                    {isZh ? "搜索" : "Tìm kiếm"}
                   </>
                 )}
               </Button>
@@ -776,16 +806,16 @@ function MKTPageContent() {
 
             <div className="w-full">
               <AdsSpyResultsToolbar
-                title="Thư viện quảng cáo YouTube"
-                subtitle="Theo dõi và Nghiên cứu các video ads đang chạy trên YouTube toàn cầu"
+                title={isZh ? "YouTube 广告资料库" : "Thư viện quảng cáo YouTube"}
+                subtitle={isZh ? "追踪并研究全球 YouTube 正在投放的视频广告" : "Theo dõi và Nghiên cứu các video ads đang chạy trên YouTube toàn cầu"}
                 count={activeTab === "ads" ? adsPagination.totalItems : activeTab === "brands" ? brandsPagination.totalItems : companiesPagination.totalItems}
                 activeChips={activeChips}
                 onClearAll={handleClearAllFilters}
               >
                 <div className="flex items-center gap-2">
-                  <span className="text-xs text-slate-500 font-medium hidden sm:inline">Sắp xếp:</span>
+                  <span className="text-xs text-slate-500 font-medium hidden sm:inline">{isZh ? "排序:" : "Sắp xếp:"}</span>
                   <div className="w-36 sm:w-40">
-                    <SortSelect value={sortBy} onValueChange={(val: any) => setSortBy(val)} />
+                    <SortSelect value={sortBy} onValueChange={(val: any) => setSortBy(val)} isZh={isZh} />
                   </div>
                 </div>
               </AdsSpyResultsToolbar>
@@ -797,13 +827,13 @@ function MKTPageContent() {
               >
                 <TabsList className="mb-6 grid w-full grid-cols-3 sm:inline-flex sm:w-auto bg-slate-100/90 border border-slate-200 p-1.5 rounded-xl gap-1">
                   <TabsTrigger value="ads" className="text-xs sm:text-sm rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm text-slate-600 font-semibold transition-all px-2 sm:px-4 py-2 text-center truncate">
-                    Quảng cáo
+                    {isZh ? "广告" : "Quảng cáo"}
                   </TabsTrigger>
                   <TabsTrigger value="brands" className="text-xs sm:text-sm rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm text-slate-600 font-semibold transition-all px-2 sm:px-4 py-2 text-center truncate">
-                    Thương hiệu
+                    {isZh ? "品牌" : "Thương hiệu"}
                   </TabsTrigger>
                   <TabsTrigger value="companies" className="text-xs sm:text-sm rounded-lg data-[state=active]:bg-white data-[state=active]:text-indigo-600 data-[state=active]:shadow-sm text-slate-600 font-semibold transition-all px-2 sm:px-4 py-2 text-center truncate">
-                    Doanh nghiệp
+                    {isZh ? "企业" : "Doanh nghiệp"}
                   </TabsTrigger>
                 </TabsList>
 
@@ -819,10 +849,10 @@ function MKTPageContent() {
                     <div className="space-y-6">
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-100">
                         <h2 className="text-lg sm:text-xl font-bold text-slate-900 whitespace-nowrap">
-                          Kết quả tìm kiếm
+                          {isZh ? "搜索结果" : "Kết quả tìm kiếm"}
                         </h2>
                         <p className="text-xs sm:text-sm text-slate-500 shrink-0 font-medium">
-                          {adsPagination.totalItems} kết quả
+                          {adsPagination.totalItems} {isZh ? "条结果" : "kết quả"}
                         </p>
                       </div>
 
@@ -855,7 +885,7 @@ function MKTPageContent() {
                           />
                         </>
                       ) : (
-                        <NoDataDisplay type="ads" hasSearched={true} />
+                        <NoDataDisplay type="ads" hasSearched={true} isZh={isZh} />
                       )}
                     </div>
                   ) : previewLoading ? (
@@ -882,16 +912,20 @@ function MKTPageContent() {
                     <div className="space-y-6">
                       <div className="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-slate-100">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <h2 className="text-lg sm:text-xl font-bold text-slate-900 whitespace-nowrap">Khám phá quảng cáo</h2>
+                          <h2 className="text-lg sm:text-xl font-bold text-slate-900 whitespace-nowrap">
+                            {isZh ? "探索广告" : "Khám phá quảng cáo"}
+                          </h2>
                           <span className="inline-flex items-center gap-1 rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 shrink-0">
                             <TrendingUp className="h-3 w-3" />
-                            Mới nhất
+                            {isZh ? "最新" : "Mới nhất"}
                           </span>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-500 shrink-0 font-medium">{previewAds.length} quảng cáo</p>
+                        <p className="text-xs sm:text-sm text-slate-500 shrink-0 font-medium">
+                          {previewAds.length} {isZh ? "条广告" : "quảng cáo"}
+                        </p>
                       </div>
                       <p className="text-xs sm:text-sm text-slate-400 -mt-3">
-                        💡 Nhập từ khóa để tìm kiếm theo nhu cầu
+                        {isZh ? "💡 输入关键词以按需搜索" : "💡 Nhập từ khóa để tìm kiếm theo nhu cầu"}
                       </p>
                       <div className="grid gap-5 grid-cols-1 md:grid-cols-2 lg:grid-cols-3">
                         {previewAds.map((video: any, index: number) => (
@@ -905,7 +939,7 @@ function MKTPageContent() {
                       </div>
                     </div>
                   ) : (
-                    <NoDataDisplay type="ads" hasSearched={false} />
+                    <NoDataDisplay type="ads" hasSearched={false} isZh={isZh} />
                   )}
                 </TabsContent>
 
@@ -914,24 +948,24 @@ function MKTPageContent() {
                   {brandsSearchResults ? (
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900">Kết quả tìm kiếm</h2>
-                        <p className="text-sm text-slate-500">{brandsPagination.totalItems} kết quả</p>
+                        <h2 className="text-xl font-bold text-slate-900">{isZh ? "搜索结果" : "Kết quả tìm kiếm"}</h2>
+                        <p className="text-sm text-slate-500">{brandsPagination.totalItems} {isZh ? "条结果" : "kết quả"}</p>
                       </div>
                       {brandsPagination.totalItems > 0 ? (
                         <>
                           <div className="grid gap-5 md:grid-cols-2 grid-cols-1 lg:grid-cols-3">
                             {brandsPagination.currentItems.map((brand: any, index: number) => (
-                              <BrandCard key={brand.brandId || `brand-${index}`} brandId={brand.brandId?.toString() || `brand-${index}`} name={brand.name || `Brand ${index + 1}`} description={brand.description || "Không có mô tả"} logo={brand.thumbnail || "/placeholder.svg"} totalAds={brand.summary_data?.total_spend || brand.totalSpend || 0} totalViews={String(brand.summary_data?.total_views || brand.totalViews || 0)} activeMonths={Math.ceil((brand.summary_data?.spend_365 || 0) / 30) || 1} totalSpend={brand.summary_data?.total_spend || brand.totalSpend || 0} summaryDate={brand.summary_data?.summary_date} onClick={() => setSelectedBrand(brand)} />
+                              <BrandCard key={brand.brandId || `brand-${index}`} brandId={brand.brandId?.toString() || `brand-${index}`} name={brand.name || `Brand ${index + 1}`} description={brand.description || (isZh ? "暂无描述" : "Không có mô tả")} logo={brand.thumbnail || "/placeholder.svg"} totalAds={brand.summary_data?.total_spend || brand.totalSpend || 0} totalViews={String(brand.summary_data?.total_views || brand.totalViews || 0)} activeMonths={Math.ceil((brand.summary_data?.spend_365 || 0) / 30) || 1} totalSpend={brand.summary_data?.total_spend || brand.totalSpend || 0} summaryDate={brand.summary_data?.summary_date} onClick={() => setSelectedBrand(brand)} />
                             ))}
                           </div>
                           <FrontendPagination currentPage={brandsPagination.currentPage} totalPages={brandsPagination.totalPages} totalItems={brandsPagination.totalItems} itemsPerPage={20} hasNextPage={brandsPagination.hasNextPage} hasPrevPage={brandsPagination.hasPrevPage} onNextPage={brandsPagination.nextPage} onPrevPage={brandsPagination.prevPage} onGoToPage={brandsPagination.goToPage} className="mt-8" />
                         </>
                       ) : (
-                        <NoDataDisplay type="brands" hasSearched={true} />
+                        <NoDataDisplay type="brands" hasSearched={true} isZh={isZh} />
                       )}
                     </div>
                   ) : (
-                    <NoDataDisplay type="brands" hasSearched={false} />
+                    <NoDataDisplay type="brands" hasSearched={false} isZh={isZh} />
                   )}
                 </TabsContent>
 
@@ -940,24 +974,24 @@ function MKTPageContent() {
                   {companiesSearchResults ? (
                     <div className="space-y-6">
                       <div className="flex items-center justify-between">
-                        <h2 className="text-xl font-bold text-slate-900">Kết quả tìm kiếm</h2>
-                        <p className="text-sm text-slate-500">{companiesPagination.totalItems} kết quả</p>
+                        <h2 className="text-xl font-bold text-slate-900">{isZh ? "搜索结果" : "Kết quả tìm kiếm"}</h2>
+                        <p className="text-sm text-slate-500">{companiesPagination.totalItems} {isZh ? "条结果" : "kết quả"}</p>
                       </div>
                       {companiesPagination.totalItems > 0 ? (
                         <>
                           <div className="grid gap-5 md:grid-cols-2 grid-cols-1 lg:grid-cols-3">
                             {companiesPagination.currentItems.map((company: any, index: number) => (
-                              <CompanyCard key={company.companyId || `company-${index}`} name={company.legalName || company.summary_data?.legal_name || "Tên không xác định"} description={`Doanh nghiệp ${company.isAffiliate ? "Affiliate" : "Marketing"} - ID: ${company.companyId}`} totalBrands={1} markets={[`Quốc gia ID: ${company.countryId || company.summary_data?.country_id || "N/A"}`]} estimatedSpend={`$${((company.summary_data?.total_spend || company.totalSpend || 0) / 1000000).toFixed(1)}M`} totalSpend={Math.floor(company.summary_data?.total_spend || company.totalSpend || 0)} summaryDate={company.summary_data?.summary_date} onClick={() => setSelectedCompany(company)} companyId={company.companyId?.toString() || ""} isAffiliate={company.isAffiliate || false} totalVideos={Math.floor(company.summary_data?.total_views || 0)} />
+                              <CompanyCard key={company.companyId || `company-${index}`} name={company.legalName || company.summary_data?.legal_name || (isZh ? "未知名称" : "Tên không xác định")} description={`${isZh ? "企业类型：" : "Doanh nghiệp "}${company.isAffiliate ? "Affiliate" : "Marketing"} - ID: ${company.companyId}`} totalBrands={1} markets={[`${isZh ? "国家 ID: " : "Quốc gia ID: "}${company.countryId || company.summary_data?.country_id || "N/A"}`]} estimatedSpend={`$${((company.summary_data?.total_spend || company.totalSpend || 0) / 1000000).toFixed(1)}M`} totalSpend={Math.floor(company.summary_data?.total_spend || company.totalSpend || 0)} summaryDate={company.summary_data?.summary_date} onClick={() => setSelectedCompany(company)} companyId={company.companyId?.toString() || ""} isAffiliate={company.isAffiliate || false} totalVideos={Math.floor(company.summary_data?.total_views || 0)} />
                             ))}
                           </div>
                           <FrontendPagination currentPage={companiesPagination.currentPage} totalPages={companiesPagination.totalPages} totalItems={companiesPagination.totalItems} itemsPerPage={20} hasNextPage={companiesPagination.hasNextPage} hasPrevPage={companiesPagination.hasPrevPage} onNextPage={companiesPagination.nextPage} onPrevPage={companiesPagination.prevPage} onGoToPage={companiesPagination.goToPage} className="mt-8" />
                         </>
                       ) : (
-                        <NoDataDisplay type="companies" hasSearched={true} />
+                        <NoDataDisplay type="companies" hasSearched={true} isZh={isZh} />
                       )}
                     </div>
                   ) : (
-                    <NoDataDisplay type="companies" hasSearched={false} />
+                    <NoDataDisplay type="companies" hasSearched={false} isZh={isZh} />
                   )}
                 </TabsContent>
               </Tabs>
@@ -965,11 +999,11 @@ function MKTPageContent() {
               {adsSearchError && (
                 <Card className="p-8 text-center border-red-200 bg-red-50 mt-6 shadow-sm">
                   <h3 className="text-lg font-bold mb-2 text-red-600">
-                    Lỗi tìm kiếm
+                    {isZh ? "搜索出错" : "Lỗi tìm kiếm"}
                   </h3>
                   <p className="text-red-500/80 mb-4">{adsSearchError}</p>
                   <Button onClick={() => handleSearch(null)} variant="outline" className="border-red-200 text-red-600 hover:bg-red-100 hover:text-red-700">
-                    Thử lại
+                    {isZh ? "重试" : "Thử lại"}
                   </Button>
                 </Card>
               )}

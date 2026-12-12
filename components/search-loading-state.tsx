@@ -1,5 +1,8 @@
+"use client"
+
 import { Card, CardContent } from "@/components/ui/card"
 import { Loader2 } from "lucide-react"
+import { useLanguage } from "@/contexts/language-context"
 
 interface SearchLoadingStateProps {
   isSearching: boolean
@@ -8,26 +11,29 @@ interface SearchLoadingStateProps {
   className?: string
 }
 
-export function SearchLoadingState({ 
-  isSearching, 
-  isPending, 
+export function SearchLoadingState({
+  isSearching,
+  isPending,
   searchType = "ads",
-  className = "" 
+  className = "",
 }: SearchLoadingStateProps) {
+  const { isZh } = useLanguage()
+
   if (!isSearching && !isPending) return null
 
   const getMessage = () => {
-    if (isPending) {
-      return `Đang tìm kiếm ...`
-    }
-    return `Đang tìm kiếm ...`
+    return isZh ? "正在搜索..." : "Đang tìm kiếm ..."
   }
 
   const getDescription = () => {
     if (isPending) {
-      return "Điều này có thể mất một thời gian. Chúng tôi sẽ tự động cập nhật khi có kết quả."
+      return isZh
+        ? "这可能需要一点时间，有结果后系统会自动更新。"
+        : "Điều này có thể mất một thời gian. Chúng tôi sẽ tự động cập nhật khi có kết quả."
     }
-    return "Vui lòng chờ trong khi chúng tôi tìm kiếm kết quả tốt nhất cho bạn."
+    return isZh
+      ? "正在为您检索最佳结果，请稍候。"
+      : "Vui lòng chờ trong khi chúng tôi tìm kiếm kết quả tốt nhất cho bạn."
   }
 
   return (
@@ -40,7 +46,7 @@ export function SearchLoadingState({
         </p>
         {isPending && (
           <div className="mt-4 text-sm text-muted-foreground">
-            Trạng thái: Đang xử lý trong nền...
+            {isZh ? "状态：后台正在处理中..." : "Trạng thái: Đang xử lý trong nền..."}
           </div>
         )}
       </CardContent>

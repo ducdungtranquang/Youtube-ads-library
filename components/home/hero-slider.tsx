@@ -7,6 +7,7 @@ import {
   Search, Play, Pause, Volume2, VolumeX, Radio, Trophy
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useLanguage } from "@/contexts/language-context";
 
 function useCountUp(end: number, duration: number = 2000, startOnView: boolean = true) {
   const [count, setCount] = useState(0);
@@ -49,6 +50,7 @@ function useCountUp(end: number, duration: number = 2000, startOnView: boolean =
 }
 
 export const HeroSlider = memo(() => {
+  const { isZh } = useLanguage();
   const stat1 = useCountUp(12, 2000, false);
   const stat2 = useCountUp(8500, 2500, false);
 
@@ -133,7 +135,7 @@ export const HeroSlider = memo(() => {
           {/* Shimmer Pill Badge */}
           <div className="mb-6 inline-flex items-center gap-2 rounded-full bg-black/60 backdrop-blur-xl border border-white/20 px-4 py-1.5 text-xs sm:text-sm font-semibold text-white uppercase tracking-wider shadow-2xl hover:border-white/40 transition-all">
             <Sparkles className="h-4 w-4 text-amber-300 animate-spin" style={{ animationDuration: "6s" }} />
-            <span>Nền tảng Ads Intelligence Số #1 Cho Marketer</span>
+            <span>{isZh ? "#1 营销人广告情报数据平台" : "Nền tảng Ads Intelligence Số #1 Cho Marketer"}</span>
             <span className="hidden sm:inline-flex items-center gap-1 ml-1 text-emerald-400 font-bold text-[11px] bg-emerald-500/20 px-2 py-0.5 rounded-full border border-emerald-500/30">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-ping" />
               Live 2026
@@ -142,15 +144,28 @@ export const HeroSlider = memo(() => {
 
           {/* Semantic H1 directly on top of fullscreen video with high-contrast text drop shadow */}
           <h1 className="mb-6 text-3xl font-black tracking-tight text-white sm:text-5xl md:text-6xl lg:text-7xl leading-[1.12] max-w-4xl mx-auto drop-shadow-[0_4px_28px_rgba(0,0,0,0.95)]">
-            Nghiên cứu Ngân Sách, Lượt Reach &{" "}
-            <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent drop-shadow-[0_4px_24px_rgba(245,158,11,0.4)]">
-              Chiến Dịch Winning
-            </span>{" "}
-            Đối Thủ
+            {isZh ? (
+              <>
+                深度洞察竞品消耗、触达与{" "}
+                <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent drop-shadow-[0_4px_24px_rgba(245,158,11,0.4)]">
+                  爆款广告活动
+                </span>
+              </>
+            ) : (
+              <>
+                Nghiên cứu Ngân Sách, Lượt Reach &{" "}
+                <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-rose-400 bg-clip-text text-transparent drop-shadow-[0_4px_24px_rgba(245,158,11,0.4)]">
+                  Chiến Dịch Winning
+                </span>{" "}
+                Đối Thủ
+              </>
+            )}
           </h1>
 
           <p className="text-sm sm:text-base md:text-lg text-slate-100 max-w-2xl mx-auto leading-relaxed mb-10 font-medium drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)]">
-            Không còn đốt tiền thử nghiệm mò mẫm. Xem chi tiết ngân sách ước tính (Spend), số ngày chạy liên tục (Duration), nhóm nhân bản (Duplicates) và kịch bản video để tối ưu chiến dịch của bạn.
+            {isZh
+              ? "告别盲目烧钱测品。精准查看预估消耗 (Spend)、连续投放天数 (Duration)、复制广告组 (Duplicates) 与视频脚本，全面优化您的广告投放。"
+              : "Không còn đốt tiền thử nghiệm mò mẫm. Xem chi tiết ngân sách ước tính (Spend), số ngày chạy liên tục (Duration), nhóm nhân bản (Duplicates) và kịch bản video để tối ưu chiến dịch của bạn."}
           </p>
 
           {/* Primary Action Buttons */}
@@ -160,9 +175,9 @@ export const HeroSlider = memo(() => {
               size="lg"
               className="h-13 px-7 rounded-2xl font-bold bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 text-white shadow-2xl shadow-red-600/40 hover:scale-103 transition-all cursor-pointer text-sm sm:text-base focus-visible:ring-2 focus-visible:ring-red-400"
             >
-              <Link href="/mkt" title="Khám phá kho YouTube Ads Unlisted">
+              <Link href="/mkt" title={isZh ? "探索 YouTube 不公开广告库" : "Khám phá kho YouTube Ads Unlisted"}>
                 <Video className="mr-2 h-4 w-4 fill-white" />
-                Kho YouTube Ads Chuyên Sâu
+                {isZh ? "YouTube 深度广告库" : "Kho YouTube Ads Chuyên Sâu"}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
@@ -172,9 +187,9 @@ export const HeroSlider = memo(() => {
               size="lg"
               className="h-13 px-7 rounded-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white shadow-2xl shadow-blue-600/40 hover:scale-103 transition-all cursor-pointer text-sm sm:text-base focus-visible:ring-2 focus-visible:ring-blue-400"
             >
-              <Link href="/facebook-ads-search" title="Xem Facebook Ads Scaling và Duplicates">
+              <Link href="/facebook-ads-search" title={isZh ? "查看 Facebook 扩量与复制广告" : "Xem Facebook Ads Scaling và Duplicates"}>
                 <ShieldCheck className="mr-2 h-4 w-4 fill-white/20" />
-                Facebook Ads Spy & Duplicates
+                {isZh ? "Facebook Ads Spy & 复制追踪" : "Facebook Ads Spy & Duplicates"}
                 <ArrowRight className="ml-2 h-4 w-4" />
               </Link>
             </Button>
@@ -185,9 +200,9 @@ export const HeroSlider = memo(() => {
               variant="outline"
               className="h-13 px-6 rounded-2xl font-semibold border-white/30 text-white bg-black/50 hover:bg-white hover:text-slate-950 cursor-pointer backdrop-blur-xl transition-all text-sm sm:text-base focus-visible:ring-2 focus-visible:ring-white shadow-xl shadow-black/40"
             >
-              <Link href="/winning-products" title="Khám phá Kho Sản Phẩm Win (Winning Products)">
+              <Link href="/winning-products" title={isZh ? "探索 Winning Products 爆款库" : "Khám phá Kho Sản Phẩm Win (Winning Products)"}>
                 <Trophy className="mr-2 h-4 w-4 text-amber-400" />
-                Kho Sản Phẩm Win (Winning Products)
+                {isZh ? "爆款产品库 (Winning Products)" : "Kho Sản Phẩm Win (Winning Products)"}
               </Link>
             </Button>
           </div>
@@ -203,7 +218,7 @@ export const HeroSlider = memo(() => {
             </div>
             <div className="text-left" ref={stat1.ref}>
               <p className="text-xl md:text-2xl font-black">{stat1.count}.5M+</p>
-              <p className="text-[11px] text-slate-300 font-medium">Dữ liệu Ads toàn cầu</p>
+              <p className="text-[11px] text-slate-300 font-medium">{isZh ? "全球广告数据库" : "Dữ liệu Ads toàn cầu"}</p>
             </div>
           </div>
 
@@ -213,7 +228,7 @@ export const HeroSlider = memo(() => {
             </div>
             <div className="text-left" ref={stat2.ref}>
               <p className="text-xl md:text-2xl font-black">{stat2.count.toLocaleString()}+</p>
-              <p className="text-[11px] text-slate-300 font-medium">Marketers & Media Buyers</p>
+              <p className="text-[11px] text-slate-300 font-medium">{isZh ? "营销人 & 资深投手" : "Marketers & Media Buyers"}</p>
             </div>
           </div>
 
@@ -223,7 +238,7 @@ export const HeroSlider = memo(() => {
             </div>
             <div className="text-left">
               <p className="text-xl md:text-2xl font-black">98.4%</p>
-              <p className="text-[11px] text-slate-300 font-medium">Độ chuẩn xác Spend/CPM</p>
+              <p className="text-[11px] text-slate-300 font-medium">{isZh ? "消耗/CPM 预估准确率" : "Độ chuẩn xác Spend/CPM"}</p>
             </div>
           </div>
 
@@ -233,7 +248,7 @@ export const HeroSlider = memo(() => {
             </div>
             <div className="text-left">
               <p className="text-xl md:text-2xl font-black">Real-time</p>
-              <p className="text-[11px] text-slate-300 font-medium">Cập nhật 24/7 liên tục</p>
+              <p className="text-[11px] text-slate-300 font-medium">{isZh ? "7×24 实时持续更新" : "Cập nhật 24/7 liên tục"}</p>
             </div>
           </div>
         </div>
@@ -245,8 +260,8 @@ export const HeroSlider = memo(() => {
           onClick={togglePlay}
           type="button"
           className="h-8 w-8 rounded-full bg-black/70 hover:bg-black/90 text-slate-300 hover:text-white backdrop-blur-xl border border-white/20 flex items-center justify-center transition-all shadow-xl focus-visible:ring-2 focus-visible:ring-indigo-400 cursor-pointer"
-          aria-label={isPlaying ? "Tạm dừng video nền" : "Tiếp tục phát video nền"}
-          title={isPlaying ? "Tạm dừng video nền" : "Tiếp tục phát video nền"}
+          aria-label={isPlaying ? (isZh ? "暂停背景视频" : "Tạm dừng video nền") : (isZh ? "继续播放背景视频" : "Tiếp tục phát video nền")}
+          title={isPlaying ? (isZh ? "暂停背景视频" : "Tạm dừng video nền") : (isZh ? "继续播放背景视频" : "Tiếp tục phát video nền")}
         >
           {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 fill-current" />}
         </button>
@@ -255,8 +270,8 @@ export const HeroSlider = memo(() => {
           onClick={toggleMute}
           type="button"
           className="h-8 w-8 rounded-full bg-black/70 hover:bg-black/90 text-slate-300 hover:text-white backdrop-blur-xl border border-white/20 flex items-center justify-center transition-all shadow-xl focus-visible:ring-2 focus-visible:ring-indigo-400 cursor-pointer"
-          aria-label={isMuted ? "Bật âm thanh video nền" : "Tắt âm thanh video nền"}
-          title={isMuted ? "Bật âm thanh video nền" : "Tắt âm thanh video nền"}
+          aria-label={isMuted ? (isZh ? "开启背景视频声音" : "Bật âm thanh video nền") : (isZh ? "静音背景视频" : "Tắt âm thanh video nền")}
+          title={isMuted ? (isZh ? "开启背景视频声音" : "Bật âm thanh video nền") : (isZh ? "静音背景视频" : "Tắt âm thanh video nền")}
         >
           {isMuted ? <VolumeX className="h-3.5 w-3.5 text-amber-300" /> : <Volume2 className="h-3.5 w-3.5 text-emerald-300" />}
         </button>

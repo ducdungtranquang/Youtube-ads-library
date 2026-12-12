@@ -3,8 +3,10 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, ArrowRight } from "lucide-react";
+import { useLanguage } from "@/contexts/language-context";
 
 export function ContactForm() {
+  const { isZh } = useLanguage();
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState('');
@@ -49,7 +51,7 @@ export function ContactForm() {
           name="name"
           value={formData.name}
           onChange={handleInputChange}
-          placeholder="Họ và tên của bạn"
+          placeholder={isZh ? "您的姓名" : "Họ và tên của bạn"}
           required
           className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 placeholder-slate-400 text-sm transition-all outline-none"
         />
@@ -58,7 +60,7 @@ export function ContactForm() {
           name="email"
           value={formData.email}
           onChange={handleInputChange}
-          placeholder="Địa chỉ Email"
+          placeholder={isZh ? "电子邮箱地址" : "Địa chỉ Email"}
           required
           className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 placeholder-slate-400 text-sm transition-all outline-none"
         />
@@ -68,7 +70,7 @@ export function ContactForm() {
         name="subject"
         value={formData.subject}
         onChange={handleInputChange}
-        placeholder="Chủ đề (VD: Tư vấn gói Pro...)"
+        placeholder={isZh ? "咨询主题（例如：咨询 Pro / Ultra 套餐...）" : "Chủ đề (VD: Tư vấn gói Pro...)"}
         required
         className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 placeholder-slate-400 text-sm transition-all outline-none"
       />
@@ -77,24 +79,31 @@ export function ContactForm() {
         name="message"
         value={formData.message}
         onChange={handleInputChange}
-        placeholder="Nội dung yêu cầu chi tiết..."
+        placeholder={isZh ? "请填写您的具体需求..." : "Nội dung yêu cầu chi tiết..."}
         required
         className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 placeholder-slate-400 text-sm transition-all outline-none resize-none"
       />
 
       {submitStatus === 'success' && (
         <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center gap-2.5 text-sm font-medium">
-          <CheckCircle className="w-5 h-5 flex-shrink-0" /> Gửi thành công! Chúng tôi sẽ liên hệ lại.
+          <CheckCircle className="w-5 h-5 flex-shrink-0" />
+          {isZh ? "提交成功！我们会尽快联系您。" : "Gửi thành công! Chúng tôi sẽ liên hệ lại."}
         </div>
       )}
       {submitStatus === 'error' && (
         <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 flex items-center gap-2.5 text-sm font-medium">
-          Đã có lỗi xảy ra trong quá trình gửi, vui lòng thử lại sau.
+          {isZh ? "提交时发生错误，请稍后重试。" : "Đã có lỗi xảy ra trong quá trình gửi, vui lòng thử lại sau."}
         </div>
       )}
 
       <Button type="submit" size="lg" className="w-full font-bold h-12 bg-indigo-600 hover:bg-indigo-500 text-white cursor-pointer rounded-xl transition-all shadow-lg shadow-indigo-600/30" disabled={isSubmitting}>
-        {isSubmitting ? 'Đang gửi thông tin...' : 'Gửi đăng ký tư vấn ngay'}
+        {isSubmitting
+          ? isZh
+            ? "正在提交信息..."
+            : "Đang gửi thông tin..."
+          : isZh
+            ? "立即提交咨询"
+            : "Gửi đăng ký tư vấn ngay"}
         {!isSubmitting && <ArrowRight className="ml-2 h-5 w-5" />}
       </Button>
     </form>

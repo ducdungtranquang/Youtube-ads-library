@@ -18,7 +18,8 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { TUTORIAL_VIDEOS, VideoTutorial } from "./tutorial-data";
+import { getTutorialVideos } from "./tutorial-data";
+import { useLanguage } from "@/contexts/language-context";
 
 interface VideoTutorialsPlayerProps {
   initialVideoId?: string;
@@ -31,13 +32,16 @@ export function VideoTutorialsPlayer({
   className = "",
   showTitle = true,
 }: VideoTutorialsPlayerProps) {
+  const { isZh } = useLanguage();
+  const tutorialVideos = getTutorialVideos(isZh);
+
   const [selectedId, setSelectedId] = useState<string>(
-    initialVideoId || TUTORIAL_VIDEOS[0].id
+    initialVideoId || tutorialVideos[0].id
   );
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
 
   const activeVideo =
-    TUTORIAL_VIDEOS.find((v) => v.id === selectedId) || TUTORIAL_VIDEOS[0];
+    tutorialVideos.find((v) => v.id === selectedId) || tutorialVideos[0];
 
   const handleSelectVideo = (id: string) => {
     setSelectedId(id);
@@ -51,19 +55,25 @@ export function VideoTutorialsPlayer({
           <div>
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-700 text-xs font-bold uppercase tracking-wider mb-2 shadow-2xs">
               <MonitorPlay className="h-3.5 w-3.5" />
-              <span>Khóa học thực chiến miễn phí</span>
+              <span>{isZh ? "免费实战课程" : "Khóa học thực chiến miễn phí"}</span>
             </div>
             <h2 className="text-2xl sm:text-3xl md:text-4xl font-black text-slate-900 tracking-tight">
-              Hướng Dẫn Tìm Hàng WIN & Tải Creative
+              {isZh ? "爆品筛选与素材下载实战指南" : "Hướng Dẫn Tìm Hàng WIN & Tải Creative"}
             </h2>
             <p className="text-sm md:text-base text-slate-600 mt-1 max-w-2xl">
-              Học cách đọc dữ liệu ngầm, trích xuất video quảng cáo và nhân bản phễu chuyển đổi từ các chuyên gia Media Buyer.
+              {isZh
+                ? "跟随资深投手学习解读后台数据、无水印提取广告视频并复制高转化漏斗。"
+                : "Học cách đọc dữ liệu ngầm, trích xuất video quảng cáo và nhân bản phễu chuyển đổi từ các chuyên gia Media Buyer."}
             </p>
           </div>
 
           <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">
             <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Xem trực tiếp tại web • {TUTORIAL_VIDEOS.length} bài học tinh gọn</span>
+            <span>
+              {isZh
+                ? `网页直看 • 精选 ${tutorialVideos.length} 节课程`
+                : `Xem trực tiếp tại web • ${tutorialVideos.length} bài học tinh gọn`}
+            </span>
           </div>
         </div>
       )}
@@ -103,7 +113,7 @@ export function VideoTutorialsPlayer({
                     <div className="absolute h-20 w-20 rounded-full bg-indigo-500/30 animate-ping pointer-events-none" />
                     <button
                       type="button"
-                      aria-label="Phát video"
+                      aria-label={isZh ? "播放视频" : "Phát video"}
                       className="relative flex h-16 w-16 sm:h-20 sm:w-20 items-center justify-center rounded-full bg-gradient-to-tr from-indigo-600 via-indigo-500 to-purple-600 text-white shadow-2xl shadow-indigo-600/50 hover:scale-110 active:scale-95 transition-all cursor-pointer group-hover/thumb:brightness-110"
                     >
                       <Play className="h-7 w-7 sm:h-9 sm:w-9 ml-1 fill-white" />
@@ -120,7 +130,7 @@ export function VideoTutorialsPlayer({
                     {activeVideo.title}
                   </h3>
                   <p className="text-xs text-slate-300 hidden sm:block">
-                    Bấm để phát video trực tiếp không cần rời trang
+                    {isZh ? "点击即可在当前页面直接播放视频" : "Bấm để phát video trực tiếp không cần rời trang"}
                   </p>
                 </div>
               </div>
@@ -171,7 +181,7 @@ export function VideoTutorialsPlayer({
             <div className="rounded-2xl bg-slate-50/90 border border-slate-200/80 p-5 space-y-3">
               <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-slate-800">
                 <Sparkles className="h-4 w-4 text-amber-500 fill-amber-500" />
-                <span>Kiến Thức Trọng Tâm Cần Nhớ:</span>
+                <span>{isZh ? "核心要点总结：" : "Kiến Thức Trọng Tâm Cần Nhớ:"}</span>
               </div>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-slate-700">
                 {activeVideo.keyTakeaways.map((point, index) => (
@@ -192,15 +202,15 @@ export function VideoTutorialsPlayer({
         <div className="lg:col-span-4 space-y-3">
           <div className="flex items-center justify-between px-1">
             <span className="text-xs font-black uppercase tracking-wider text-slate-500">
-              Danh sách {TUTORIAL_VIDEOS.length} bài học
+              {isZh ? `共 ${tutorialVideos.length} 节课程列表` : `Danh sách ${tutorialVideos.length} bài học`}
             </span>
             <span className="text-[11px] font-semibold text-indigo-600">
-              {TUTORIAL_VIDEOS.findIndex((v) => v.id === selectedId) + 1}/{TUTORIAL_VIDEOS.length}
+              {tutorialVideos.findIndex((v) => v.id === selectedId) + 1}/{tutorialVideos.length}
             </span>
           </div>
 
           <div className="space-y-3">
-            {TUTORIAL_VIDEOS.map((video, idx) => {
+            {tutorialVideos.map((video, idx) => {
               const isCurrent = video.id === selectedId;
               return (
                 <div
@@ -236,7 +246,7 @@ export function VideoTutorialsPlayer({
                     </div>
 
                     <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 text-[10px] font-bold text-white">
-                      Bài {video.step}
+                      {isZh ? `第 ${video.step} 课` : `Bài ${video.step}`}
                     </span>
                   </div>
 
@@ -246,12 +256,12 @@ export function VideoTutorialsPlayer({
                       <span
                         className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.2 rounded-full border ${video.badgeColor}`}
                       >
-                        Bài {video.step}
+                        {isZh ? `第 ${video.step} 课` : `Bài ${video.step}`}
                       </span>
                       {isCurrent && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-indigo-700 bg-indigo-100/80 px-1.5 py-0.2 rounded-full">
                           <span className="h-1.5 w-1.5 rounded-full bg-indigo-600 animate-pulse" />
-                          Đang xem
+                          {isZh ? "正在观看" : "Đang xem"}
                         </span>
                       )}
                     </div>
@@ -279,10 +289,18 @@ export function VideoTutorialsPlayer({
           <div className="rounded-2xl bg-gradient-to-br from-indigo-900 to-slate-950 p-4 text-white space-y-2 mt-4 shadow-md border border-indigo-800/40">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
               <Flame className="h-4 w-4 fill-amber-300" />
-              <span>Bí quyết cho người mới:</span>
+              <span>{isZh ? "新手入门秘籍：" : "Bí quyết cho người mới:"}</span>
             </div>
             <p className="text-[11px] text-slate-300 leading-relaxed">
-              Hãy xem xong <strong>Bài 1</strong> trước để nắm vững các chỉ số Duplicates, Duration, sau đó thực hành tìm kiếm trực tiếp trên Facebook Ads Search để đạt hiệu quả cao nhất!
+              {isZh ? (
+                <>
+                  建议先看完 <strong>第 1 课</strong> 掌握基本操作与复制数、投放天数等核心指标，随后直接在 Facebook 广告搜索页实战练习！
+                </>
+              ) : (
+                <>
+                  Hãy xem xong <strong>Bài 1</strong> trước để nắm vững các chỉ số Duplicates, Duration, sau đó thực hành tìm kiếm trực tiếp trên Facebook Ads Search để đạt hiệu quả cao nhất!
+                </>
+              )}
             </p>
             <div className="pt-1">
               <Button
@@ -291,7 +309,7 @@ export function VideoTutorialsPlayer({
                 className="w-full h-8 text-[11px] font-bold border-indigo-400/40 bg-indigo-950/60 text-indigo-200 hover:bg-indigo-600 hover:text-white cursor-pointer rounded-lg"
               >
                 <Link href="/facebook-ads-search">
-                  <span>Mở Trình Tìm Kiếm Ads</span>
+                  <span>{isZh ? "打开广告搜索器" : "Mở Trình Tìm Kiếm Ads"}</span>
                   <ExternalLink className="h-3 w-3 ml-1" />
                 </Link>
               </Button>

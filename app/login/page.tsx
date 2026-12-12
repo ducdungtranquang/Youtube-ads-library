@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Header } from "@/components/header"
 import { useAuth } from "@/contexts/auth-context"
+import { useLanguage } from "@/contexts/language-context"
 import { AuthSpyShowcase } from "@/components/auth/auth-spy-showcase"
 import { GoogleAuthButton } from "@/components/auth/google-auth-button"
 import { buildAuthPageUrl, sanitizeRedirectPath } from "@/lib/auth-redirect"
@@ -29,6 +30,7 @@ function LoginPageContent() {
   const [loading, setLoading] = useState(false)
   const [redirecting, setRedirecting] = useState(false)
   const { signIn, user, loading: authLoading } = useAuth()
+  const { t, isZh } = useLanguage()
   const router = useRouter()
   const searchParams = useSearchParams()
   const hasRedirected = useRef(false)
@@ -49,7 +51,9 @@ function LoginPageContent() {
       <div className="min-h-screen bg-slate-50 flex items-center justify-center text-slate-900">
         <div className="flex flex-col items-center gap-3 bg-white p-8 rounded-2xl border border-slate-200 shadow-sm">
           <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
-          <p className="text-sm font-medium text-slate-700">Đang chuyển hướng...</p>
+          <p className="text-sm font-medium text-slate-700">
+            {isZh ? "正在跳转..." : "Đang chuyển hướng..."}
+          </p>
         </div>
       </div>
     )
@@ -62,16 +66,16 @@ function LoginPageContent() {
     try {
       const { error } = await signIn(email, password)
       if (error) {
-        toast.error(error.message || "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin.")
+        toast.error(error.message || (isZh ? "登录失败，请检查账号或密码。" : "Đăng nhập thất bại. Vui lòng kiểm tra lại thông tin."))
       } else {
-        toast.success("Đăng nhập thành công! Đang chuyển hướng...")
+        toast.success(isZh ? "登录成功！正在跳转..." : "Đăng nhập thành công! Đang chuyển hướng...")
         setRedirecting(true)
         setTimeout(() => {
           router.push(redirectTarget)
         }, 600)
       }
     } catch {
-      toast.error("Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau.")
+      toast.error(isZh ? "发生未知错误，请稍后重试。" : "Đã xảy ra lỗi không mong muốn. Vui lòng thử lại sau.")
     } finally {
       setLoading(false)
     }
@@ -94,21 +98,21 @@ function LoginPageContent() {
               {/* Mode Switcher Tabs */}
               <div className="flex p-1 mb-6 rounded-xl bg-slate-100 border border-slate-200/70">
                 <span className="flex-1 text-center py-2 text-xs font-semibold rounded-lg bg-white text-slate-900 shadow-2xs">
-                  Đăng nhập
+                  {t.auth.loginTab}
                 </span>
                 <Link
                   href={registerHref}
                   className="flex-1 text-center py-2 text-xs font-medium text-slate-500 hover:text-slate-900 rounded-lg transition-colors"
                 >
-                  Đăng ký
+                  {t.auth.registerTab}
                 </Link>
               </div>
 
               {/* Card Title */}
               <div className="space-y-1 mb-6">
-                <h2 className="text-2xl font-bold tracking-tight text-slate-900">Chào mừng trở lại</h2>
+                <h2 className="text-2xl font-bold tracking-tight text-slate-900">{t.auth.loginTitle}</h2>
                 <p className="text-sm text-slate-500">
-                  Đăng nhập để tiếp tục sử dụng Ads Spy Tool.
+                  {t.auth.loginSubtitle}
                 </p>
               </div>
 
@@ -154,13 +158,13 @@ function LoginPageContent() {
                 <div className="space-y-1.5">
                   <div className="flex items-center justify-between">
                     <Label htmlFor="password" className="text-xs font-semibold text-slate-700">
-                      Mật khẩu
+                      {isZh ? "密码" : "Mật khẩu"}
                     </Label>
                     <Link
                       href="/forgot-password"
                       className="text-xs text-indigo-600 hover:text-indigo-700 transition-colors font-medium"
                     >
-                      Quên mật khẩu?
+                      {isZh ? "忘记密码？" : "Quên mật khẩu?"}
                     </Link>
                   </div>
                   <div className="relative">
@@ -178,7 +182,15 @@ function LoginPageContent() {
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
                       className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none transition-colors cursor-pointer"
-                      aria-label={showPassword ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                      aria-label={
+                        showPassword
+                          ? isZh
+                            ? "隐藏密码"
+                            : "Ẩn mật khẩu"
+                          : isZh
+                            ? "显示密码"
+                            : "Hiện mật khẩu"
+                      }
                     >
                       {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                     </button>
@@ -193,16 +205,16 @@ function LoginPageContent() {
                   {redirecting ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Đang chuyển hướng...
+                      {isZh ? "正在跳转..." : "Đang chuyển hướng..."}
                     </>
                   ) : loading ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Đang đăng nhập...
+                      {isZh ? "正在登录..." : "Đang đăng nhập..."}
                     </>
                   ) : (
                     <>
-                      Đăng nhập
+                      {isZh ? "登录" : "Đăng nhập"}
                       <ArrowRight className="ml-2 h-4 w-4" />
                     </>
                   )}
@@ -210,7 +222,7 @@ function LoginPageContent() {
               </form>
 
               <div className="text-center text-xs text-slate-500 pt-5">
-                Chưa có tài khoản?{" "}
+                {isZh ? "还没有账号？" : "Chưa có tài khoản?"}{" "}
                 <Link href="/register" className="text-indigo-600 font-semibold hover:text-indigo-700 transition-colors">
                   Đăng ký miễn phí
                 </Link>

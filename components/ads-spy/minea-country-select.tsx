@@ -3,6 +3,7 @@
 import { useState, useMemo } from "react";
 import { Check, ChevronsUpDown, Globe, Search, Star, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLanguage } from "@/contexts/language-context";
 import { Button } from "@/components/ui/button";
 import {
   Popover,
@@ -14,26 +15,27 @@ import { Input } from "@/components/ui/input";
 export interface CountryItem {
   code: string;
   name: string;
+  zhName: string;
   enName: string;
   flag: string;
 }
 
 export const COUNTRIES: CountryItem[] = [
-  { code: "VN", name: "Việt Nam", enName: "Vietnam", flag: "🇻🇳" },
-  { code: "TH", name: "Thái Lan", enName: "Thailand", flag: "🇹🇭" },
-  { code: "LA", name: "Lào", enName: "Laos", flag: "🇱🇦" },
-  { code: "KH", name: "Campuchia", enName: "Cambodia", flag: "🇰🇭" },
-  { code: "ID", name: "Indonesia", enName: "Indonesia", flag: "🇮🇩" },
-  { code: "OTHER", name: "Các nước khác", enName: "Other countries", flag: "🌐" },
+  { code: "VN", name: "Việt Nam", zhName: "越南", enName: "Vietnam", flag: "🇻🇳" },
+  { code: "TH", name: "Thái Lan", zhName: "泰国", enName: "Thailand", flag: "🇹🇭" },
+  { code: "LA", name: "Lào", zhName: "老挝", enName: "Laos", flag: "🇱🇦" },
+  { code: "KH", name: "Campuchia", zhName: "柬埔寨", enName: "Cambodia", flag: "🇰🇭" },
+  { code: "ID", name: "Indonesia", zhName: "印度尼西亚", enName: "Indonesia", flag: "🇮🇩" },
+  { code: "OTHER", name: "Các nước khác", zhName: "其他国家", enName: "Other countries", flag: "🌐" },
 ];
 
 export const POPULAR_PRESET_COUNTRIES = [
-  { code: "VN", label: "Việt Nam", flag: "🇻🇳", isPriority: true },
-  { code: "TH", label: "Thái Lan", flag: "🇹🇭" },
-  { code: "LA", label: "Lào", flag: "🇱🇦" },
-  { code: "KH", label: "Campuchia", flag: "🇰🇭" },
-  { code: "ID", label: "Indonesia", flag: "🇮🇩" },
-  { code: "OTHER", label: "Các nước khác", flag: "🌐" },
+  { code: "VN", label: "Việt Nam", labelZh: "越南", flag: "🇻🇳", isPriority: true },
+  { code: "TH", label: "Thái Lan", labelZh: "泰国", flag: "🇹🇭" },
+  { code: "LA", label: "Lào", labelZh: "老挝", flag: "🇱🇦" },
+  { code: "KH", label: "Campuchia", labelZh: "柬埔寨", flag: "🇰🇭" },
+  { code: "ID", label: "Indonesia", labelZh: "印度尼西亚", flag: "🇮🇩" },
+  { code: "OTHER", label: "Các nước khác", labelZh: "其他国家", flag: "🌐" },
 ];
 
 interface CountrySelectProps {
@@ -44,6 +46,7 @@ interface CountrySelectProps {
 
 export function CountrySelect({ value, onChange, className }: CountrySelectProps) {
   const [open, setOpen] = useState(false);
+  const { isZh } = useLanguage();
 
   const selectedCountry = useMemo(() => {
     if (!value) return null;
@@ -53,6 +56,7 @@ export function CountrySelect({ value, onChange, className }: CountrySelectProps
     return {
       code: upper,
       name: upper,
+      zhName: upper,
       enName: upper,
       flag: "🌐",
     };
@@ -73,7 +77,7 @@ export function CountrySelect({ value, onChange, className }: CountrySelectProps
           )}
         >
           <Globe className="h-3 w-3" />
-          <span>Tất cả</span>
+          <span>{isZh ? "全部" : "Tất cả"}</span>
         </button>
 
         {POPULAR_PRESET_COUNTRIES.map((item) => {
@@ -95,7 +99,7 @@ export function CountrySelect({ value, onChange, className }: CountrySelectProps
               )}
             >
               <span>{item.flag}</span>
-              <span>{item.label}</span>
+              <span>{isZh ? item.labelZh : item.label}</span>
             </button>
           );
         })}
@@ -115,13 +119,13 @@ export function CountrySelect({ value, onChange, className }: CountrySelectProps
               {selectedCountry ? (
                 <>
                   <span className="text-base leading-none">{selectedCountry.flag}</span>
-                  <span className="font-semibold text-slate-900">{selectedCountry.name}</span>
+                  <span className="font-semibold text-slate-900">{isZh ? selectedCountry.zhName : selectedCountry.name}</span>
                   <span className="text-slate-400 font-mono text-[11px]">({selectedCountry.code})</span>
                 </>
               ) : (
                 <>
                   <Globe className="h-3.5 w-3.5 text-slate-400" />
-                  <span className="text-slate-500">Tất cả quốc gia (Toàn cầu)...</span>
+                  <span className="text-slate-500">{isZh ? "所有国家（全球）..." : "Tất cả quốc gia (Toàn cầu)..."}</span>
                 </>
               )}
             </div>
@@ -133,7 +137,7 @@ export function CountrySelect({ value, onChange, className }: CountrySelectProps
                     onChange("");
                   }}
                   className="hover:text-slate-700 p-0.5 rounded cursor-pointer"
-                  title="Bỏ chọn quốc gia"
+                  title={isZh ? "取消选择国家" : "Bỏ chọn quốc gia"}
                 >
                   <X className="h-3.5 w-3.5" />
                 </span>
@@ -158,7 +162,7 @@ export function CountrySelect({ value, onChange, className }: CountrySelectProps
           >
             <div className="flex items-center gap-2">
               <Globe className="h-4 w-4 text-indigo-600" />
-              <span>Tất cả quốc gia (Toàn cầu)</span>
+              <span>{isZh ? "所有国家（全球）" : "Tất cả quốc gia (Toàn cầu)"}</span>
             </div>
             {!value && <Check className="h-4 w-4 text-indigo-600" />}
           </button>
@@ -190,7 +194,7 @@ export function CountrySelect({ value, onChange, className }: CountrySelectProps
                 <div className="flex items-center gap-2 truncate">
                   <span className="text-base leading-none">{country.flag}</span>
                   <span className={cn("text-slate-900", isVN ? "font-bold" : "font-semibold")}>
-                    {country.name}
+                    {isZh ? country.zhName : country.name}
                   </span>
                   <span
                     className={cn(

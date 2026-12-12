@@ -23,14 +23,21 @@ import {
 import { getIndustryLabel } from "@/lib/constants/industries";
 import { isFacebookAdActive } from "@/lib/facebook-ad-status";
 import { withAllCountryAdsLibraryUrl } from "@/lib/utils";
+import { useLanguage } from "@/contexts/language-context";
 
-// Helper map scaling level sang nhãn tiếng Việt chuẩn
-const formatScalingLevel = (level: string | null | undefined): string => {
+// Helper map scaling level sang nhãn chuẩn
+const formatScalingLevel = (level: string | null | undefined, isZh: boolean): string => {
   if (!level) return "";
   const norm = level.trim().toUpperCase();
-  if (norm === "SCALING HARD" || norm === "🚀 SCALING HARD") return "🚀 Vít siêu mạnh (Scaling Hard)";
-  if (norm === "SCALING") return "Vít mạnh (Scaling)";
-  if (norm === "NORMAL") return "Bình thường (Normal)";
+  if (norm === "SCALING HARD" || norm === "🚀 SCALING HARD") {
+    return isZh ? "🚀 强力扩量 (Scaling Hard)" : "🚀 Vít siêu mạnh (Scaling Hard)";
+  }
+  if (norm === "SCALING") {
+    return isZh ? "扩量中 (Scaling)" : "Vít mạnh (Scaling)";
+  }
+  if (norm === "NORMAL") {
+    return isZh ? "普通 (Normal)" : "Bình thường (Normal)";
+  }
   return level;
 };
 
@@ -56,6 +63,7 @@ interface FacebookAdCardProps {
 }
 
 export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardProps) {
+  const { isZh } = useLanguage();
   const images = Array.isArray(ad?.images) ? ad.images : [];
   const videos = Array.isArray(ad?.videos) ? ad.videos : [];
   const snapshot = ad?.snapshot || {};
@@ -181,7 +189,15 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
             alt={title || pageName}
             className="h-full w-full object-cover"
             fallbackClassName="h-full w-full bg-slate-900 flex flex-col items-center justify-center p-3 text-center text-xs text-slate-400 gap-1.5"
-            fallbackText={isVideoFormat ? "Video cần mở Ad Library" : "Ảnh đang được cập nhật"}
+            fallbackText={
+              isVideoFormat
+                ? isZh
+                  ? "需在广告资料库查看视频"
+                  : "Video cần mở Ad Library"
+                : isZh
+                  ? "图片正在更新中"
+                  : "Ảnh đang được cập nhật"
+            }
             isVideo={isDirectVideoSource}
             poster={mediaPoster}
             videoClassName="h-full w-full object-cover"
@@ -192,11 +208,11 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
             {isVideoFormat ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/80 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
                 <Play className="size-3 fill-current text-indigo-400" />
-                Video Ad
+                {isZh ? "视频广告" : "Video Ad"}
               </span>
             ) : (
               <span className="inline-flex items-center gap-1 rounded-full bg-slate-950/80 backdrop-blur-md px-2.5 py-1 text-[11px] font-bold text-white shadow-sm">
-                Ảnh Ad
+                {isZh ? "图片广告" : "Ảnh Ad"}
               </span>
             )}
 
@@ -224,10 +240,10 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
             <div className="absolute bottom-2 left-2 right-2 bg-slate-950/85 backdrop-blur-xs text-amber-300 text-[10px] px-2 py-1 rounded-lg flex items-center justify-between border border-amber-500/20">
               <span className="flex items-center gap-1 truncate font-medium">
                 <AlertTriangle className="size-3 shrink-0 text-amber-400" />
-                Xem video trên FB Ads Library
+                {isZh ? "在 FB 广告资料库查看视频" : "Xem video trên FB Ads Library"}
               </span>
               <span className="text-[9px] underline text-indigo-300 ml-1 shrink-0 font-bold">
-                Chi tiết →
+                {isZh ? "详情 →" : "Chi tiết →"}
               </span>
             </div>
           )}
@@ -257,7 +273,11 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
                     onFilterByPage(pageName);
                   }}
                   className="text-xs font-semibold text-slate-700 hover:text-indigo-600 truncate hover:underline text-left cursor-pointer transition-colors"
-                  title={`Lọc ads của Fanpage "${pageName}" (tối đa 20 ads/trang)`}
+                  title={
+                    isZh
+                      ? `筛选主页 "${pageName}" 的广告（最多 20 条/主页）`
+                      : `Lọc ads của Fanpage "${pageName}" (tối đa 20 ads/trang)`
+                  }
                 >
                   {pageName}
                 </button>
@@ -274,7 +294,7 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold text-blue-700 bg-blue-50 hover:bg-blue-100 hover:text-blue-800 transition-colors border border-blue-200 shrink-0 cursor-pointer shadow-2xs"
-                title={`Mở Fanpage "${pageName}" trên Facebook`}
+                title={isZh ? `在 Facebook 打开 "${pageName}" 主页` : `Mở Fanpage "${pageName}" trên Facebook`}
               >
                 <span>Fanpage</span>
                 <ExternalLink className="size-2.5 text-blue-600" />
@@ -298,7 +318,7 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
             <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
               <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
                 <DollarSign className="size-3 text-emerald-600" />
-                Ước tính Spend
+                {isZh ? "预估消耗" : "Ước tính Spend"}
               </span>
               <p className="text-sm font-black text-slate-900 mt-0.5">
                 {spendUSD || "—"}
@@ -309,7 +329,7 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
             <div className="p-2 rounded-xl bg-slate-50 border border-slate-100">
               <span className="text-[10px] text-slate-500 font-medium flex items-center gap-1">
                 <Users className="size-3 text-blue-600" />
-                Ước tính Reach
+                {isZh ? "预估触达" : "Ước tính Reach"}
               </span>
               <p className="text-sm font-black text-slate-900 mt-0.5">
                 {reachFormatted || "—"}
@@ -321,11 +341,23 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
           <div className="mt-2.5 flex items-center justify-between text-[11px] text-slate-500">
             <span className="flex items-center gap-1 font-medium">
               <Layers className="size-3 text-amber-500" />
-              {duplicates != null ? `${duplicates} bản sao` : "1 bản sao"}
+              {duplicates != null
+                ? isZh
+                  ? `${duplicates} 个副本`
+                  : `${duplicates} bản sao`
+                : isZh
+                  ? "1 个副本"
+                  : "1 bản sao"}
             </span>
             <span className="flex items-center gap-1 font-medium">
               <Calendar className="size-3 text-slate-400" />
-              {durationDays != null ? `${durationDays} ngày chạy` : "Mới chạy"}
+              {durationDays != null
+                ? isZh
+                  ? `已投放 ${durationDays} 天`
+                  : `${durationDays} ngày chạy`
+                : isZh
+                  ? "刚上线"
+                  : "Mới chạy"}
             </span>
           </div>
 
@@ -369,12 +401,12 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
                 variant="secondary"
                 className="text-[10px] font-bold px-2 py-0.5 bg-indigo-50 text-indigo-700 border-indigo-200"
               >
-                {formatScalingLevel(ad.scaling_level)}
+                {formatScalingLevel(ad.scaling_level, isZh)}
               </Badge>
             )}
             {ad?.industry && (
               <Badge variant="outline" className="text-[10px] font-medium px-2 py-0.5 text-slate-600 bg-slate-50 border-slate-200">
-                {getIndustryLabel(ad.industry)}
+                {getIndustryLabel(ad.industry, isZh)}
               </Badge>
             )}
             {ad?.cta && (
@@ -406,7 +438,7 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
                   className="h-8 text-[11px] font-semibold px-2 sm:px-2.5 rounded-xl border-slate-200 text-slate-700 hover:bg-slate-50 shrink-0"
                   asChild
                   onClick={(e) => e.stopPropagation()}
-                  title="Mở trong Facebook Ad Library"
+                  title={isZh ? "在 Facebook 广告资料库打开" : "Mở trong Facebook Ad Library"}
                 >
                   <a
                     href={withAllCountryAdsLibraryUrl(ad.ad_library_url) || ad.ad_library_url}
@@ -424,7 +456,7 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
                   className="h-8 text-[11px] font-bold px-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white shadow-2xs shrink-0"
                   asChild
                   onClick={(e) => e.stopPropagation()}
-                  title="Mở Landing Page"
+                  title={isZh ? "打开落地页" : "Mở Landing Page"}
                 >
                   <a href={link} target="_blank" rel="noopener noreferrer">
                     Landing <ExternalLink className="ml-1 size-3" />

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Header } from "@/components/header";
 import { useFacebookAdsSearch } from "@/hooks/use-facebook-search";
 import { useAuth } from "@/contexts/auth-context";
+import { useLanguage } from "@/contexts/language-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardTitle } from "@/components/ui/card";
 import { FacebookAdCard, FacebookAdCardSkeleton } from "@/components/facebook-ad-card";
@@ -63,11 +64,18 @@ export interface FacebookAdsSearchClientProps {
   initialFrequentKeywords: FrequentKeyword[];
 }
 
-const SORT_OPTIONS = [
+const SORT_OPTIONS_VI = [
   { value: "start_date", label: "📅 Mới xuất bản nhất" },
   { value: "scaling_score", label: "🚀 Điểm Scaling (Vít mạnh)" },
   { value: "estimated_spend_usd", label: "💰 Chi tiêu ước tính cao nhất" },
   { value: "estimated_reach", label: "👁️ Lượt tiếp cận ước tính" },
+];
+
+const SORT_OPTIONS_ZH = [
+  { value: "start_date", label: "📅 最新发布" },
+  { value: "scaling_score", label: "🚀 Scaling 评分最高" },
+  { value: "estimated_spend_usd", label: "💰 预估花费最高" },
+  { value: "estimated_reach", label: "👁️ 预估触达量最高" },
 ];
 
 // Tính danh sách các trang cần hiển thị trên Pagination (rút gọn có dấu ...)
@@ -120,6 +128,7 @@ function FacebookAdsSearchContent({
   const router = useRouter();
   const searchParams = useSearchParams();
   const pathname = usePathname();
+  const { t, isZh } = useLanguage();
 
   const [mounted, setMounted] = useState(false);
   useEffect(() => {
@@ -450,11 +459,17 @@ function FacebookAdsSearchContent({
   const activeChips = useMemo(() => {
     const chips = [];
     if (selectedPreset) {
-      const presetLabels: Record<string, string> = {
-        new_ads: "⚡ Ads mới lên (<= 5 ngày)",
-        ready_to_scale: "🚀 Sẵn sàng Scale",
-        weekly_winner: "🏆 Quảng cáo bứt phá tuần",
-      };
+      const presetLabels: Record<string, string> = isZh
+        ? {
+            new_ads: "⚡ 新上线广告 (<= 5 天)",
+            ready_to_scale: "🚀 准备放量",
+            weekly_winner: "🏆 本周爆发广告",
+          }
+        : {
+            new_ads: "⚡ Ads mới lên (<= 5 ngày)",
+            ready_to_scale: "🚀 Sẵn sàng Scale",
+            weekly_winner: "🏆 Quảng cáo bứt phá tuần",
+          };
       chips.push({
         id: "preset",
         label: presetLabels[selectedPreset] || selectedPreset,
@@ -468,11 +483,11 @@ function FacebookAdsSearchContent({
     if (selectedCountry) {
       const matchedCountry = COUNTRIES.find((c) => c.code === selectedCountry.toUpperCase());
       const countryLabel = matchedCountry
-        ? `${matchedCountry.flag} ${matchedCountry.name}${matchedCountry.code !== "OTHER" ? ` (${matchedCountry.code})` : ""}`
+        ? `${matchedCountry.flag} ${isZh ? matchedCountry.zhName : matchedCountry.name}${matchedCountry.code !== "OTHER" ? ` (${matchedCountry.code})` : ""}`
         : selectedCountry;
       chips.push({
         id: "country",
-        label: `Quốc gia: ${countryLabel}`,
+        label: `${isZh ? "国家/地区" : "Quốc gia"}: ${countryLabel}`,
         onRemove: () => {
           setSelectedCountry("");
           setCurrentPage(1);
@@ -483,7 +498,7 @@ function FacebookAdsSearchContent({
     if (selectedIndustry) {
       chips.push({
         id: "industry",
-        label: `Ngành: ${getIndustryLabel(selectedIndustry) || selectedIndustry}`,
+        label: `${isZh ? "行业" : "Ngành"}: ${getIndustryLabel(selectedIndustry, isZh) || selectedIndustry}`,
         onRemove: () => {
           setSelectedIndustry("");
           setCurrentPage(1);
@@ -494,7 +509,14 @@ function FacebookAdsSearchContent({
     if (isActive) {
       chips.push({
         id: "is_active",
-        label: isActive === "true" ? "🟢 Đang chạy" : "⚪ Đã tắt",
+        label:
+          isActive === "true"
+            ? isZh
+              ? "🟢 投放中"
+              : "🟢 Đang chạy"
+            : isZh
+              ? "⚪ 已停投"
+              : "⚪ Đã tắt",
         onRemove: () => {
           setIsActive("");
           setCurrentPage(1);
@@ -549,7 +571,7 @@ function FacebookAdsSearchContent({
     if (publicDateFrom || publicDateTo) {
       chips.push({
         id: "date",
-        label: `Ngày: ${publicDateFrom || "..."} → ${publicDateTo || "..."}`,
+        label: `${isZh ? "日期" : "Ngày"}: ${publicDateFrom || "..."} → ${publicDateTo || "..."}`,
         onRemove: () => {
           setPublicDateFrom("");
           setPublicDateTo("");
@@ -560,6 +582,7 @@ function FacebookAdsSearchContent({
     }
     return chips;
   }, [
+    isZh,
     selectedPreset,
     selectedCountry,
     selectedIndustry,
@@ -1078,7 +1101,9 @@ function FacebookAdsSearchContent({
         <main className="container px-4 md:px-6 lg:px-8 py-8 relative z-20">
           <div className="flex flex-col items-center justify-center py-24 text-center">
             <Loader2 className="h-8 w-8 animate-spin text-indigo-600 mb-3" />
-            <p className="text-sm font-medium text-slate-500">Đang chuẩn bị thư viện quảng cáo...</p>
+            <p className="text-sm font-medium text-slate-500">
+              {isZh ? "正在准备广告库..." : "Đang chuẩn bị thư viện quảng cáo..."}
+            </p>
           </div>
         </main>
       </div>
@@ -1096,10 +1121,10 @@ function FacebookAdsSearchContent({
                 <LogIn className="h-8 w-8" />
               </div>
               <h3 className="mb-2 text-xl font-bold text-slate-900">
-                Đăng nhập để tìm kiếm Facebook Ads - ADS Spy Tool
+                {t.adsSpy.loginRequiredFbTitle}
               </h3>
               <p className="mb-6 text-sm text-slate-500">
-                Bạn cần đăng nhập để sử dụng tính năng tìm kiếm và phân tích quảng cáo Facebook.
+                {t.adsSpy.loginRequiredFbDesc}
               </p>
               <Button asChild className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[200px] transition-all">
                 <Link
@@ -1107,7 +1132,7 @@ function FacebookAdsSearchContent({
                     `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
                   )}`}
                 >
-                  Đăng nhập
+                  {t.adsSpy.loginBtn}
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
@@ -1135,10 +1160,10 @@ function FacebookAdsSearchContent({
           <AlertTriangle className="h-5 w-5 shrink-0 text-amber-600 mt-0.5" />
           <div className="text-sm leading-relaxed">
             <p className="font-semibold text-amber-950">
-              Thông báo bảo trì hệ thống Facebook Ads
+              {t.adsSpy.maintenanceTitle}
             </p>
             <p className="text-amber-800 mt-0.5">
-              Tính năng tìm kiếm và cập nhật dữ liệu Facebook Ads hiện đang được bảo trì để nâng cấp. Một số dữ liệu hoặc kết quả tìm kiếm có thể tạm thời chưa ổn định. Xin lỗi vì sự bất tiện này!
+              {t.adsSpy.maintenanceDesc}
             </p>
           </div>
         </div>
@@ -1147,14 +1172,14 @@ function FacebookAdsSearchContent({
           {/* Vùng chứa bộ lọc Sidebar -  Standard */}
           <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
             <AdsSpyFilterPanel
-              title="Bộ lọc Facebook Ads ()"
+              title={isZh ? "Facebook 广告筛选" : "Bộ lọc Facebook Ads"}
               activeCount={activeFilterCount}
               onClear={handleClearAllFilters}
             >
               {userId && (
                 <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
                   <span className="text-[11px] font-medium text-slate-500">
-                    Mặc định cá nhân
+                    {isZh ? "个人默认筛选" : "Mặc định cá nhân"}
                   </span>
                   <Button
                     type="button"
@@ -1169,7 +1194,7 @@ function FacebookAdsSearchContent({
                     ) : (
                       <BookmarkCheck className="h-3 w-3 mr-1" />
                     )}
-                    Lưu làm mặc định
+                    {isZh ? "设为默认" : "Lưu làm mặc định"}
                   </Button>
                 </div>
               )}
@@ -1240,7 +1265,7 @@ function FacebookAdsSearchContent({
                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-all shadow-2xs hover:scale-105 cursor-pointer"
                   >
                     <Play className="h-3 w-3 fill-indigo-600 text-indigo-600" />
-                    <span>Video Hướng Dẫn Tìm Hàng WIN</span>
+                    <span>{isZh ? "爆品选品视频教程" : "Video Hướng Dẫn Tìm Hàng WIN"}</span>
                   </button>
                 }
               />
@@ -1276,13 +1301,13 @@ function FacebookAdsSearchContent({
                   />
 
                   <div className="text-xs sm:text-sm leading-snug min-w-0">
-                    <span className="font-bold">Dữ liệu Facebook Ads: </span>
+                    <span className="font-bold">{t.adsSpy.freshnessLabel} </span>
                     <span
                       className={`font-extrabold ${
                         isFreshnessStale ? "text-amber-800" : "text-emerald-700"
                       }`}
                     >
-                      Cập nhật {formatFreshnessRelativeTime(freshness?.last_updated_at ?? 0)}
+                      {t.adsSpy.freshnessUpdated} {formatFreshnessRelativeTime(freshness?.last_updated_at ?? 0)}
                     </span>
                     <span className="hidden md:inline text-xs text-slate-600 ml-1.5">
                       ({new Date(freshness?.last_updated_at ?? 0).toLocaleString("vi-VN", {
@@ -1305,7 +1330,7 @@ function FacebookAdsSearchContent({
                   >
                     <Sparkles className="h-3.5 w-3.5 shrink-0" />
                     <span>
-                      +{freshness.new_ads_today.toLocaleString("vi-VN")} ads mới hôm nay
+                      +{freshness.new_ads_today.toLocaleString("vi-VN")} {t.adsSpy.freshnessNewToday}
                     </span>
                   </div>
                 )}
@@ -1353,10 +1378,14 @@ function FacebookAdsSearchContent({
                     onPaste={(e) => {
                       const pastedText = e.clipboardData.getData("text") || "";
                       if (pastedText.length > 100) {
-                        toast.warning("Từ khóa tìm kiếm được giới hạn tối đa 100 ký tự");
+                        toast.warning(isZh ? "搜索关键词最多支持 100 个字符" : "Từ khóa tìm kiếm được giới hạn tối đa 100 ký tự");
                       }
                     }}
-                    placeholder="Tìm kiếm bằng từ khóa Ads, tên Page, hoặc nội dung bài viết..."
+                    placeholder={
+                      isZh
+                        ? "输入广告关键词、主页名称或正文内容进行搜索..."
+                        : "Tìm kiếm bằng từ khóa Ads, tên Page, hoặc nội dung bài viết..."
+                    }
                     className="pl-12 h-12 bg-white border-slate-200 text-slate-900 placeholder-slate-400 focus-visible:ring-indigo-500 focus-visible:border-indigo-500 rounded-xl shadow-xs transition-all text-sm"
                   />
                 </div>
@@ -1368,12 +1397,12 @@ function FacebookAdsSearchContent({
                   {loading ? (
                     <>
                       <Loader2 className="h-5 w-5 mr-2 animate-spin" />
-                      Đang tìm kiếm...
+                      {isZh ? "正在搜索..." : "Đang tìm kiếm..."}
                     </>
                   ) : (
                     <>
                       <Search className="h-5 w-5 mr-2" />
-                      Tìm kiếm
+                      {isZh ? "搜索" : "Tìm kiếm"}
                     </>
                   )}
                 </Button>
@@ -1386,7 +1415,9 @@ function FacebookAdsSearchContent({
                 <div className="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-indigo-50/90 border border-indigo-200 text-indigo-950 text-xs shadow-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     <Store className="size-4 text-indigo-600 shrink-0" />
-                    <span className="font-semibold text-slate-600 shrink-0">Đang lọc theo Fanpage:</span>
+                    <span className="font-semibold text-slate-600 shrink-0">
+                      {isZh ? "当前筛选主页:" : "Đang lọc theo Fanpage:"}
+                    </span>
                     <span className="font-black text-indigo-900 bg-white px-2.5 py-1 rounded-xl border border-indigo-200 truncate">
                       {pageName}
                     </span>
@@ -1408,14 +1439,18 @@ function FacebookAdsSearchContent({
                     }}
                     className="h-8 text-xs font-bold rounded-xl bg-white hover:bg-indigo-600 hover:text-white text-indigo-700 border-indigo-300 shrink-0 cursor-pointer shadow-2xs transition-colors"
                   >
-                    ← Quay về tất cả Ads
+                    {isZh ? "← 返回全部广告" : "← Quay về tất cả Ads"}
                   </Button>
                 </div>
               )}
 
               <AdsSpyResultsToolbar
-                title="Thư viện Facebook Ads"
-                subtitle="Nghiên cứu & Khám phá các chiến dịch quảng cáo Facebook, Instagram bùng nổ doanh số"
+                title={isZh ? "Facebook 广告资料库" : "Thư viện Facebook Ads"}
+                subtitle={
+                  isZh
+                    ? "研究并发现正在爆发销量的 Facebook 与 Instagram 广告活动"
+                    : "Nghiên cứu & Khám phá các chiến dịch quảng cáo Facebook, Instagram bùng nổ doanh số"
+                }
                 count={results.length}
                 total={totalCount}
                 currentPage={currentPage}
@@ -1435,10 +1470,10 @@ function FacebookAdsSearchContent({
                     }}
                   >
                     <SelectTrigger className="h-9 text-xs bg-white border-slate-200 text-slate-800 rounded-xl shadow-2xs font-medium w-[210px] sm:w-[230px]">
-                      <SelectValue placeholder="Sắp xếp theo" />
+                      <SelectValue placeholder={isZh ? "排序方式" : "Sắp xếp theo"} />
                     </SelectTrigger>
                     <SelectContent className="bg-white border-slate-200 text-slate-800 text-xs shadow-xl">
-                      {SORT_OPTIONS.map((opt) => (
+                      {(isZh ? SORT_OPTIONS_ZH : SORT_OPTIONS_VI).map((opt) => (
                         <SelectItem key={opt.value} value={opt.value} className="text-xs cursor-pointer">
                           {opt.label}
                         </SelectItem>
@@ -1454,11 +1489,19 @@ function FacebookAdsSearchContent({
                       setSortOrder((prev) => (prev === -1 ? 1 : -1));
                       setIsSortExplicit(true);
                     }}
-                    title={sortOrder === -1 ? "Thứ tự: Giảm dần" : "Thứ tự: Tăng dần"}
+                    title={
+                      sortOrder === -1
+                        ? isZh
+                          ? "排序：降序"
+                          : "Thứ tự: Giảm dần"
+                        : isZh
+                          ? "排序：升序"
+                          : "Thứ tự: Tăng dần"
+                    }
                     className="h-9 px-3 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
                   >
                     <ArrowUpDown className="h-3.5 w-3.5 mr-1 text-slate-500" />
-                    {sortOrder === -1 ? "Giảm dần" : "Tăng dần"}
+                    {sortOrder === -1 ? (isZh ? "降序" : "Giảm dần") : (isZh ? "升序" : "Tăng dần")}
                   </Button>
                 </div>
               </AdsSpyResultsToolbar>
@@ -1480,10 +1523,12 @@ function FacebookAdsSearchContent({
                           <Search className="h-8 w-8" />
                         </div>
                         <h3 className="text-lg font-bold text-slate-900">
-                          Chưa có kết quả tìm kiếm
+                          {isZh ? "暂无搜索结果" : "Chưa có kết quả tìm kiếm"}
                         </h3>
                         <p className="text-sm text-slate-500 mt-2 leading-relaxed">
-                          Thử chọn chiến lược (Ads mới lên, Sẵn sàng Scale, Weekly Winner) hoặc thay đổi từ khóa/bộ lọc quốc gia để tìm thêm quảng cáo.
+                          {isZh
+                            ? "请尝试选择投放策略（新上线广告、准备放量、本周爆发）或调整关键词及国家/地区筛选器以查看更多广告。"
+                            : "Thử chọn chiến lược (Ads mới lên, Sẵn sàng Scale, Weekly Winner) hoặc thay đổi từ khóa/bộ lọc quốc gia để tìm thêm quảng cáo."}
                         </p>
                       </div>
                     </Card>
@@ -1510,11 +1555,11 @@ function FacebookAdsSearchContent({
                           disabled={currentPage === 1 || loading}
                           onClick={() => handlePageChange(currentPage - 1)}
                           className="h-10 px-3 sm:px-4 cursor-pointer bg-white border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
-                          title="Về trang trước đó"
+                          title={isZh ? "返回上一页" : "Về trang trước đó"}
                         >
                           <ChevronLeft className="h-4 w-4 mr-1" />
-                          <span className="hidden sm:inline">Trang trước</span>
-                          <span className="sm:hidden">Trước</span>
+                          <span className="hidden sm:inline">{isZh ? "上一页" : "Trang trước"}</span>
+                          <span className="sm:hidden">{isZh ? "上页" : "Trước"}</span>
                         </Button>
 
                         {/* Page Numbers for Tablet & Desktop */}
@@ -1552,7 +1597,7 @@ function FacebookAdsSearchContent({
 
                         {/* Summary badge on Mobile */}
                         <span className="md:hidden text-xs font-bold text-slate-700 bg-white border border-slate-200 px-3.5 py-2.5 rounded-xl shadow-2xs">
-                          Trang {currentPage} / {totalPages}
+                          {isZh ? `第 ${currentPage} / ${totalPages} 页` : `Trang ${currentPage} / ${totalPages}`}
                         </span>
 
                         <Button
@@ -1561,10 +1606,10 @@ function FacebookAdsSearchContent({
                           disabled={currentPage === totalPages || loading}
                           onClick={() => handlePageChange(currentPage + 1)}
                           className="h-10 px-3 sm:px-4 cursor-pointer bg-white border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
-                          title="Sang trang kế tiếp"
+                          title={isZh ? "前往下一页" : "Sang trang kế tiếp"}
                         >
-                          <span className="hidden sm:inline">Trang sau</span>
-                          <span className="sm:hidden">Sau</span>
+                          <span className="hidden sm:inline">{isZh ? "下一页" : "Trang sau"}</span>
+                          <span className="sm:hidden">{isZh ? "下页" : "Sau"}</span>
                           <ChevronRight className="h-4 w-4 ml-1" />
                         </Button>
                       </div>

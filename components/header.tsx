@@ -7,10 +7,11 @@ import { usePathname } from "next/navigation"
 import { Button } from "@/components/ui/button"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
 import { useAuth } from "@/contexts/auth-context"
+import { useLanguage } from "@/contexts/language-context"
 import { supabase } from "@/lib/supabase"
 import { isAdminSubscriptionEnd } from "@/lib/search-quota"
 import { buildAuthPageUrl } from "@/lib/auth-redirect"
-import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck, Trash2, Bell } from "lucide-react"
+import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck, Trash2, Bell, Globe } from "lucide-react"
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +31,7 @@ import { toast } from "sonner"
 
 export function Header() {
   const { user, signOut, loading } = useAuth()
+  const { locale, setLocale, t } = useLanguage()
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [isAdminUser, setIsAdminUser] = useState(false)
   const pathname = usePathname()
@@ -59,24 +61,23 @@ export function Header() {
     try {
       const { error } = await signOut()
       if (error) {
-        toast.error(error.message || 'Đăng xuất thất bại')
+        toast.error(error.message || t.header.userMenu.logoutError)
       } else {
-        toast.success('Đăng xuất thành công')
+        toast.success(t.header.userMenu.logoutSuccess)
       }
     } catch (error) {
-      toast.error('Đã xảy ra lỗi không mong muốn')
+      toast.error(t.header.userMenu.logoutError)
     }
   }
 
   const navigationItems = [
-    { href: "/", icon: Search, label: "Trang chủ" },
-    { href: "/mkt", icon: TrendingUp, label: "Youtube Ads" },
-    { href: "/facebook-ads-search", icon: Video, label: "Facebook Ads" },
-    { href: "/winning-products", icon: Trophy, label: "Winning Products" },
-    { href: "/data-scraper", icon: Radar, label: "Quét dữ liệu", badge: "Sắp ra mắt" },
-    { href: "/tutorials", icon: MonitorPlay, label: "Hướng dẫn" },
-    { href: "/favorites", icon: Heart, label: "Yêu thích" },
-    ...(user ? [{ href: "/theo-doi", icon: Bell, label: "Theo dõi" }] : []),
+    { href: "/", icon: Search, label: t.header.nav.home },
+    { href: "/mkt", icon: TrendingUp, label: t.header.nav.youtubeAds },
+    { href: "/facebook-ads-search", icon: Video, label: t.header.nav.facebookAds },
+    { href: "/winning-products", icon: Trophy, label: t.header.nav.winningProducts },
+    { href: "/data-scraper", icon: Radar, label: t.header.nav.dataScraper, badge: "Sắp ra mắt" },
+    { href: "/favorites", icon: Heart, label: t.header.nav.favorites },
+    ...(user ? [{ href: "/theo-doi", icon: Bell, label: t.header.nav.theoDoi }] : []),
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
@@ -88,10 +89,10 @@ export function Header() {
         <div className="container px-4 md:px-6 lg:px-8 py-1.5 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold text-center">
           <Sparkles className="h-3.5 w-3.5 text-amber-200 fill-amber-200 shrink-0 hidden sm:inline" />
           <span className="truncate sm:whitespace-normal">
-            Ưu đãi hết 12/12: Unlimited từ <strong className="underline decoration-amber-200 underline-offset-2">79k–99k/th</strong> • Ultra 1-1 từ <strong className="underline decoration-amber-200 underline-offset-2">289k/th</strong>
+            {t.header.promoTextPrefix} <strong className="underline decoration-amber-200 underline-offset-2">79k–99k/th</strong> {t.header.promoTextMiddle} <strong className="underline decoration-amber-200 underline-offset-2">289k/th</strong>
           </span>
           <span className="shrink-0 rounded-full bg-slate-950/30 border border-white/25 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
-            Xem bảng giá →
+            {t.header.promoCta}
           </span>
         </div>
       </Link>
@@ -132,7 +133,7 @@ export function Header() {
                     <Sparkles className="h-3.5 w-3.5 text-indigo-400" />
                     <span>Lối tắt nhanh</span>
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-0.5">Dashboard, Blog & Tiếp thị</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">{t.header.logoMenu.subtitle}</p>
                 </div>
 
                 <DropdownMenuItem asChild className="focus:bg-indigo-600/15 focus:text-indigo-300 cursor-pointer rounded-lg p-2.5 transition-colors">
@@ -142,12 +143,12 @@ export function Header() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-white flex items-center gap-1.5">
-                        Bảng điều khiển
+                        {t.header.logoMenu.dashboard}
                         {pathname === "/dashboard" && (
                           <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate">Thống kê tài khoản & lịch sử</div>
+                      <div className="text-[11px] text-slate-400 truncate">{t.header.logoMenu.dashboardDesc}</div>
                     </div>
                   </Link>
                 </DropdownMenuItem>
@@ -159,12 +160,12 @@ export function Header() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-white flex items-center gap-1.5">
-                        Blog & Kiến thức
+                        {t.header.logoMenu.blog}
                         {pathname === "/blog" && (
                           <span className="h-1.5 w-1.5 rounded-full bg-sky-400" />
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate">Kinh nghiệm chạy Ads & cập nhật</div>
+                      <div className="text-[11px] text-slate-400 truncate">{t.header.logoMenu.blogDesc}</div>
                     </div>
                   </Link>
                 </DropdownMenuItem>
@@ -176,12 +177,31 @@ export function Header() {
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-sm font-semibold text-white flex items-center gap-1.5">
-                        Tiếp thị (Affiliate)
+                        {t.header.logoMenu.affiliate}
                         {pathname === "/affiliate" && (
                           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                         )}
                       </div>
-                      <div className="text-[11px] text-slate-400 truncate">Giới thiệu bạn bè & nhận hoa hồng</div>
+                      <div className="text-[11px] text-slate-400 truncate">{t.header.logoMenu.affiliateDesc}</div>
+                    </div>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild className="focus:bg-amber-600/15 focus:text-amber-300 cursor-pointer rounded-lg p-2.5 transition-colors">
+                  <Link href="/tutorials" className="flex items-center gap-3 w-full">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                      <MonitorPlay className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-white flex items-center gap-1.5">
+                        {t.header.nav.tutorials}
+                        {pathname === "/tutorials" && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {locale === "zh" ? "详细视频使用教程" : "Video hướng dẫn sử dụng chi tiết"}
+                      </div>
                     </div>
                   </Link>
                 </DropdownMenuItem>
@@ -191,7 +211,7 @@ export function Header() {
                 <DropdownMenuItem asChild className="focus:bg-slate-800/80 focus:text-white cursor-pointer rounded-lg px-3 py-2 text-xs text-slate-400 hover:text-white transition-colors">
                   <Link href="/" className="flex items-center gap-2">
                     <Search className="h-3.5 w-3.5" />
-                    <span>Về Trang chủ</span>
+                    <span>{t.header.logoMenu.backHome}</span>
                   </Link>
                 </DropdownMenuItem>
               </DropdownMenuContent>
@@ -295,7 +315,7 @@ export function Header() {
 
                 <div className="border-t border-slate-800 pt-3 space-y-1">
                   <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                    Hệ thống &amp; Nội dung
+                    {locale === "zh" ? "系统与内容" : "Hệ thống & Nội dung"}
                   </div>
                   <Link
                     href="/dashboard"
@@ -306,7 +326,7 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     <LayoutDashboard className="h-4 w-4 text-indigo-400 shrink-0" />
-                    <span>Bảng điều khiển</span>
+                    <span>{t.header.logoMenu.dashboard}</span>
                   </Link>
                   <Link
                     href="/blog"
@@ -317,7 +337,7 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     <NotebookText className="h-4 w-4 text-sky-400 shrink-0" />
-                    <span>Blog &amp; Kiến thức</span>
+                    <span>{t.header.logoMenu.blog}</span>
                   </Link>
                   <Link
                     href="/affiliate"
@@ -328,7 +348,18 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     <Gift className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span>Tiếp thị (Affiliate)</span>
+                    <span>{t.header.logoMenu.affiliate}</span>
+                  </Link>
+                  <Link
+                    href="/tutorials"
+                    className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/tutorials"
+                      ? 'text-amber-400 bg-amber-500/10 border border-amber-500/20'
+                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
+                      }`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <MonitorPlay className="h-4 w-4 text-amber-400 shrink-0" />
+                    <span>{t.header.nav.tutorials}</span>
                   </Link>
                   <Link
                     href="/pricing"
@@ -339,14 +370,14 @@ export function Header() {
                     onClick={() => setMobileMenuOpen(false)}
                   >
                     <TrendingUp className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span>Bảng giá</span>
+                    <span>{t.header.nav.pricing}</span>
                   </Link>
                 </div>
 
                 {user && (
                   <div className="border-t border-slate-800 pt-3 space-y-1">
                     <div className="px-3 pb-1 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                      Tài khoản
+                      {locale === "zh" ? "账户" : "Tài khoản"}
                     </div>
                     {isAdminUser && (
                       <Link
@@ -358,7 +389,7 @@ export function Header() {
                         onClick={() => setMobileMenuOpen(false)}
                       >
                         <ShieldCheck className="h-4 w-4 text-purple-400 shrink-0" />
-                        <span>Quản trị (Admin)</span>
+                        <span>{t.header.userMenu.admin}</span>
                       </Link>
                     )}
                     <Link
@@ -370,7 +401,7 @@ export function Header() {
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       <SlidersHorizontal className="h-4 w-4 text-indigo-400 shrink-0" />
-                      <span>Cá nhân hóa</span>
+                      <span>{t.header.userMenu.personalization}</span>
                     </Link>
                     <Link
                       href="/change-password"
@@ -381,7 +412,7 @@ export function Header() {
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       <User className="h-4 w-4 shrink-0" />
-                      <span>Đổi mật khẩu</span>
+                      <span>{t.header.userMenu.changePassword}</span>
                     </Link>
                     <Link
                       href="/settings/personalization#delete-account"
@@ -389,7 +420,7 @@ export function Header() {
                       onClick={() => setMobileMenuOpen(false)}
                     >
                       <Trash2 className="h-4 w-4 shrink-0" />
-                      <span>Xóa tài khoản</span>
+                      <span>{t.header.userMenu.deleteAccount}</span>
                     </Link>
                   </div>
                 )}
@@ -452,10 +483,22 @@ export function Header() {
             </SheetContent>
           </Sheet>
 
+          {/* Language Switcher (VI / 中文) */}
+          <button
+            type="button"
+            onClick={() => setLocale(locale === "vi" ? "zh" : "vi")}
+            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg border border-slate-700/80 bg-slate-900/90 hover:bg-slate-800 text-xs font-bold text-slate-200 hover:text-white transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+            title={t.header.languageLabel}
+            aria-label={t.header.languageLabel}
+          >
+            <Globe className="h-3.5 w-3.5 text-indigo-400 shrink-0" />
+            <span>{locale === "zh" ? "中文" : "VI"}</span>
+          </button>
+
           {/* Desktop Pricing Link - Hidden on mobile */}
           <Link href="/pricing" className="hidden xl:block shrink-0">
             <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-slate-900 whitespace-nowrap">
-              Bảng giá
+              {t.header.nav.pricing}
             </Button>
           </Link>
 
@@ -481,7 +524,7 @@ export function Header() {
                 <DropdownMenuLabel className="font-normal">
                   <div className="flex flex-col space-y-1">
                     <p className="text-sm font-medium leading-none text-white">
-                      {user.user_metadata?.full_name || 'Người dùng'}
+                      {user.user_metadata?.full_name || t.header.userMenu.defaultName}
                     </p>
                     <p className="text-xs leading-none text-slate-400">
                       {user.email}
@@ -492,26 +535,26 @@ export function Header() {
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/dashboard">
                     <LayoutDashboard className="mr-2 h-4 w-4" />
-                    Bảng điều khiển
+                    {t.header.logoMenu.dashboard}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/">
                     <Search className="mr-2 h-4 w-4" />
-                    Trang chủ
+                    {t.header.nav.home}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/mkt">
                     <TrendingUp className="mr-2 h-4 w-4 text-emerald-400" />
-                    YouTube Ads
+                    {t.header.nav.youtubeAds}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/facebook-ads-search" className="flex items-center justify-between w-full">
                     <div className="flex items-center">
                       <Video className="mr-2 h-4 w-4 text-cyan-400" />
-                      Facebook Ads
+                      {t.header.nav.facebookAds}
                     </div>
                   </Link>
                 </DropdownMenuItem>
@@ -519,7 +562,7 @@ export function Header() {
                   <Link href="/winning-products" className="flex items-center justify-between w-full">
                     <div className="flex items-center">
                       <Trophy className="mr-2 h-4 w-4 text-amber-400" />
-                      Winning Products
+                      {t.header.nav.winningProducts}
                     </div>
                     <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30">
                       Hot
@@ -529,13 +572,13 @@ export function Header() {
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/favorites">
                     <Heart className="mr-2 h-4 w-4" />
-                    Yêu thích
+                    {t.header.nav.favorites}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/affiliate">
                     <Gift className="mr-2 h-4 w-4 text-emerald-400" />
-                    Tiếp thị (Affiliate)
+                    {t.header.logoMenu.affiliate}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-slate-800" />
@@ -543,32 +586,32 @@ export function Header() {
                   <DropdownMenuItem asChild className="focus:bg-purple-500/20 focus:text-purple-300 cursor-pointer text-purple-300">
                     <Link href="/admin">
                       <ShieldCheck className="mr-2 h-4 w-4 text-purple-400" />
-                      Quản trị (Admin)
+                      {t.header.userMenu.admin}
                     </Link>
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/settings/personalization">
                     <SlidersHorizontal className="mr-2 h-4 w-4 text-indigo-400" />
-                    Cá nhân hóa
+                    {t.header.userMenu.personalization}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="focus:bg-slate-800 focus:text-white cursor-pointer">
                   <Link href="/change-password">
                     <User className="mr-2 h-4 w-4" />
-                    Đổi mật khẩu
+                    {t.header.userMenu.changePassword}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className="focus:bg-rose-500/20 focus:text-rose-300 cursor-pointer text-rose-400">
                   <Link href="/settings/personalization#delete-account">
                     <Trash2 className="mr-2 h-4 w-4" />
-                    Xóa tài khoản
+                    {t.header.userMenu.deleteAccount}
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuSeparator className="bg-slate-800" />
                 <DropdownMenuItem onClick={handleSignOut} className="focus:bg-rose-500/20 focus:text-rose-400 cursor-pointer text-rose-400">
                   <LogOut className="mr-2 h-4 w-4" />
-                  Đăng xuất
+                  {t.header.userMenu.logout}
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -577,12 +620,12 @@ export function Header() {
             <div className="hidden xl:flex items-center gap-2 shrink-0">
               <Link href={buildAuthPageUrl("/login", pathname)}>
                 <Button variant="ghost" size="sm" className="text-slate-300 hover:text-white hover:bg-slate-900 whitespace-nowrap">
-                  Đăng nhập
+                  {t.header.auth.login}
                 </Button>
               </Link>
               <Link href={buildAuthPageUrl("/register", pathname)}>
                 <Button size="sm" className="bg-indigo-600 text-white hover:bg-indigo-500 shadow-lg shadow-indigo-600/30 whitespace-nowrap">
-                  Đăng ký
+                  {t.header.auth.register}
                 </Button>
               </Link>
             </div>

@@ -1,4 +1,7 @@
+"use client";
+
 import Link from "next/link";
+import { useLanguage } from "@/contexts/language-context";
 import {
   Building2,
   Mail,
@@ -14,6 +17,7 @@ import {
 } from "lucide-react";
 
 export function SiteFooter() {
+  const { isZh } = useLanguage();
   return (
     <footer className="border-t border-slate-200 bg-white text-slate-700 relative z-10 selection:bg-rose-500 selection:text-white">
       {/* Upper Main Footer Grid */}
@@ -36,48 +40,50 @@ export function SiteFooter() {
             </div>
 
             <p className="text-xs text-slate-600 leading-relaxed max-w-sm">
-              Nền tảng phân tích và nghiên cứu dữ liệu quảng cáo số (Facebook Ads, YouTube Ads, TikTok Ads) hàng đầu cho Performance Marketers & Doanh nghiệp.
+              {isZh
+                ? "面向效果营销人员与企业的领先数字广告（Facebook Ads、YouTube Ads、TikTok Ads）数据分析与研究平台。"
+                : "Nền tảng phân tích và nghiên cứu dữ liệu quảng cáo số (Facebook Ads, YouTube Ads, TikTok Ads) hàng đầu cho Performance Marketers & Doanh nghiệp."}
             </p>
 
             {/* Official Enterprise Legal Information Box */}
             <div className="rounded-2xl border border-slate-200/90 bg-slate-50/80 p-4 space-y-2 text-xs text-slate-700 shadow-2xs">
               <div className="flex items-center gap-2 font-bold text-slate-900 text-[13px] border-b border-slate-200/80 pb-2">
                 <Building2 className="h-4 w-4 text-indigo-600 shrink-0" />
-                <span>CÔNG TY TNHH CÔNG NGHỆ SỐ QUICKBLACK</span>
+                <span>{isZh ? "QUICKBLACK 数字科技有限公司" : "CÔNG TY TNHH CÔNG NGHỆ SỐ QUICKBLACK"}</span>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 pt-1 text-[11.5px]">
                 <div>
-                  <span className="text-slate-500 font-medium">Mã số thuế:</span>{" "}
+                  <span className="text-slate-500 font-medium">{isZh ? "税号:" : "Mã số thuế:"}</span>{" "}
                   <strong className="text-slate-900 font-mono font-bold">0111005412</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-medium">Tình trạng:</span>{" "}
+                  <span className="text-slate-500 font-medium">{isZh ? "状态:" : "Tình trạng:"}</span>{" "}
                   <span className="inline-flex items-center gap-1 font-semibold text-emerald-700 bg-emerald-50 px-1.5 py-0.2 rounded border border-emerald-200">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Đang hoạt động
+                    {isZh ? "正常运营中" : "Đang hoạt động"}
                   </span>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-medium">Ngày hoạt động:</span>{" "}
+                  <span className="text-slate-500 font-medium">{isZh ? "成立日期:" : "Ngày hoạt động:"}</span>{" "}
                   <strong className="text-slate-900 font-mono">28/03/2025</strong>
                 </div>
                 <div>
-                  <span className="text-slate-500 font-medium">Nơi cấp:</span>{" "}
-                  <span className="text-slate-800 font-medium">Sở KH&ĐT TP Hà Nội</span>
+                  <span className="text-slate-500 font-medium">{isZh ? "发证机构:" : "Nơi cấp:"}</span>{" "}
+                  <span className="text-slate-800 font-medium">{isZh ? "河内市计划与投资局" : "Sở KH&ĐT TP Hà Nội"}</span>
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="text-slate-500 font-medium">Người đại diện:</span>{" "}
+                  <span className="text-slate-500 font-medium">{isZh ? "法定代表人:" : "Người đại diện:"}</span>{" "}
                   <strong className="text-slate-900 font-bold">TRẦN QUANG ĐỨC DŨNG</strong>
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="text-slate-500 font-medium">Tên quốc tế:</span>{" "}
+                  <span className="text-slate-500 font-medium">{isZh ? "英文名称:" : "Tên quốc tế:"}</span>{" "}
                   <span className="text-slate-800 font-medium">
                     QUICKBLACK DIGITAL TECHNOLOGY COMPANY LIMITED
                   </span>
                 </div>
                 <div className="sm:col-span-2">
-                  <span className="text-slate-500 font-medium">Tên viết tắt:</span>{" "}
+                  <span className="text-slate-500 font-medium">{isZh ? "简称:" : "Tên viết tắt:"}</span>{" "}
                   <span className="text-slate-800 font-medium">CÔNG TY QUICKBLACK</span>
                 </div>
               </div>
@@ -86,9 +92,11 @@ export function SiteFooter() {
                 <div className="flex items-start gap-1.5">
                   <MapPin className="h-3.5 w-3.5 text-rose-500 shrink-0 mt-0.5" />
                   <div>
-                    <span className="text-slate-500 font-medium">Địa chỉ trụ sở / Thuế:</span>{" "}
+                    <span className="text-slate-500 font-medium">{isZh ? "注册地址:" : "Địa chỉ trụ sở / Thuế:"}</span>{" "}
                     <span className="text-slate-900 font-medium">
-                      Ngõ 240, Phố Nguyễn Lân, Phường Phương Liệt, TP Hà Nội, Việt Nam
+                      {isZh
+                        ? "越南河内市芳烈坊阮麟街 240 巷"
+                        : "Ngõ 240, Phố Nguyễn Lân, Phường Phương Liệt, TP Hà Nội, Việt Nam"}
                     </span>
                   </div>
                 </div>
@@ -100,10 +108,12 @@ export function SiteFooter() {
           <div className="lg:col-span-4 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider font-mono text-slate-900">
               <Scale className="h-4 w-4 text-indigo-600" />
-              <span>Chính sách & Quy định pháp lý</span>
+              <span>{isZh ? "政策与法律合规" : "Chính sách & Quy định pháp lý"}</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Các điều khoản, chính sách bảo vệ người tiêu dùng và tuân thủ Nghị định pháp luật Việt Nam:
+              {isZh
+                ? "服务条款、消费者权益保护政策与相关法律法规合规说明："
+                : "Các điều khoản, chính sách bảo vệ người tiêu dùng và tuân thủ Nghị định pháp luật Việt Nam:"}
             </p>
 
             <ul className="space-y-2 pt-1 text-xs">
@@ -113,7 +123,7 @@ export function SiteFooter() {
                   className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 hover:translate-x-0.5 transition-all py-1 font-medium group"
                 >
                   <FileText className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors" />
-                  <span>Điều khoản dịch vụ & Chống Crawl</span>
+                  <span>{isZh ? "服务条款与反爬虫声明" : "Điều khoản dịch vụ & Chống Crawl"}</span>
                 </Link>
               </li>
               <li>
@@ -122,7 +132,11 @@ export function SiteFooter() {
                   className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 hover:translate-x-0.5 transition-all py-1 font-medium group"
                 >
                   <CreditCard className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors" />
-                  <span>Chính sách thanh toán & hoàn tiền (Bảo hành 1 tháng Unlimited)</span>
+                  <span>
+                    {isZh
+                      ? "付款与退款政策（Unlimited 套餐首月质保）"
+                      : "Chính sách thanh toán & hoàn tiền (Bảo hành 1 tháng Unlimited)"}
+                  </span>
                 </Link>
               </li>
               <li>
@@ -131,7 +145,9 @@ export function SiteFooter() {
                   className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 hover:translate-x-0.5 transition-all py-1 font-medium group"
                 >
                   <ShieldCheck className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors" />
-                  <span>Chính sách bảo mật (Theo NĐ 13/2023/NĐ-CP)</span>
+                  <span>
+                    {isZh ? "隐私政策（符合第 13/2023/ND-CP 号法令）" : "Chính sách bảo mật (Theo NĐ 13/2023/NĐ-CP)"}
+                  </span>
                 </Link>
               </li>
               <li>
@@ -140,7 +156,7 @@ export function SiteFooter() {
                   className="flex items-center gap-2 text-slate-700 hover:text-indigo-600 hover:translate-x-0.5 transition-all py-1 font-medium group"
                 >
                   <HelpCircle className="h-3.5 w-3.5 text-slate-400 group-hover:text-indigo-600 transition-colors" />
-                  <span>Quy trình tiếp nhận & giải quyết khiếu nại</span>
+                  <span>{isZh ? "投诉受理与处理流程" : "Quy trình tiếp nhận & giải quyết khiếu nại"}</span>
                 </Link>
               </li>
             </ul>
@@ -150,16 +166,20 @@ export function SiteFooter() {
           <div className="lg:col-span-3 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider font-mono text-slate-900">
               <Phone className="h-4 w-4 text-rose-600" />
-              <span>Hỗ trợ & CSKH 24/7</span>
+              <span>{isZh ? "7×24 客户支持" : "Hỗ trợ & CSKH 24/7"}</span>
             </div>
             <p className="text-xs text-slate-500 leading-relaxed">
-              Kênh liên hệ tiếp nhận thắc mắc kỹ thuật, thanh toán hoặc khiếu nại dịch vụ:
+              {isZh
+                ? "技术咨询、付款问题与服务投诉官方联系渠道："
+                : "Kênh liên hệ tiếp nhận thắc mắc kỹ thuật, thanh toán hoặc khiếu nại dịch vụ:"}
             </p>
 
             <div className="space-y-2.5 pt-1 text-xs">
               <div className="rounded-xl border border-slate-200/90 bg-white p-3 space-y-2">
                 <div>
-                  <span className="text-slate-400 text-[11px] block font-medium">Hotline hỗ trợ:</span>
+                  <span className="text-slate-400 text-[11px] block font-medium">
+                    {isZh ? "客服热线:" : "Hotline hỗ trợ:"}
+                  </span>
                   <a
                     href="tel:0388875102"
                     className="text-slate-900 font-mono font-black text-sm hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5"
@@ -170,7 +190,9 @@ export function SiteFooter() {
                 </div>
 
                 <div className="pt-1.5 border-t border-slate-100">
-                  <span className="text-slate-400 text-[11px] block font-medium">Email CSKH & Kỹ thuật:</span>
+                  <span className="text-slate-400 text-[11px] block font-medium">
+                    {isZh ? "客服与技术邮箱:" : "Email CSKH & Kỹ thuật:"}
+                  </span>
                   <a
                     href="mailto:business.quickblack@gmail.com"
                     className="text-slate-900 font-medium text-xs hover:text-indigo-600 transition-colors inline-flex items-center gap-1.5 break-all"
@@ -182,7 +204,8 @@ export function SiteFooter() {
               </div>
 
               <div className="text-[11px] text-slate-500 bg-slate-50 rounded-lg p-2 border border-slate-200/70">
-                <span className="font-semibold text-slate-700">Thời gian làm việc:</span> Thứ 2 – Thứ 7 (08:30 – 18:00). Hỗ trợ khẩn cấp qua Hotline 24/7.
+                <span className="font-semibold text-slate-700">{isZh ? "工作时间:" : "Thời gian làm việc:"}</span>{" "}
+                {isZh ? "周一至周六 (08:30 – 18:00)，紧急事务支持 7×24 热线。" : "Thứ 2 – Thứ 7 (08:30 – 18:00). Hỗ trợ khẩn cấp qua Hotline 24/7."}
               </div>
             </div>
           </div>
@@ -193,24 +216,32 @@ export function SiteFooter() {
       <div className="border-t border-slate-200 bg-slate-50/70 py-6">
         <div className="container max-w-6xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-slate-500 text-center md:text-left">
           <p>
-            © {new Date().getFullYear()} <strong>Ads Spy Tool</strong>. Bản quyền thuộc về{" "}
-            <strong>CÔNG TY TNHH CÔNG NGHỆ SỐ QUICKBLACK</strong> (MST: 0111005412).
+            © {new Date().getFullYear()} <strong>Ads Spy Tool</strong>.{" "}
+            {isZh ? (
+              <>
+                版权归 <strong>QUICKBLACK 数字科技有限公司</strong> 所有（税号：0111005412）。
+              </>
+            ) : (
+              <>
+                Bản quyền thuộc về <strong>CÔNG TY TNHH CÔNG NGHỆ SỐ QUICKBLACK</strong> (MST: 0111005412).
+              </>
+            )}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-slate-600">
             <Link href="/terms" className="hover:text-indigo-600 transition-colors">
-              Điều khoản
+              {isZh ? "服务条款" : "Điều khoản"}
             </Link>
             <span>•</span>
             <Link href="/refund-policy" className="hover:text-indigo-600 transition-colors">
-              Chính sách thanh toán
+              {isZh ? "付款政策" : "Chính sách thanh toán"}
             </Link>
             <span>•</span>
             <Link href="/privacy-policy" className="hover:text-indigo-600 transition-colors">
-              Bảo mật NĐ 13/2023
+              {isZh ? "隐私保护" : "Bảo mật NĐ 13/2023"}
             </Link>
             <span>•</span>
             <Link href="/complaint-handling" className="hover:text-indigo-600 transition-colors">
-              Giải quyết khiếu nại
+              {isZh ? "投诉处理" : "Giải quyết khiếu nại"}
             </Link>
           </div>
         </div>

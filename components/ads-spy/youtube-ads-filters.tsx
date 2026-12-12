@@ -8,6 +8,7 @@ import {
   SimpleStaticLanguageSelect,
 } from "@/components/simple-async-select";
 import { Globe, Languages, Grid3X3, Eye, Calendar, Sparkles } from "lucide-react";
+import { useLanguage } from "@/contexts/language-context";
 
 export interface YoutubeAdsFiltersProps {
   country: string;
@@ -38,6 +39,7 @@ export function YoutubeAdsFilters({
   dateTo,
   setDateTo,
 }: YoutubeAdsFiltersProps) {
+  const { isZh } = useLanguage();
   // Preset date ranges helper
   const handleDatePreset = (days: number | "all") => {
     if (days === "all") {
@@ -74,10 +76,10 @@ export function YoutubeAdsFilters({
       {/* Group 1: Nhắm mục tiêu */}
       <div className="space-y-3.5">
         <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-          Nhắm mục tiêu (Targeting)
+          {isZh ? "受众定向 (Targeting)" : "Nhắm mục tiêu (Targeting)"}
         </div>
 
-        <FilterField label="Quốc gia" icon={<Globe className="w-3.5 h-3.5 text-slate-400" />}>
+        <FilterField label={isZh ? "国家/地区" : "Quốc gia"} icon={<Globe className="w-3.5 h-3.5 text-slate-400" />}>
           <SimpleAsyncCountrySelect
             value={country}
             onValueChange={setCountry}
@@ -85,7 +87,7 @@ export function YoutubeAdsFilters({
           />
         </FilterField>
 
-        <FilterField label="Ngôn ngữ" icon={<Languages className="w-3.5 h-3.5 text-slate-400" />}>
+        <FilterField label={isZh ? "语言" : "Ngôn ngữ"} icon={<Languages className="w-3.5 h-3.5 text-slate-400" />}>
           <SimpleStaticLanguageSelect
             value={language}
             onValueChange={setLanguage}
@@ -93,7 +95,7 @@ export function YoutubeAdsFilters({
           />
         </FilterField>
 
-        <FilterField label="Danh mục ngành" icon={<Grid3X3 className="w-3.5 h-3.5 text-slate-400" />}>
+        <FilterField label={isZh ? "行业类目" : "Danh mục ngành"} icon={<Grid3X3 className="w-3.5 h-3.5 text-slate-400" />}>
           <SimpleAsyncCategorySelect
             value={category}
             onValueChange={setCategory}
@@ -107,15 +109,15 @@ export function YoutubeAdsFilters({
       {/* Group 2: Định dạng Video */}
       <div className="space-y-3.5">
         <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-          Định dạng Video
+          {isZh ? "视频格式" : "Định dạng Video"}
         </div>
 
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
-            <span>Trạng thái video</span>
+            <span>{isZh ? "视频状态" : "Trạng thái video"}</span>
             {showVideos === "unlisted" && (
               <span className="text-[10px] text-emerald-600 bg-emerald-50 px-1.5 py-0.2 rounded font-medium">
-                Khuyên dùng
+                {isZh ? "推荐" : "Khuyên dùng"}
               </span>
             )}
           </label>
@@ -129,7 +131,7 @@ export function YoutubeAdsFilters({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Video ẩn
+              {isZh ? "不公开视频" : "Video ẩn"}
             </button>
             <button
               type="button"
@@ -140,7 +142,7 @@ export function YoutubeAdsFilters({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Tất cả
+              {isZh ? "全部" : "Tất cả"}
             </button>
             <button
               type="button"
@@ -151,7 +153,7 @@ export function YoutubeAdsFilters({
                   : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              Công khai
+              {isZh ? "公开视频" : "Công khai"}
             </button>
           </div>
         </div>
@@ -162,7 +164,7 @@ export function YoutubeAdsFilters({
       {/* Group 3: Thời gian chạy quảng cáo */}
       <div className="space-y-3.5">
         <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-          Thời gian chạy ads
+          {isZh ? "广告投放时间" : "Thời gian chạy ads"}
         </div>
 
         {/* Quick Date Presets */}
@@ -176,7 +178,7 @@ export function YoutubeAdsFilters({
                 : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
-            7 ngày
+            {isZh ? "7 天" : "7 ngày"}
           </button>
           <button
             type="button"
@@ -187,7 +189,7 @@ export function YoutubeAdsFilters({
                 : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
-            30 ngày
+            {isZh ? "30 天" : "30 ngày"}
           </button>
           <button
             type="button"
@@ -198,7 +200,7 @@ export function YoutubeAdsFilters({
                 : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
-            90 ngày
+            {isZh ? "90 天" : "90 ngày"}
           </button>
           <button
             type="button"
@@ -209,14 +211,14 @@ export function YoutubeAdsFilters({
                 : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
             }`}
           >
-            Tất cả
+            {isZh ? "全部" : "Tất cả"}
           </button>
         </div>
 
         {/* Custom Date Inputs */}
         <div className="grid grid-cols-2 gap-2 pt-1">
           <div className="space-y-1">
-            <span className="text-[11px] text-slate-500 font-medium">Từ ngày</span>
+            <span className="text-[11px] text-slate-500 font-medium">{isZh ? "开始日期" : "Từ ngày"}</span>
             <div className="relative">
               <Input
                 type="date"
@@ -227,7 +229,7 @@ export function YoutubeAdsFilters({
             </div>
           </div>
           <div className="space-y-1">
-            <span className="text-[11px] text-slate-500 font-medium">Đến ngày</span>
+            <span className="text-[11px] text-slate-500 font-medium">{isZh ? "结束日期" : "Đến ngày"}</span>
             <div className="relative">
               <Input
                 type="date"

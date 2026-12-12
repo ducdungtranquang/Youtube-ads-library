@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { CountrySelect } from "./country-select";
 import { INDUSTRIES } from "@/lib/constants/industries";
+import { useLanguage } from "@/contexts/language-context";
 
 const spends = [
   { value: "VERY HIGH", label: "Rất cao (≥ $1.000)" },
@@ -76,6 +77,18 @@ export interface FacebookAdsFiltersProps {
 }
 
 export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
+  const { isZh } = useLanguage();
+
+  const spendsLocalized = useMemo(
+    () => [
+      { value: "VERY HIGH", label: isZh ? "极高 (≥ $1.000)" : "Rất cao (≥ $1.000)" },
+      { value: "HIGH", label: isZh ? "高 ($300 – $999)" : "Cao ($300 – $999)" },
+      { value: "MEDIUM", label: isZh ? "中等 ($50 – $299)" : "Trung bình ($50 – $299)" },
+      { value: "LOW", label: isZh ? "低 (< $50)" : "Thấp (< $50)" },
+    ],
+    [isZh]
+  );
+
   const toggleSpend = (value: string) => {
     // Chỉ chọn duy nhất 1 mức chi tiêu tại một thời điểm
     if (props.selectedSpends.includes(value)) {
@@ -107,7 +120,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
         <div className="flex items-center justify-between">
           <label className="text-[11px] font-bold text-indigo-700 uppercase tracking-wider font-mono flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Chiến lược </span>
+            <span>{isZh ? "投放策略" : "Chiến lược "}</span>
           </label>
           {props.selectedPreset && (
             <button
@@ -115,7 +128,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
               onClick={() => props.setSelectedPreset("")}
               className="text-[10px] text-indigo-600 hover:underline cursor-pointer"
             >
-              Bỏ chọn
+              {isZh ? "取消选择" : "Bỏ chọn"}
             </button>
           )}
         </div>
@@ -133,8 +146,8 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
             <div className="flex items-center gap-2">
               <span className="text-sm">⚡</span>
               <div>
-                <p className="text-xs font-bold leading-tight">Ads mới lên</p>
-                <p className="text-[10px] text-slate-500">Mới lên (&lt;= 5 ngày)</p>
+                <p className="text-xs font-bold leading-tight">{isZh ? "新上线广告" : "Ads mới lên"}</p>
+                <p className="text-[10px] text-slate-500">{isZh ? "刚上线 (<= 5 天)" : "Mới lên (<= 5 ngày)"}</p>
               </div>
             </div>
           </button>
@@ -151,8 +164,8 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
             <div className="flex items-center gap-2">
               <span className="text-sm">🚀</span>
               <div>
-                <p className="text-xs font-bold leading-tight">Sẵn sàng Scale</p>
-                <p className="text-[10px] text-slate-500">Tiềm năng tăng tốc ngân sách</p>
+                <p className="text-xs font-bold leading-tight">{isZh ? "准备放量" : "Sẵn sàng Scale"}</p>
+                <p className="text-[10px] text-slate-500">{isZh ? "极具扩量预算潜力" : "Tiềm năng tăng tốc ngân sách"}</p>
               </div>
             </div>
           </button>
@@ -169,8 +182,8 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
             <div className="flex items-center gap-2">
               <span className="text-sm">🏆</span>
               <div>
-                <p className="text-xs font-bold leading-tight">Quảng cáo bứt phá tuần</p>
-                <p className="text-[10px] text-slate-500">Chiến dịch bứt phá trong tuần</p>
+                <p className="text-xs font-bold leading-tight">{isZh ? "本周爆发广告" : "Quảng cáo bứt phá tuần"}</p>
+                <p className="text-[10px] text-slate-500">{isZh ? "本周表现突出的广告活动" : "Chiến dịch bứt phá trong tuần"}</p>
               </div>
             </div>
           </button>
@@ -184,7 +197,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
         <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-rose-600" />
-            <span>Quốc gia (Ưu tiên Việt Nam)</span>
+            <span>{isZh ? "国家/地区（优先越南）" : "Quốc gia (Ưu tiên Việt Nam)"}</span>
           </span>
           {props.selectedCountry && (
             <span className="text-[10px] font-mono font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.2 rounded">
@@ -205,7 +218,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
         <label className="text-xs font-bold text-slate-800 flex items-center justify-between">
           <span className="flex items-center gap-1.5">
             <ShoppingBag className="w-3.5 h-3.5 text-indigo-600" />
-            <span>Ngành hàng</span>
+            <span>{isZh ? "行业类目" : "Ngành hàng"}</span>
           </span>
           {props.selectedIndustry && (
             <button
@@ -213,7 +226,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
               onClick={() => props.setSelectedIndustry?.("")}
               className="text-[10px] text-indigo-600 hover:underline cursor-pointer"
             >
-              Bỏ chọn
+              {isZh ? "取消选择" : "Bỏ chọn"}
             </button>
           )}
         </label>
@@ -222,15 +235,15 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
           onValueChange={(val) => props.setSelectedIndustry?.(val === "ALL" ? "" : val)}
         >
           <SelectTrigger className="w-full h-8.5 text-xs bg-white border-slate-200 text-slate-800 shadow-2xs hover:bg-slate-50 rounded-lg">
-            <SelectValue placeholder="Tất cả ngành hàng" />
+            <SelectValue placeholder={isZh ? "所有行业" : "Tất cả ngành hàng"} />
           </SelectTrigger>
           <SelectContent className="bg-white border-slate-200 text-slate-800 shadow-xl max-h-64 text-xs">
             <SelectItem value="ALL" className="focus:bg-slate-100 cursor-pointer text-xs font-semibold">
-              Tất cả ngành hàng
+              {isZh ? "所有行业" : "Tất cả ngành hàng"}
             </SelectItem>
             {INDUSTRIES.map((ind) => (
               <SelectItem key={ind.value} value={ind.value} className="focus:bg-slate-100 cursor-pointer text-xs">
-                {ind.label}
+                {isZh ? ind.labelZh : ind.label}
               </SelectItem>
             ))}
           </SelectContent>
@@ -239,10 +252,10 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
         {/* Quick popular industry chips */}
         <div className="flex flex-wrap gap-1 pt-1">
           {[
-            { val: "beauty_health", label: "Làm đẹp" },
-            { val: "fashion", label: "Thời trang" },
-            { val: "electronics", label: "Điện tử" },
-            { val: "home_living", label: "Nhà cửa" },
+            { val: "beauty_health", label: isZh ? "美妆" : "Làm đẹp" },
+            { val: "fashion", label: isZh ? "时尚" : "Thời trang" },
+            { val: "electronics", label: isZh ? "电子" : "Điện tử" },
+            { val: "home_living", label: isZh ? "家居" : "Nhà cửa" },
           ].map((chip) => {
             const isChipActive = props.selectedIndustry === chip.val;
             return (
@@ -268,20 +281,20 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
       {/* GROUP 2: CẤP ĐỘ CHIẾN DỊCH (LEVEL & SCALING) */}
       <div className="space-y-3.5">
         <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-          Cấp độ & Hiệu năng
+          {isZh ? "层级与效果" : "Cấp độ & Hiệu năng"}
         </div>
 
         {/* Trạng thái quảng cáo (Active / Inactive) */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
             <Activity className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Trạng thái quảng cáo</span>
+            <span>{isZh ? "广告状态" : "Trạng thái quảng cáo"}</span>
           </label>
           <div className="grid grid-cols-3 gap-1">
             {[
-              { val: "", label: "Tất cả" },
-              { val: "true", label: "🟢 Đang chạy" },
-              { val: "false", label: "⚪ Đã tắt" },
+              { val: "", label: isZh ? "全部" : "Tất cả" },
+              { val: "true", label: isZh ? "🟢 投放中" : "🟢 Đang chạy" },
+              { val: "false", label: isZh ? "⚪ 已停投" : "⚪ Đã tắt" },
             ].map((st) => (
               <button
                 key={st.val}
@@ -302,10 +315,10 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
             <DollarSign className="w-3.5 h-3.5 text-emerald-500" />
-            <span>Mức chi tiêu ước tính</span>
+            <span>{isZh ? "预估消耗金额" : "Mức chi tiêu ước tính"}</span>
           </label>
           <div className="grid grid-cols-2 gap-1.5">
-            {spends.map((s) => {
+            {spendsLocalized.map((s) => {
               const active = props.selectedSpends.includes(s.value);
               return (
                 <button
@@ -330,18 +343,18 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
       {/* GROUP 3: TÌM THEO PAGE / TÊN MIỀN */}
       <div className="space-y-3.5">
         <div className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
-          Nguồn Fanpage & Domain
+          {isZh ? "主页与域名来源" : "Nguồn Fanpage & Domain"}
         </div>
 
         {/* Lọc theo Tên Fanpage */}
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
             <FileText className="w-3.5 h-3.5 text-slate-400" />
-            <span>Tên Fanpage</span>
+            <span>{isZh ? "主页名称" : "Tên Fanpage"}</span>
           </label>
           <Input
             type="text"
-            placeholder="Nhập tên Fanpage..."
+            placeholder={isZh ? "输入 Fanpage 名称..." : "Nhập tên Fanpage..."}
             value={props.pageName}
             onChange={(e) => props.setPageName(e.target.value)}
             className="h-8 px-2 text-xs bg-white border-slate-200 text-slate-800 shadow-2xs focus-visible:ring-indigo-500 rounded-lg"
@@ -352,11 +365,11 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
             <Store className="w-3.5 h-3.5 text-slate-400" />
-            <span>Tên miền (Domain / Web)</span>
+            <span>{isZh ? "域名 (Domain / Web)" : "Tên miền (Domain / Web)"}</span>
           </label>
           <Input
             type="text"
-            placeholder="vd: shopee.vn, myshopify.com..."
+            placeholder={isZh ? "例如: shopee.vn, myshopify.com..." : "vd: shopee.vn, myshopify.com..."}
             value={props.domain}
             onChange={(e) => props.setDomain(e.target.value)}
             className="h-8 px-2 text-xs bg-white border-slate-200 text-slate-800 shadow-2xs focus-visible:ring-indigo-500 rounded-lg"
@@ -367,7 +380,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
         <div className="space-y-1.5">
           <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
             <Calendar className="w-3.5 h-3.5 text-slate-400" />
-            <span>Thời gian xuất bản</span>
+            <span>{isZh ? "发布时间" : "Thời gian xuất bản"}</span>
           </label>
           <div className="flex flex-wrap gap-1">
             {[7, 30, 90].map((days) => (
@@ -385,14 +398,14 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
               onClick={() => handleDatePreset("all")}
               className="px-2 py-0.5 text-xs rounded border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
             >
-              Tất cả
+              {isZh ? "全部" : "Tất cả"}
             </button>
           </div>
 
           {/* Date range inputs */}
           <div className="grid grid-cols-2 gap-2 pt-1">
             <div className="space-y-1">
-              <span className="text-[10px] text-slate-500 font-medium">Từ ngày:</span>
+              <span className="text-[10px] text-slate-500 font-medium">{isZh ? "开始日期:" : "Từ ngày:"}</span>
               <Input
                 type="date"
                 value={props.publicDateFrom}
@@ -405,7 +418,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
               />
             </div>
             <div className="space-y-1">
-              <span className="text-[10px] text-slate-500 font-medium">Đến ngày:</span>
+              <span className="text-[10px] text-slate-500 font-medium">{isZh ? "结束日期:" : "Đến ngày:"}</span>
               <Input
                 type="date"
                 value={props.publicDateTo}
@@ -423,7 +436,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
           {props.publicDateFrom && props.publicDateTo && props.publicDateFrom > props.publicDateTo && (
             <div className="mt-1.5 p-2 rounded-lg bg-amber-50 border border-amber-200 text-[11px] text-amber-800 font-medium flex items-start gap-1.5 animate-in fade-in">
               <span className="text-amber-600 font-bold">⚠️</span>
-              <span>Ngày bắt đầu phải trước hoặc bằng ngày kết thúc. Vui lòng chọn lại.</span>
+              <span>{isZh ? "开始日期必须早于或等于结束日期，请重新选择。" : "Ngày bắt đầu phải trước hoặc bằng ngày kết thúc. Vui lòng chọn lại."}</span>
             </div>
           )}
         </div>

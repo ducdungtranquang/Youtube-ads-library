@@ -13,6 +13,7 @@ import { supabase } from "@/lib/supabase"
 import { SearchQuotaManager, isSubscriptionExpired, formatSubscriptionEndVi } from "@/lib/search-quota"
 import { Input } from "@/components/ui/input"
 import { toast } from "sonner"
+import { useLanguage } from "@/contexts/language-context"
 
 interface UserProfile {
   subscription_plan?: string | null;
@@ -24,13 +25,14 @@ interface UserProfile {
 }
 
 function DashboardPage() {
+  const { isZh } = useLanguage()
   const SUBSCRIPTION_MAP: Record<string, { label: string; color: string; limitText: string }> = {
-    free: { label: "Miễn phí", color: "text-slate-700 font-bold", limitText: "5 lượt/ngày" },
-    unlimited: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
-    ultra: { label: "Ultra (Hỗ trợ 1-1)", color: "text-amber-600 font-bold", limitText: "Không giới hạn (∞) + 1-1" },
-    personal: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
-    business: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
-    company: { label: "Không giới hạn", color: "text-indigo-600 font-bold", limitText: "Không giới hạn (∞)" },
+    free: { label: isZh ? "免费版" : "Miễn phí", color: "text-slate-700 font-bold", limitText: isZh ? "5 次/天" : "5 lượt/ngày" },
+    unlimited: { label: isZh ? "不限次套餐" : "Không giới hạn", color: "text-indigo-600 font-bold", limitText: isZh ? "无限次 (∞)" : "Không giới hạn (∞)" },
+    ultra: { label: isZh ? "Ultra (1对1支持)" : "Ultra (Hỗ trợ 1-1)", color: "text-amber-600 font-bold", limitText: isZh ? "无限次 (∞) + 1对1" : "Không giới hạn (∞) + 1-1" },
+    personal: { label: isZh ? "不限次套餐" : "Không giới hạn", color: "text-indigo-600 font-bold", limitText: isZh ? "无限次 (∞)" : "Không giới hạn (∞)" },
+    business: { label: isZh ? "不限次套餐" : "Không giới hạn", color: "text-indigo-600 font-bold", limitText: isZh ? "无限次 (∞)" : "Không giới hạn (∞)" },
+    company: { label: isZh ? "不限次套餐" : "Không giới hạn", color: "text-indigo-600 font-bold", limitText: isZh ? "无限次 (∞)" : "Không giới hạn (∞)" },
   };
   const { user } = useAuth()
   const { getFavoritesCounts, loading: countsLoading } = useFavorites()
@@ -116,14 +118,14 @@ function DashboardPage() {
       })
       const json = await res.json()
       if (json.success) {
-        toast.success(json.message || 'Áp dụng mã giới thiệu thành công!')
+        toast.success(json.message || (isZh ? '邀请码使用成功！' : 'Áp dụng mã giới thiệu thành công!'))
         setDbProfile(prev => ({ ...(prev || {}), referred_by: json.referred_by || inputReferralCode.trim().toUpperCase() }))
         setInputReferralCode('')
       } else {
-        toast.error(json.message || 'Không thể áp dụng mã giới thiệu.')
+        toast.error(json.message || (isZh ? '无法应用该邀请码。' : 'Không thể áp dụng mã giới thiệu.'))
       }
     } catch {
-      toast.error('Đã xảy ra lỗi khi liên kết mã giới thiệu.')
+      toast.error(isZh ? '绑定邀请码时发生错误。' : 'Đã xảy ra lỗi khi liên kết mã giới thiệu.')
     } finally {
       setIsApplyingRef(false)
     }
@@ -156,13 +158,15 @@ function DashboardPage() {
           <div className="mx-auto max-w-3xl text-center">
             <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-indigo-50 border border-indigo-200 px-4 py-1.5 text-xs font-bold text-indigo-700 uppercase tracking-wider shadow-2xs">
               <Sparkles className="h-4 w-4 text-indigo-600" />
-              Bảng điều khiển
+              {isZh ? "控制面板" : "Bảng điều khiển"}
             </div>
             <h1 className="mb-4 text-3xl font-black tracking-tight text-slate-900 md:text-5xl lg:text-5xl leading-tight">
-              Chào mừng trở lại!
+              {isZh ? "欢迎回来！" : "Chào mừng trở lại!"}
             </h1>
             <p className="text-base md:text-lg text-slate-600 max-w-xl mx-auto leading-relaxed">
-              Quản lý tài khoản, theo dõi quota tìm kiếm và các chiến dịch quảng cáo đã lưu một cách trực quan, chính xác.
+              {isZh
+                ? "直观、精准地管理您的账户、追踪每日搜索配额及已收藏的广告活动。"
+                : "Quản lý tài khoản, theo dõi quota tìm kiếm và các chiến dịch quảng cáo đã lưu một cách trực quan, chính xác."}
             </p>
           </div>
         </div>
@@ -175,14 +179,18 @@ function DashboardPage() {
             <div className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-rose-900 shadow-2xs">
               <div className="space-y-0.5">
                 <p className="font-bold text-rose-950">
-                  ⚠️ Gói Unlimited của bạn đã hết hạn vào ngày {formatSubscriptionEndVi(dbProfile.subscription_end)}
+                  {isZh
+                    ? `⚠️ 您的 Unlimited 套餐已于 ${formatSubscriptionEndVi(dbProfile.subscription_end)} 到期`
+                    : `⚠️ Gói Unlimited của bạn đã hết hạn vào ngày ${formatSubscriptionEndVi(dbProfile.subscription_end)}`}
                 </p>
                 <p className="text-xs text-rose-700">
-                  Tài khoản hiện quay về gói Miễn phí (giới hạn 5 lượt tìm kiếm/ngày và tạm khóa kho Winning Products).
+                  {isZh
+                    ? "账户已恢复为免费版（每日限搜 5 次，并暂时锁定 Winning Products 爆款库）。"
+                    : "Tài khoản hiện quay về gói Miễn phí (giới hạn 5 lượt tìm kiếm/ngày và tạm khóa kho Winning Products)."}
                 </p>
               </div>
               <Button asChild size="sm" className="h-9 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold shrink-0">
-                <Link href="/pricing">Gia hạn Unlimited ngay</Link>
+                <Link href="/pricing">{isZh ? "立即续费 Unlimited" : "Gia hạn Unlimited ngay"}</Link>
               </Button>
             </div>
           )}
@@ -201,14 +209,18 @@ function DashboardPage() {
                 <div className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs sm:text-sm text-amber-950 shadow-2xs">
                   <div className="space-y-0.5">
                     <p className="font-bold">
-                      ⏳ Gói Unlimited của bạn sắp hết hạn vào ngày {formatSubscriptionEndVi(dbProfile.subscription_end)} (còn {daysLeft} ngày)
+                      {isZh
+                        ? `⏳ 您的 Unlimited 套餐将于 ${formatSubscriptionEndVi(dbProfile.subscription_end)} 到期（剩余 ${daysLeft} 天）`
+                        : `⏳ Gói Unlimited của bạn sắp hết hạn vào ngày ${formatSubscriptionEndVi(dbProfile.subscription_end)} (còn ${daysLeft} ngày)`}
                     </p>
                     <p className="text-xs text-amber-800">
-                      Gia hạn sớm để không bị gián đoạn tìm kiếm không giới hạn và kho Winning Products.
+                      {isZh
+                        ? "提前续费以免影响无限次搜索与 Winning Products 爆款库使用。"
+                        : "Gia hạn sớm để không bị gián đoạn tìm kiếm không giới hạn và kho Winning Products."}
                     </p>
                   </div>
                   <Button asChild size="sm" className="h-9 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold shrink-0">
-                    <Link href="/pricing">Gia hạn ngay</Link>
+                    <Link href="/pricing">{isZh ? "立即续费" : "Gia hạn ngay"}</Link>
                   </Button>
                 </div>
               );
@@ -224,7 +236,7 @@ function DashboardPage() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider whitespace-nowrap">Email</p>
-                  <p className="font-bold text-slate-900 truncate text-sm mt-0.5">{user?.email || 'Chưa đăng nhập'}</p>
+                  <p className="font-bold text-slate-900 truncate text-sm mt-0.5">{user?.email || (isZh ? '未登录' : 'Chưa đăng nhập')}</p>
                 </div>
               </CardContent>
             </Card>
@@ -236,7 +248,9 @@ function DashboardPage() {
                   <BadgeCheck className="h-5 w-5 text-purple-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider whitespace-nowrap">Gói dịch vụ</p>
+                  <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider whitespace-nowrap">
+                    {isZh ? "当前套餐" : "Gói dịch vụ"}
+                  </p>
                   {loading && !dbProfile ? (
                     <div className="h-5 w-24 bg-slate-200 animate-pulse rounded-md mt-1" />
                   ) : (
@@ -253,7 +267,7 @@ function DashboardPage() {
                         {normalizedPlan === "free" && (
                           <Link href="/pricing" className="flex-shrink-0">
                             <span className="inline-flex items-center text-[11px] font-bold text-indigo-600 hover:text-white bg-indigo-50 hover:bg-indigo-600 border border-indigo-200/80 px-2 py-0.5 rounded-full transition-all duration-200 shadow-2xs whitespace-nowrap">
-                              Nâng cấp Unlimited ↑
+                              {isZh ? "升级 Unlimited ↑" : "Nâng cấp Unlimited ↑"}
                             </span>
                           </Link>
                         )}
@@ -262,11 +276,13 @@ function DashboardPage() {
                         <p className="text-[11px] text-slate-500 font-medium">
                           {isSubscriptionExpired(dbProfile.subscription_end) ? (
                             <span className="text-rose-600 font-semibold">
-                              Đã hết hạn Unlimited ngày {formatSubscriptionEndVi(dbProfile.subscription_end)}
+                              {isZh
+                                ? `Unlimited 已于 ${formatSubscriptionEndVi(dbProfile.subscription_end)} 到期`
+                                : `Đã hết hạn Unlimited ngày ${formatSubscriptionEndVi(dbProfile.subscription_end)}`}
                             </span>
                           ) : normalizedPlan !== "free" ? (
                             <span>
-                              Hạn sử dụng đến:{" "}
+                              {isZh ? "有效期至：" : "Hạn sử dụng đến:"}{" "}
                               <strong className="text-slate-800">
                                 {formatSubscriptionEndVi(dbProfile.subscription_end)}
                               </strong>
@@ -287,15 +303,17 @@ function DashboardPage() {
                   <Search className="h-5 w-5 text-indigo-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider whitespace-nowrap">Tìm kiếm hôm nay</p>
+                  <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider whitespace-nowrap">
+                    {isZh ? "今日搜索次数" : "Tìm kiếm hôm nay"}
+                  </p>
                   <p className="font-black text-slate-900 text-sm mt-0.5 truncate">
                     {!mounted || (loading && !dbProfile) ? (
                       <span className="inline-block h-5 w-28 bg-slate-200 animate-pulse rounded-md mt-0.5" />
                     ) : isUnlimited ? (
-                      <span className="text-purple-600 font-bold">Không giới hạn ∞</span>
+                      <span className="text-purple-600 font-bold">{isZh ? "无限次 ∞" : "Không giới hạn ∞"}</span>
                     ) : (
                       <span>
-                        <span className="text-indigo-600">{searchesRemaining}</span> / {planLimit} còn lại
+                        <span className="text-indigo-600">{searchesRemaining}</span> / {planLimit} {isZh ? "次剩余" : "còn lại"}
                       </span>
                     )}
                   </p>
@@ -310,7 +328,9 @@ function DashboardPage() {
                   <Heart className="h-5 w-5 text-rose-600" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider whitespace-nowrap">Tổng yêu thích</p>
+                  <p className="text-[11px] text-slate-500 font-semibold uppercase tracking-wider whitespace-nowrap">
+                    {isZh ? "收藏总数" : "Tổng yêu thích"}
+                  </p>
                   <p className="font-black text-slate-900 text-base mt-0.5">
                     {loading ? <Loader2 className="inline h-4 w-4 animate-spin text-slate-400" /> : totalFavorites}
                   </p>
@@ -328,8 +348,12 @@ function DashboardPage() {
                     <Heart className="h-6 w-6" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl font-bold text-slate-900">Mục đã lưu</CardTitle>
-                    <CardDescription className="text-slate-500 text-xs">Chi tiết các tài nguyên đã đánh dấu bookmark</CardDescription>
+                    <CardTitle className="text-xl font-bold text-slate-900">
+                      {isZh ? "已收藏项目" : "Mục đã lưu"}
+                    </CardTitle>
+                    <CardDescription className="text-slate-500 text-xs">
+                      {isZh ? "已标记收藏的各类资源明细" : "Chi tiết các tài nguyên đã đánh dấu bookmark"}
+                    </CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -370,7 +394,7 @@ function DashboardPage() {
                       <Star className="h-5 w-5 text-amber-600" />
                     </div>
                     <div>
-                      <p className="text-xs text-slate-500 font-medium">Thương hiệu</p>
+                      <p className="text-xs text-slate-500 font-medium">{isZh ? "品牌" : "Thương hiệu"}</p>
                       <p className="font-extrabold text-slate-900 text-lg">{counts.brand}</p>
                     </div>
                   </div>
@@ -386,8 +410,12 @@ function DashboardPage() {
                     <Zap className="h-6 w-6" />
                   </div>
                   <div>
-                    <CardTitle className="text-xl font-bold text-slate-900">Truy cập nhanh</CardTitle>
-                    <CardDescription className="text-slate-500 text-xs">Các công cụ Nghiên cứu chính</CardDescription>
+                    <CardTitle className="text-xl font-bold text-slate-900">
+                      {isZh ? "快捷入口" : "Truy cập nhanh"}
+                    </CardTitle>
+                    <CardDescription className="text-slate-500 text-xs">
+                      {isZh ? "核心广告研究工具" : "Các công cụ Nghiên cứu chính"}
+                    </CardDescription>
                   </div>
                 </div>
               </CardHeader>
@@ -398,8 +426,12 @@ function DashboardPage() {
                       <Trophy className="h-5 w-5 text-amber-600 group-hover:text-white transition-colors" />
                     </div>
                     <div className="flex-1">
-                      <p className="font-bold text-slate-900 group-hover:text-amber-600 transition-colors text-sm">Kho Sản Phẩm Win (Winning Products)</p>
-                      <p className="text-xs text-slate-500">500+ Sản phẩm win thị trường VN &amp; Global, kèm link ads &amp; landing</p>
+                      <p className="font-bold text-slate-900 group-hover:text-amber-600 transition-colors text-sm">
+                        {isZh ? "爆款产品库 (Winning Products)" : "Kho Sản Phẩm Win (Winning Products)"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {isZh ? "500+ 越南及全球爆款，附带广告与落地页链接" : "500+ Sản phẩm win thị trường VN & Global, kèm link ads & landing"}
+                      </p>
                     </div>
                     <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-amber-600 group-hover:translate-x-1 transition-all" />
                   </div>
@@ -411,8 +443,12 @@ function DashboardPage() {
                       <TrendingUp className="h-5 w-5 text-purple-600 group-hover:text-white transition-colors" />
                     </div>
                     <div className="flex-1">
-                      <p className="font-bold text-slate-900 group-hover:text-purple-600 transition-colors text-sm">YouTube Ads Chuyên Sâu</p>
-                      <p className="text-xs text-slate-500">Nghiên cứu Spend, kịch bản video, hook 3s</p>
+                      <p className="font-bold text-slate-900 group-hover:text-purple-600 transition-colors text-sm">
+                        {isZh ? "YouTube Ads 深度分析" : "YouTube Ads Chuyên Sâu"}
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        {isZh ? "研究广告消耗、视频脚本与前 3 秒钩子" : "Nghiên cứu Spend, kịch bản video, hook 3s"}
+                      </p>
                     </div>
                     <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-purple-600 group-hover:translate-x-1 transition-all" />
                   </div>
@@ -426,9 +462,10 @@ function DashboardPage() {
                     <div className="flex-1">
                       <div className="flex items-center gap-2">
                         <p className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors text-sm">Facebook Ads Spy</p>
-                        {/* <span className="text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-xs">1/11</span> */}
                       </div>
-                      <p className="text-xs text-slate-500">Xem Spend, Reach, nhân bản và vít nhóm</p>
+                      <p className="text-xs text-slate-500">
+                        {isZh ? "查看预估消耗、触达量、复制数与扩量情况" : "Xem Spend, Reach, nhân bản và vít nhóm"}
+                      </p>
                     </div>
                     <ArrowRight className="h-5 w-5 text-slate-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
                   </div>
@@ -447,19 +484,23 @@ function DashboardPage() {
                   </div>
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <h3 className="text-lg font-bold text-white">Chương Trình Đối Tác Tiếp Thị (Affiliate)</h3>
+                      <h3 className="text-lg font-bold text-white">
+                        {isZh ? "推广联盟合作伙伴计划 (Affiliate)" : "Chương Trình Đối Tác Tiếp Thị (Affiliate)"}
+                      </h3>
                       <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-400 text-slate-950">
-                        Hoa hồng 20%
+                        {isZh ? "20% 佣金" : "Hoa hồng 20%"}
                       </span>
                     </div>
                     <p className="text-xs sm:text-sm text-slate-300 max-w-xl">
-                      Nhận 20% hoa hồng trọn đời trên mọi đơn hàng nâng cấp trả phí từ người dùng bạn giới thiệu. Cookie lưu 30 ngày, rút tiền tự động về ngân hàng.
+                      {isZh
+                        ? "您推荐的用户每次付费升级，均可获得 20% 终身佣金。Cookie 保留 30 天，支持自动提现至银行卡。"
+                        : "Nhận 20% hoa hồng trọn đời trên mọi đơn hàng nâng cấp trả phí từ người dùng bạn giới thiệu. Cookie lưu 30 ngày, rút tiền tự động về ngân hàng."}
                     </p>
                   </div>
                 </div>
                 <Button asChild className="shrink-0 h-11 px-6 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-md shadow-emerald-950 cursor-pointer">
                   <Link href="/affiliate">
-                    Lấy Link Tiếp Thị Ngay
+                    {isZh ? "立即获取推广链接" : "Lấy Link Tiếp Thị Ngay"}
                     <ArrowRight className="ml-1.5 h-4 w-4" />
                   </Link>
                 </Button>
@@ -471,7 +512,7 @@ function DashboardPage() {
                   <div className="flex items-center gap-2 text-emerald-400 font-medium">
                     <Check className="h-4 w-4" />
                     <span>
-                      Tài khoản đã liên kết mã giới thiệu:{" "}
+                      {isZh ? "账户已绑定邀请码：" : "Tài khoản đã liên kết mã giới thiệu:"}{" "}
                       <strong className="font-mono text-white bg-slate-800 px-2 py-0.5 rounded-md border border-slate-700">
                         {dbProfile.referred_by}
                       </strong>
@@ -481,12 +522,14 @@ function DashboardPage() {
                   <>
                     <div className="flex items-center gap-2 text-slate-300">
                       <Gift className="h-4 w-4 text-emerald-400 shrink-0" />
-                      <span>Bạn có mã giới thiệu từ bạn bè? Nhập mã để nhận ưu đãi:</span>
+                      <span>
+                        {isZh ? "有好友分享的邀请码？输入即可享受专属优惠：" : "Bạn có mã giới thiệu từ bạn bè? Nhập mã để nhận ưu đãi:"}
+                      </span>
                     </div>
                     <form onSubmit={handleApplyReferral} className="flex items-center gap-2 w-full sm:w-auto">
                       <Input
                         type="text"
-                        placeholder="VD: ADS888"
+                        placeholder={isZh ? "例如: ADS888" : "VD: ADS888"}
                         value={inputReferralCode}
                         onChange={(e) => setInputReferralCode(e.target.value.toUpperCase().trim())}
                         maxLength={20}
@@ -498,7 +541,7 @@ function DashboardPage() {
                         disabled={isApplyingRef || !inputReferralCode.trim()}
                         className="h-9 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-xs cursor-pointer shadow-xs disabled:opacity-50"
                       >
-                        {isApplyingRef ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Áp dụng"}
+                        {isApplyingRef ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : (isZh ? "应用" : "Áp dụng")}
                       </Button>
                     </form>
                   </>
@@ -515,8 +558,12 @@ function DashboardPage() {
                   <BookOpen className="h-6 w-6" />
                 </div>
                 <div>
-                  <CardTitle className="text-xl font-bold text-slate-900">Hướng dẫn sử dụng</CardTitle>
-                  <CardDescription className="text-slate-500 text-xs">Quy trình 4 bước khai thác nền tảng hiệu quả</CardDescription>
+                  <CardTitle className="text-xl font-bold text-slate-900">
+                    {isZh ? "使用指南" : "Hướng dẫn sử dụng"}
+                  </CardTitle>
+                  <CardDescription className="text-slate-500 text-xs">
+                    {isZh ? "4 步高效挖掘爆款广告流程" : "Quy trình 4 bước khai thác nền tảng hiệu quả"}
+                  </CardDescription>
                 </div>
               </div>
             </CardHeader>
@@ -527,8 +574,12 @@ function DashboardPage() {
                     1
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900 text-base">Tìm kiếm mục tiêu</p>
-                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">Sử dụng thanh tìm kiếm để tra cứu quảng cáo, chiến dịch theo từ khóa, URL hoặc ID thương hiệu đối thủ.</p>
+                    <p className="font-bold text-slate-900 text-base">{isZh ? "搜索目标" : "Tìm kiếm mục tiêu"}</p>
+                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                      {isZh
+                        ? "使用搜索栏按关键词、落地页网址或竞品品牌 ID 查找广告与投放活动。"
+                        : "Sử dụng thanh tìm kiếm để tra cứu quảng cáo, chiến dịch theo từ khóa, URL hoặc ID thương hiệu đối thủ."}
+                    </p>
                   </div>
                 </div>
 
@@ -537,8 +588,12 @@ function DashboardPage() {
                     2
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900 text-base">Lọc & Nghiên cứu kết quả</p>
-                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">Áp dụng các bộ lọc chuyên sâu theo danh mục, quốc gia, và mốc thời gian để tìm ra mẫu ads đang vít tiền mạnh.</p>
+                    <p className="font-bold text-slate-900 text-base">{isZh ? "筛选与分析结果" : "Lọc & Nghiên cứu kết quả"}</p>
+                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                      {isZh
+                        ? "运用行业、国家与时间筛选器，锁定正在大预算扩量的爆款广告。"
+                        : "Áp dụng các bộ lọc chuyên sâu theo danh mục, quốc gia, và mốc thời gian để tìm ra mẫu ads đang vít tiền mạnh."}
+                    </p>
                   </div>
                 </div>
 
@@ -547,8 +602,12 @@ function DashboardPage() {
                     3
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900 text-base">Lưu yêu thích</p>
-                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">Đánh dấu (bookmark) lại các mẫu creative hoặc offers chất lượng cao để tiện tra cứu và phân tích nhóm sau này.</p>
+                    <p className="font-bold text-slate-900 text-base">{isZh ? "收藏保存" : "Lưu yêu thích"}</p>
+                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                      {isZh
+                        ? "将高转化创意素材或优质 Offer 加入收藏夹，便于后续团队复盘参考。"
+                        : "Đánh dấu (bookmark) lại các mẫu creative hoặc offers chất lượng cao để tiện tra cứu và phân tích nhóm sau này."}
+                    </p>
                   </div>
                 </div>
 
@@ -557,8 +616,12 @@ function DashboardPage() {
                     4
                   </div>
                   <div>
-                    <p className="font-bold text-slate-900 text-base">Nhân bản & Scale</p>
-                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">Học hỏi cấu trúc kịch bản Hook 3s, phễu landing page của đối thủ để tối ưu hóa ROI cho chiến dịch của bạn.</p>
+                    <p className="font-bold text-slate-900 text-base">{isZh ? "复制与放量" : "Nhân bản & Scale"}</p>
+                    <p className="text-sm text-slate-600 mt-1 leading-relaxed">
+                      {isZh
+                        ? "拆解竞品前 3 秒钩子脚本与落地页漏斗，持续优化自身广告投放 ROI。"
+                        : "Học hỏi cấu trúc kịch bản Hook 3s, phễu landing page của đối thủ để tối ưu hóa ROI cho chiến dịch của bạn."}
+                    </p>
                   </div>
                 </div>
               </div>
@@ -569,7 +632,11 @@ function DashboardPage() {
 
       <footer className="border-t border-slate-200 py-8 mt-12 bg-white">
         <div className="container text-center text-sm text-slate-500">
-          <p>© 2026 Ads Spy Tool. Nền tảng phân tích và Nghiên cứu quảng cáo hàng đầu cho Performance Marketers.</p>
+          <p>
+            {isZh
+              ? "© 2026 Ads Spy Tool. 面向效果营销人员的专业广告数据分析与研究平台。"
+              : "© 2026 Ads Spy Tool. Nền tảng phân tích và Nghiên cứu quảng cáo hàng đầu cho Performance Marketers."}
+          </p>
         </div>
       </footer>
     </div>

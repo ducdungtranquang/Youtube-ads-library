@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/command'
 import { useAsyncSelect } from '@/hooks/use-async-select'
 import languagesData from '@/data/languages.json'
+import { useLanguage } from '@/contexts/language-context'
 
 interface SimpleAsyncSelectProps {
   type: 'countries' | 'languages' | 'categories'
@@ -38,6 +39,7 @@ export function SimpleAsyncSelect({
   searchPlaceholder = 'Search...',
   className
 }: SimpleAsyncSelectProps) {
+  const { isZh } = useLanguage()
   const [open, setOpen] = useState(false)
   
   const {
@@ -64,13 +66,13 @@ export function SimpleAsyncSelect({
 
   const getDisplayValue = () => {
     if (type === 'countries') {
-      if (value === '0') return 'All Countries'
+      if (value === '0') return isZh ? '全部国家' : 'Tất cả quốc gia'
       return selectedItem?.name || placeholder
     } else if (type === 'languages') {
-      if (value === 'all') return 'All Languages'  
+      if (value === 'all') return isZh ? '全部语言' : 'Tất cả ngôn ngữ'
       return selectedItem?.name || placeholder
     } else if (type === 'categories') {
-      if (value === 'all' || value === '0') return 'All Categories'
+      if (value === 'all' || value === '0') return isZh ? '全部类目' : 'Tất cả danh mục'
       return selectedItem?.name || placeholder
     }
     return placeholder
@@ -133,7 +135,7 @@ export function SimpleAsyncSelect({
               {loading && data.length === 0 && (
                 <div className="flex items-center justify-center p-4">
                   <Loader2 className="h-4 w-4 animate-spin mr-2" />
-                  <span className="text-sm text-muted-foreground">Loading...</span>
+                  <span className="text-sm text-muted-foreground">{isZh ? '加载中...' : 'Đang tải...'}</span>
                 </div>
               )}
 
@@ -144,7 +146,7 @@ export function SimpleAsyncSelect({
               )}
 
               {!loading && !error && data.length === 0 && searchTerm && (
-                <CommandEmpty>No results found</CommandEmpty>
+                <CommandEmpty>{isZh ? '未找到结果' : 'Không tìm thấy kết quả'}</CommandEmpty>
               )}
 
               <CommandGroup>
@@ -192,6 +194,7 @@ export function SimpleAsyncSelect({
 
 // Static Language Select Component
 export function SimpleStaticLanguageSelect(props: Omit<SimpleAsyncSelectProps, 'type'>) {
+  const { isZh } = useLanguage()
   const [open, setOpen] = useState(false)
   const [searchTerm, setSearchTerm] = useState('')
 
@@ -204,10 +207,10 @@ export function SimpleStaticLanguageSelect(props: Omit<SimpleAsyncSelectProps, '
 
     // Add "All Languages" option at the beginning
     return [
-      { code: 'all', name: 'All Languages' },
+      { code: 'all', name: isZh ? '全部语言' : 'Tất cả ngôn ngữ' },
       ...languageArray
     ]
-  }, [])
+  }, [isZh])
 
   // Filter languages based on search term
   const filteredLanguages = React.useMemo(() => {
@@ -222,8 +225,8 @@ export function SimpleStaticLanguageSelect(props: Omit<SimpleAsyncSelectProps, '
   const selectedItem = languages.find(item => item.code === props.value)
 
   const getDisplayValue = () => {
-    if (props.value === 'all') return 'All Languages'
-    return selectedItem?.name || props.placeholder || 'All Languages'
+    if (props.value === 'all') return isZh ? '全部语言' : 'Tất cả ngôn ngữ'
+    return selectedItem?.name || props.placeholder || (isZh ? '全部语言' : 'Tất cả ngôn ngữ')
   }
 
   const handleSelect = (currentValue: string) => {
@@ -255,14 +258,14 @@ export function SimpleStaticLanguageSelect(props: Omit<SimpleAsyncSelectProps, '
         <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0">
           <Command shouldFilter={false}>
             <CommandInput
-              placeholder={props.searchPlaceholder || "Search languages..."}
+              placeholder={props.searchPlaceholder || (isZh ? "搜索语言..." : "Tìm ngôn ngữ...")}
               value={searchTerm}
               onValueChange={setSearchTerm}
             />
 
             <CommandList>
               {filteredLanguages.length === 0 && searchTerm && (
-                <CommandEmpty>No results found</CommandEmpty>
+                <CommandEmpty>{isZh ? '未找到结果' : 'Không tìm thấy kết quả'}</CommandEmpty>
               )}
 
               <CommandGroup>
@@ -287,36 +290,39 @@ export function SimpleStaticLanguageSelect(props: Omit<SimpleAsyncSelectProps, '
 
 // Specialized components
 export function SimpleAsyncCountrySelect(props: Omit<SimpleAsyncSelectProps, 'type'>) {
+  const { isZh } = useLanguage()
   return (
     <SimpleAsyncSelect
       {...props}
       type="countries"
       icon={<Globe className="w-4 h-4" />}
-      placeholder="All Countries"
-      searchPlaceholder="Search countries..."
+      placeholder={isZh ? "全部国家" : "Tất cả quốc gia"}
+      searchPlaceholder={isZh ? "搜索国家..." : "Tìm quốc gia..."}
     />
   )
 }
 
 export function SimpleAsyncLanguageSelect(props: Omit<SimpleAsyncSelectProps, 'type'>) {
+  const { isZh } = useLanguage()
   return (
     <SimpleAsyncSelect
       {...props}
       type="languages"
-      placeholder="All Languages"
-      searchPlaceholder="Search languages..."
+      placeholder={isZh ? "全部语言" : "Tất cả ngôn ngữ"}
+      searchPlaceholder={isZh ? "搜索语言..." : "Tìm ngôn ngữ..."}
     />
   )
 }
 
 export function SimpleAsyncCategorySelect(props: Omit<SimpleAsyncSelectProps, 'type'>) {
+  const { isZh } = useLanguage()
   return (
     <SimpleAsyncSelect
       {...props}
       type="categories"
       icon={<Grid3X3 className="w-4 h-4" />}
-      placeholder="All Categories"
-      searchPlaceholder="Search categories..."
+      placeholder={isZh ? "全部类目" : "Tất cả danh mục"}
+      searchPlaceholder={isZh ? "搜索类目..." : "Tìm danh mục..."}
     />
   )
 }

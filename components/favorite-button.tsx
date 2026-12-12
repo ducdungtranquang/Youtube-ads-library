@@ -16,6 +16,7 @@ import {
 
 import { cn } from '@/lib/utils'
 import { toast } from 'sonner'
+import { useLanguage } from '@/contexts/language-context'
 
 interface FavoriteButtonProps {
   itemType: FavoriteType
@@ -42,6 +43,7 @@ export function FavoriteButton({
   const [isChecking, setIsChecking] = useState(true)
   const { toggleFavorite, loading } = useFavorites()
   const { user } = useAuth()
+  const { isZh } = useLanguage()
 
   // Check initial favorite status using batched scheduler
   useEffect(() => {
@@ -84,7 +86,7 @@ export function FavoriteButton({
     e.preventDefault()
     
     if (!user) {
-      toast.error('Bạn cần đăng nhập để sử dụng tính năng yêu thích')
+      toast.error(isZh ? '您需要登录后才能使用收藏功能' : 'Bạn cần đăng nhập để sử dụng tính năng yêu thích')
       return
     }
 
@@ -114,7 +116,7 @@ export function FavoriteButton({
             isFavorited && 'fill-current'
           )} 
         />
-        {showText && (isFavorited ? 'Đã yêu thích' : 'Yêu thích')}
+        {showText && (isFavorited ? (isZh ? '已收藏' : 'Đã yêu thích') : (isZh ? '收藏' : 'Yêu thích'))}
       </Button>
     </div>
   )

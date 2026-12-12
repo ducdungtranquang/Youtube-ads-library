@@ -193,3 +193,186 @@ export const TUTORIAL_VIDEOS: VideoTutorial[] = [
     actionHref: "/winning-products"
   }
 ];
+
+export const TUTORIAL_VIDEOS_ZH: VideoTutorial[] = [
+  {
+    id: "tai-video-fb-ads",
+    youtubeId: "pMbKwUx_YOc",
+    step: 1,
+    badge: "第 1 课 • 实操技巧",
+    badgeColor: "bg-indigo-500/10 text-indigo-700 border-indigo-300/60 dark:text-indigo-300",
+    title: "Meta 广告资料库视频无水印下载教程",
+    subtitle: "从 Meta 官方广告资料库直接提取高清原版视频素材至本地电脑",
+    category: "素材提取技巧",
+    duration: "快速上手",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "无需安装任何高风险第三方插件，直接从 Facebook Ads Library 提取高清 MP4 广告原视频，方便进行竞品研究与高转化素材二次剪辑。",
+    keyTakeaways: [
+      "从 Meta 广告资料库源码中精准提取原始视频流地址。",
+      "保存最高清晰度视频，逐帧拆解前 3 秒吸睛画面与剪辑节奏。",
+      "按类目与投放季节分类整理竞品素材库的高效方法。",
+      "版权合规注意事项与 Hook、Body、CTA 脚本重构技巧。"
+    ],
+    actionLabel: "打开 Facebook 广告搜索",
+    actionHref: "/facebook-ads-search"
+  },
+  {
+    id: "danh-gia-hang-win",
+    youtubeId: "_1fQ5PaLzEs",
+    step: 2,
+    badge: "第 2 课 • 核心选品",
+    badgeColor: "bg-amber-500/10 text-amber-700 border-amber-300/60 dark:text-amber-300",
+    title: "Facebook Ads Spy 基础爆品评估方法",
+    subtitle: "通过广告热卖度、持续投放天数与广告组复制数判断真实盈利能力",
+    category: "爆品筛选流程",
+    duration: "实战演示",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "系统讲解如何结合 Ads Spy Tool 指标与 Facebook 广告资料库，精准辨别产品究竟是在稳定盈利扩量，还是仅处于测试阶段。",
+    keyTakeaways: [
+      "识别大量复制的广告组 (Duplicates > 10)：竞品正在重金扩量的强信号。",
+      "连续投放天数 (Duration > 14–30 天)：验证产品具备正向 ROI 与稳定转化。",
+      "拆解爆款视频前 3 秒黄金钩子 (Hook) 与核心切入角度 (Angle)。",
+      "核查竞品独立站页面完整度、落地页体验与定价策略。"
+    ],
+    actionLabel: "前往 Facebook 广告搜索实操",
+    actionHref: "/facebook-ads-search"
+  },
+  {
+    id: "cross-platform-arbitrage",
+    youtubeId: "8kBBtSf4L5c",
+    step: 3,
+    badge: "第 3 课 • 跨平台扩量",
+    badgeColor: "bg-emerald-500/10 text-emerald-700 border-emerald-300/60 dark:text-emerald-300",
+    title: "将 Facebook 爆品跨平台放大到 TikTok 与 YouTube",
+    subtitle: "通过多渠道流量套利，实现销售额翻倍甚至三倍增长",
+    category: "扩量增长策略",
+    duration: "进阶策略",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "顶级投手常用的跨平台套利策略：在 Facebook 发现已被验证的爆款产品后，抢先布局 TikTok Ads、YouTube Ads 或 Google Shopping 抢占红利。",
+    keyTakeaways: [
+      "跨渠道套利逻辑：利用不同广告平台之间的 CPM 差价与受众蓝海。",
+      "将 Facebook 广告脚本改编为适配 TikTok 与 YouTube Shorts 的原生短视频。",
+      "针对移动端流量优化落地页加载速度与下单转化路径。",
+      "在多平台同步放量时有效守住利润率。"
+    ],
+    actionLabel: "探索 YouTube 广告库",
+    actionHref: "/mkt"
+  },
+  {
+    id: "chi-so-chi-tiet-fb-spy",
+    youtubeId: "Y6qtYkuHqDs",
+    step: 4,
+    badge: "第 4 课 • 数据指标",
+    badgeColor: "bg-sky-500/10 text-sky-700 border-sky-300/60 dark:text-sky-300",
+    title: "Facebook Ads Spy 核心数据指标全解析",
+    subtitle: "彻底掌握预估消耗、复制数 (Clones)、扩量等级与受众国家分布",
+    category: "指标解读",
+    duration: "重点必修",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "逐项拆解 Ads Spy 系统的核心数据维度：复制数量 (Clones)、预估消耗金额 (Estimated Spend)、扩量等级 (Scaling Level)、广告寿命与国家分布。",
+    keyTakeaways: [
+      "Clones/Duplicates 指标含义：判断广告主真实预算投放门槛。",
+      "预估消耗金额 (Estimated Spend) 与竞品单量营收推算逻辑。",
+      "扩量等级 (Normal / Scaling / Scaling Hard)：一键锁定正在猛砸预算的广告。",
+      "组合国家、行业类目与投放时间筛选器，第一时间捕捉市场新趋势。"
+    ],
+    actionLabel: "立即按指标筛选",
+    actionHref: "/facebook-ads-search"
+  },
+  {
+    id: "luu-ten-page-spy",
+    youtubeId: "wn2SmgK5WYY",
+    step: 5,
+    badge: "第 5 课 • 竞品监控",
+    badgeColor: "bg-purple-500/10 text-purple-700 border-purple-300/60 dark:text-purple-300",
+    title: "如何收藏并长期追踪头部竞品 Fanpage",
+    subtitle: "建立细分赛道头部卖家主页清单，每日同步最新测品动态",
+    category: "Spy 战术",
+    duration: "实战技巧",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "教你整理、归档并持续监控各垂直类目的头部高转化 Fanpage，在竞争对手上新视频、测试新切入点或更换落地页时第一时间掌握动态。",
+    keyTakeaways: [
+      "挖掘专门测爆品与大预算跑量的源头核心 Fanpage。",
+      "使用 Page Name 筛选器汇总同一主页旗下的全部在投广告。",
+      "追踪竞品上新周期与广告素材迭代频率。",
+      "将重点目标主页加入收藏夹 (Favorites) 进行每周定期复盘。"
+    ],
+    actionLabel: "按 Fanpage 追踪监控",
+    actionHref: "/facebook-ads-search"
+  },
+  {
+    id: "spy-hang-nuoc-ngoai-viet-nam",
+    youtubeId: "BdrtTiHNeJk",
+    step: 6,
+    badge: "第 6 课 • 降维打击",
+    badgeColor: "bg-rose-500/10 text-rose-700 border-rose-300/60 dark:text-rose-300",
+    title: "海外爆品引入本土市场 & 反向出海思维",
+    subtitle: "利用全球市场与东南亚之间的趋势时间差 (Market Lag Arbitrage) 抢先收割",
+    category: "战略思维",
+    duration: "独家课程",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "深入讲解趋势时间差 (Market Lag) 战略：在欧美或国际市场挖掘正在爆发的新品，赶在本地市场饱和前抢先落地；或将本土验证成功的爆款反向输出至东南亚与全球。",
+    keyTakeaways: [
+      "Market Lag 核心概念：欧美爆款往往提前 1–3 个月领先东南亚及周边市场。",
+      "利用国家筛选器发掘国际市场正在猛烈起量的潜力爆品。",
+      "结合本地消费习惯对广告文案、配音与定价包装进行深度本地化。",
+      "反向出海路径：将本土跑通的爆款模型复制到东南亚或全球站点。"
+    ],
+    actionLabel: "发现国际爆款产品",
+    actionHref: "/winning-products"
+  },
+  {
+    id: "tu-duy-spy-hang-win-hieu-qua",
+    youtubeId: "Eamyy6u2dNs",
+    step: 7,
+    badge: "第 7 课 • 深度评估",
+    badgeColor: "bg-teal-500/10 text-teal-700 border-teal-300/60 dark:text-teal-300",
+    title: "高效选品与爆款精准评估深度思维",
+    subtitle: "量化评估爆品潜力，避开虚假测试陷阱，科学决策备货与测款",
+    category: "选品思维",
+    duration: "深度进阶",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "构建系统的选品评估框架：准确区分真实出单爆款与短期测试广告，评估市场饱和度与生命周期，并在大规模投放或备货前完成科学测算。",
+    keyTakeaways: [
+      "三维度交叉验证法则：复制数、持续投放天数与真实互动表现联动分析。",
+      "识别并剔除虚假刷量广告、无效测试组以及即将衰退的饱和老品。",
+      "评估客单价空间、市场容量以及产品的长期复购与扩量天花板。",
+      "建立上新测款前必查的 5 步评估清单。"
+    ],
+    actionLabel: "立即前往选品实战",
+    actionHref: "/winning-products"
+  },
+  {
+    id: "tim-hieu-winning-product",
+    youtubeId: "iZC1NjcjbFU",
+    step: 8,
+    badge: "第 8 课 • 爆款产品库",
+    badgeColor: "bg-amber-500/15 text-amber-700 border-amber-400/60 dark:text-amber-300",
+    title: "Winning Product 爆款产品库高效使用指南",
+    subtitle: "用最短时间从精选爆款库中锁定高转化潜力商品",
+    category: "Winning Products",
+    duration: "详细操作",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "手把手演示如何筛选目标国家市场、查看在投广告数、持续天数与转化形式（Landing Page / Messenger），快速从 Winning Products 精选库中挑出值得测试的爆品。",
+    keyTakeaways: [
+      "按目标市场快速筛选爆款（越南、泰国、老挝、柬埔寨及国际市场）。",
+      "看懂核心指标：在投广告数、持续天数与转化漏斗类型。",
+      "从每张产品卡片一键跳转查看 Facebook 官方广告库与竞品落地页。",
+      "收藏潜力爆款并完成投放测款前的数据复盘。"
+    ],
+    actionLabel: "立即探索 Winning Products",
+    actionHref: "/winning-products"
+  }
+];
+
+export function getTutorialVideos(isZh: boolean): VideoTutorial[] {
+  return isZh ? TUTORIAL_VIDEOS_ZH : TUTORIAL_VIDEOS;
+}

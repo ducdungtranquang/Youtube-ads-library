@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { Sparkles, Zap, ShieldAlert, ArrowUpRight, Loader2, Clock } from 'lucide-react'
 import { QuotaStatus, formatSubscriptionEndVi } from '@/lib/search-quota'
+import { useLanguage } from '@/contexts/language-context'
 
 interface SearchQuotaBadgeProps {
   quota: QuotaStatus
@@ -19,6 +20,7 @@ export function SearchQuotaBadge({
   className = '',
 }: SearchQuotaBadgeProps) {
   const [mounted, setMounted] = useState(false)
+  const { t, isZh } = useLanguage()
 
   useEffect(() => {
     setMounted(true)
@@ -31,7 +33,7 @@ export function SearchQuotaBadge({
         className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium bg-slate-50 border border-slate-200 text-slate-500 shadow-2xs ${className}`}
       >
         <Loader2 className="h-3.5 w-3.5 animate-spin text-indigo-500" />
-        <span>Đang kiểm tra lượt tìm kiếm...</span>
+        <span>{t.adsSpy.quotaChecking}</span>
       </div>
     )
   }
@@ -51,7 +53,7 @@ export function SearchQuotaBadge({
         } ${className}`}
       >
         <Zap className={`h-3.5 w-3.5 ${isExpiringSoon ? 'text-amber-600' : 'text-indigo-600'}`} />
-        <span>Gói Không Giới Hạn: Tìm kiếm Unlimited ∞</span>
+        <span>{t.adsSpy.quotaUnlimited}</span>
         {formattedEnd && (
           <span
             className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${
@@ -62,8 +64,8 @@ export function SearchQuotaBadge({
           >
             <Clock className="h-3 w-3" />
             <span>
-              HSD: {formattedEnd}
-              {isExpiringSoon ? ` (còn ${daysRemaining} ngày)` : ''}
+              {isZh ? "到期:" : "HSD:"} {formattedEnd}
+              {isExpiringSoon ? (isZh ? ` (剩 ${daysRemaining} 天)` : ` (còn ${daysRemaining} ngày)`) : ''}
             </span>
           </span>
         )}
@@ -72,7 +74,7 @@ export function SearchQuotaBadge({
             href="/pricing"
             className="inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-700 hover:text-indigo-900 underline ml-0.5"
           >
-            Gia hạn
+            {isZh ? "续费" : "Gia hạn"}
             <ArrowUpRight className="h-3 w-3" />
           </Link>
         )}
@@ -98,13 +100,19 @@ export function SearchQuotaBadge({
           <ShieldAlert className="h-3.5 w-3.5 text-rose-600" />
         )}
         <span>
-          Gói Miễn phí ({featureLabel}):{' '}
+          {isZh ? `免费版 (${featureLabel})：` : `Gói Miễn phí (${featureLabel}): `}
           {hasRemaining ? (
             <span>
-              Còn <strong className="text-emerald-700 font-bold">{remaining}/{limit} lượt</strong> hôm nay
+              {isZh ? "今日剩余 " : "Còn "}
+              <strong className="text-emerald-700 font-bold">
+                {remaining}/{limit} {isZh ? "次" : "lượt"}
+              </strong>
+              {isZh ? "" : " hôm nay"}
             </span>
           ) : (
-            <strong className="text-rose-700 font-bold">Hết lượt hôm nay (0/{limit})</strong>
+            <strong className="text-rose-700 font-bold">
+              {isZh ? `今日次数已用完 (0/${limit})` : `Hết lượt hôm nay (0/${limit})`}
+            </strong>
           )}
         </span>
       </span>
@@ -115,7 +123,7 @@ export function SearchQuotaBadge({
           onClick={onUpgradeClick}
           className="inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline cursor-pointer ml-1"
         >
-          Nâng cấp Unlimited
+          {isZh ? "升级无限版" : "Nâng cấp Unlimited"}
           <ArrowUpRight className="h-3 w-3" />
         </button>
       ) : (
@@ -123,7 +131,7 @@ export function SearchQuotaBadge({
           href="/pricing"
           className="inline-flex items-center gap-0.5 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline ml-1"
         >
-          Nâng cấp Unlimited
+          {isZh ? "升级无限版" : "Nâng cấp Unlimited"}
           <ArrowUpRight className="h-3 w-3" />
         </Link>
       )}
