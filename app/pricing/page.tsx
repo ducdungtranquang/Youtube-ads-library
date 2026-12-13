@@ -163,7 +163,7 @@ export default function PricingPage() {
       </section>
 
       <main className="container py-12 -mt-10 relative z-20">
-        {/* 12/12 Promo Banner */}
+        {/* Year-end Promo Banner (31/12) */}
         <div className="mb-8 max-w-4xl mx-auto px-4">
           <div className="relative overflow-hidden rounded-2xl border-2 border-rose-400/80 bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 p-4 sm:p-5 text-white shadow-xl shadow-rose-500/20">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">

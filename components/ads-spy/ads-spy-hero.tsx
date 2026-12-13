@@ -133,7 +133,7 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-xs sm:text-sm font-semibold text-white">
-                    {isZh ? "12/12 限时特惠：无限版低至 79K/月" : "Ưu đãi đến hết 12/12: Unlimited chỉ từ 79K/tháng"}
+                    {isZh ? "特惠截止 31/12（2027 恢复 119k）：无限版低至 79K/月" : "Ưu đãi hết 31/12 (2027 về 119k): Unlimited chỉ từ 79K/tháng"}
                   </h2>
                   <Link
                     href="/pricing"

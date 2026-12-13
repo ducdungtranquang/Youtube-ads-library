@@ -81,7 +81,7 @@ export function Header() {
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
-      {/* 12/12 Promo Announcement Bar */}
+      {/* Year-end Promo Announcement Bar (31/12) */}
       <Link
         href="/pricing"
         className="block w-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 text-white hover:brightness-110 transition-all"

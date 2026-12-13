@@ -156,8 +156,8 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
           {/* Cycle Options */}
           <div>
             <div className="mb-3 rounded-xl border border-rose-200 bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 flex items-center justify-between gap-2">
-              <span>{isZh ? '🔥 限时优惠仅截至 12/12' : '🔥 Ưu đãi giảm giá chỉ áp dụng đến hết ngày 12/12'}</span>
-              <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">{isZh ? '12/12 截止' : 'HẾT 12/12'}</span>
+              <span>{isZh ? '🔥 优惠截止 31/12，2027 年起无限版恢复原价 119k/月' : '🔥 Giảm giá đến hết 31/12 — Sang 2027 tăng lại giá cũ 119k/tháng'}</span>
+              <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">{isZh ? '31/12 截止' : 'HẾT 31/12'}</span>
             </div>
             <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
               {isZh ? '1. 选择付款周期：' : '1. Chọn chu kỳ thanh toán:'}

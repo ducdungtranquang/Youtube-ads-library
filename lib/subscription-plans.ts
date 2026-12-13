@@ -23,7 +23,7 @@ export const BILLING_CYCLES: Record<BillingCycle, BillingCycleDetail> = {
     monthlyPriceFormatted: '99.000₫',
     totalPriceFormatted: '99.000₫',
     label: '99k/tháng',
-    savings: 'Giảm từ 119k (Hết 12/12)',
+    savings: 'Giảm từ 119k (Hết 31/12, 2027 về giá cũ)',
   },
   quarterly: {
     id: 'quarterly',
@@ -60,7 +60,7 @@ export const ULTRA_BILLING_CYCLES: Record<BillingCycle, BillingCycleDetail> = {
     monthlyPriceFormatted: '329.000₫',
     totalPriceFormatted: '329.000₫',
     label: '329k/tháng',
-    savings: 'Giảm từ 399k (Hết 12/12)',
+    savings: 'Giảm từ 399k (Hết 31/12, 2027 về giá cũ)',
   },
   quarterly: {
     id: 'quarterly',

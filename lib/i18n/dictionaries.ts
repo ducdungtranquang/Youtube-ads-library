@@ -220,7 +220,7 @@ export interface AppDictionary {
 export const dictionaries: Record<AppLocale, AppDictionary> = {
   vi: {
     header: {
-      promoTextPrefix: "Ưu đãi hết 12/12: Unlimited từ",
+      promoTextPrefix: "Ưu đãi hết 31/12 (2027 về giá cũ 119k): Unlimited từ",
       promoTextMiddle: "• Ultra 1-1 từ",
       promoCta: "Xem bảng giá →",
       nav: {
@@ -265,11 +265,11 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       heroTitle: "Bảng Giá Dịch Vụ Ads Spy Tool",
       heroSubtitle:
         "Lựa chọn gói dịch vụ tối ưu để Nghiên cứu ngân sách, kịch bản video triệu view và sản phẩm win trên YouTube Ads & Facebook Ads.",
-      flashSaleBadge: "Flash Sale 12/12 • Chỉ đến hết ngày 12/12",
+      flashSaleBadge: "Ưu đãi cuối năm • Chỉ đến hết 31/12",
       flashSaleTitle:
-        "Giảm giá đặc biệt: Unlimited chỉ từ 79k–99k/tháng • Ultra 1-1 chỉ từ 289k–329k/tháng",
-      flashSaleDeadline: "⏰ Hết hạn: 23:59 • 12/12",
-      cycleBadge: "Chọn chu kỳ thanh toán linh hoạt (Giá ưu đãi 12/12)",
+        "Giảm giá đến hết 31/12: Unlimited từ 79k–99k/th • Ultra 1-1 từ 289k–329k/th (2027 tăng về giá cũ 119k & 399k)",
+      flashSaleDeadline: "⏰ Hết hạn: 23:59 • 31/12",
+      cycleBadge: "Chọn chu kỳ thanh toán linh hoạt (Giá ưu đãi hết 31/12)",
       cycles: {
         monthly: "Hàng tháng",
         quarterly: "Theo Quý (3T)",
@@ -313,7 +313,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         guaranteeTitle: "CAM KẾT CHẮC CHẮN TÌM ĐƯỢC HÀNG WIN",
         guaranteeDesc:
           "Bảo đảm đồng hành & hỗ trợ 1-1 đến khi bạn chắc chắn tìm ra hàng Win. Không cần vào app vẫn tìm được hàng Win — chỉ cần để lại SĐT / Zalo!",
-        promoBoxTitle: "Giá ưu đãi đến hết 12/12:",
+        promoBoxTitle: "Giá ưu đãi đến hết 31/12 (2027 về giá cũ):",
         promoBoxDesc: "1 tháng: 329k/th • 3 tháng: 309k/th • 12 tháng: 289k/th. Kích hoạt tự động qua VietQR PayOS.",
         cta: "Nâng Cấp Gói Ultra 1-1",
         consultBtn: "Để lại SĐT / Zalo để được liên hệ tư vấn 1-1",
@@ -449,7 +449,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
   },
   zh: {
     header: {
-      promoTextPrefix: "12/12 限时特惠：无限版低至",
+      promoTextPrefix: "优惠截止 31/12（2027 恢复原价 119k）：无限版低至",
       promoTextMiddle: "• Ultra 1对1 低至",
       promoCta: "查看价格 →",
       nav: {
@@ -494,11 +494,11 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       heroTitle: "Ads Spy Tool 服务价格表",
       heroSubtitle:
         "选择最适合您的方案，深度分析广告预算、百万播放视频脚本及 YouTube Ads 与 Facebook Ads 爆款产品。",
-      flashSaleBadge: "双十二特惠 • 仅限 12/12 当天截止",
+      flashSaleBadge: "年末特惠 • 仅限 31/12 前有效",
       flashSaleTitle:
-        "限时特价：无限版仅 79k–99k/月 • Ultra 1对1 仅 289k–329k/月",
-      flashSaleDeadline: "⏰ 截止时间：12/12 23:59",
-      cycleBadge: "选择灵活的付款周期（双十二特惠价）",
+        "限时特价截止 31/12：无限版 79k–99k/月 • Ultra 1对1 289k–329k/月（2027 年起恢复原价 119k 与 399k）",
+      flashSaleDeadline: "⏰ 截止时间：31/12 23:59",
+      cycleBadge: "选择灵活的付款周期（特惠截止 31/12）",
       cycles: {
         monthly: "按月付",
         quarterly: "按季付 (3个月)",
@@ -542,7 +542,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         guaranteeTitle: "保证帮您找到爆款产品",
         guaranteeDesc:
           "全程 1对1 陪跑与指导，直到您成功找到爆品为止。无需亲自在工具中翻找，只需留下您的联系方式！",
-        promoBoxTitle: "12/12 截止特惠价：",
+        promoBoxTitle: "31/12 截止特惠价（2027 恢复原价）：",
         promoBoxDesc: "1个月: 329k/月 • 3个月: 309k/月 • 12个月: 289k/月。扫码支付后自动开通。",
         cta: "升级 Ultra 1对1 套餐",
         consultBtn: "留下电话 / Zalo 获取 1对1 专属顾问联系",
