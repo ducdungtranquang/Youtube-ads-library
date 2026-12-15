@@ -78,6 +78,16 @@ const SORT_OPTIONS_ZH = [
   { value: "estimated_reach", label: "👁️ 预估触达量最高" },
 ];
 
+// Trần phân trang khớp route /api/search/facebook-ads: 333 trang x 30 = 9.990,
+// vẫn trong max_result_window 10.000 của Elasticsearch. Trang vượt trần kẹp về
+// 333 thay vì quay về trang 1; trang không hợp lệ/< 1 về trang 1.
+const MAX_SEARCH_PAGES = 333;
+
+function clampSearchPage(page: number): number {
+  if (!Number.isFinite(page) || page < 1) return 1;
+  return Math.min(Math.floor(page), MAX_SEARCH_PAGES);
+}
+
 // Tính danh sách các trang cần hiển thị trên Pagination (rút gọn có dấu ...)
 function getPageNumbers(current: number, total: number): (number | "...")[] {
   if (total <= 7) {
@@ -206,8 +216,7 @@ function FacebookAdsSearchContent({
   const [currentPage, setCurrentPage] = useState<number>(() => {
     const p = searchParams.get("page");
     const parsed = p ? parseInt(p, 10) : 1;
-    if (isNaN(parsed) || parsed < 1 || parsed > 1000) return 1;
-    return parsed;
+    return clampSearchPage(parsed);
   });
 
   useEffect(() => {
@@ -249,7 +258,8 @@ function FacebookAdsSearchContent({
     const effAdId = override?.adId !== undefined ? override.adId : activeAdId;
 
     const params = new URLSearchParams();
-    if (effPage > 1 && effPage <= 1000) params.set("page", String(effPage));
+    const safeUrlPage = clampSearchPage(effPage);
+    if (safeUrlPage > 1) params.set("page", String(safeUrlPage));
     const queryText = (searchQueryRef.current?.value !== undefined ? searchQueryRef.current.value : searchText)?.trim();
     if (queryText) params.set("text", queryText.slice(0, 100));
     if (effPreset) params.set("filter", effPreset);
@@ -294,9 +304,10 @@ function FacebookAdsSearchContent({
     const rawPage = searchParams.get("page");
     if (rawPage) {
       const parsedPage = parseInt(rawPage, 10);
-      if (isNaN(parsedPage) || parsedPage < 1 || parsedPage > 1000) {
-        setCurrentPage(1);
-        updateUrlParams({ page: 1 });
+      const clampedPage = clampSearchPage(parsedPage);
+      if (clampedPage !== parsedPage) {
+        setCurrentPage(clampedPage);
+        updateUrlParams({ page: clampedPage });
       }
     }
   }, [searchParams, updateUrlParams]);
@@ -313,6 +324,9 @@ function FacebookAdsSearchContent({
   const [detailLoading, setDetailLoading] = useState(false);
 
   const [totalPages, setTotalPages] = useState(1);
+  // Tổng trang thật vẫn giữ ở totalPages để ghi chú; điều khiển phân trang chỉ
+  // duyệt tới trần route cho phép, tránh bấm trang sâu rồi nhận lại trang 1.
+  const visibleTotalPages = Math.min(totalPages, MAX_SEARCH_PAGES);
   const [totalCount, setTotalCount] = useState<number | null>(null);
   const itemsPerPage = 30;
 
@@ -376,11 +390,11 @@ function FacebookAdsSearchContent({
 
   const handlePageChange = useCallback(
     (newPage: number) => {
-      if (newPage === currentPage || newPage < 1 || newPage > totalPages) return;
+      if (newPage === currentPage || newPage < 1 || newPage > visibleTotalPages) return;
       setCurrentPage(newPage);
       scrollToSearch();
     },
-    [currentPage, totalPages, scrollToSearch]
+    [currentPage, visibleTotalPages, scrollToSearch]
   );
 
   // Preset stats không còn hiển thị số lượng trên bộ lọc nên không cần fetch để giảm tải database
@@ -741,7 +755,7 @@ function FacebookAdsSearchContent({
         const newSortBy = rawSortBy && rawSortBy !== "seen_count" ? rawSortBy : "start_date";
         const newSortOrder = p.get("sort_order") ? Number(p.get("sort_order")) : -1;
         const rawPage = p.get("page") ? Number(p.get("page")) : 1;
-        const newPage = isNaN(rawPage) || rawPage < 1 || rawPage > 1000 ? 1 : rawPage;
+        const newPage = clampSearchPage(rawPage);
         const newText = (p.get("text") || "").slice(0, 100);
 
         if (searchQueryRef.current) {
@@ -994,7 +1008,7 @@ function FacebookAdsSearchContent({
     }
 
     const effectivePage = override?.page ?? currentPage;
-    const safePage = Math.max(1, Math.min(isNaN(effectivePage) ? 1 : effectivePage, 1000));
+    const safePage = clampSearchPage(effectivePage);
     const effectivePageName = override?.pageName !== undefined ? override.pageName : pageName;
     const effectiveDomain = override?.domain !== undefined ? override.domain : domain;
     const effectivePreset = override?.preset !== undefined ? override.preset : selectedPreset;
@@ -1437,7 +1451,7 @@ function FacebookAdsSearchContent({
                 count={results.length}
                 total={totalCount}
                 currentPage={currentPage}
-                totalPages={totalPages}
+                totalPages={visibleTotalPages}
                 isLoading={loading}
                 hideTotalCount={!selectedPreset && activeFilterCount === 0 && !initialText}
                 activeChips={activeChips}
@@ -1529,8 +1543,8 @@ function FacebookAdsSearchContent({
                   )}
 
                   {/* Server-Side Pagination Controller */}
-                  {totalPages > 1 && (
-                    <div className="flex flex-col sm:flex-row justify-center items-center gap-3 mt-10 pt-6 border-t border-slate-200/80">
+                  {visibleTotalPages > 1 && (
+                    <div className="flex flex-col justify-center items-center gap-3 mt-10 pt-6 border-t border-slate-200/80">
                       <div className="flex items-center gap-1.5 flex-wrap justify-center">
                         <Button
                           variant="outline"
@@ -1547,7 +1561,7 @@ function FacebookAdsSearchContent({
 
                         {/* Page Numbers for Tablet & Desktop */}
                         <div className="hidden md:flex items-center gap-1">
-                          {getPageNumbers(currentPage, totalPages).map((p, idx) => {
+                          {getPageNumbers(Math.min(currentPage, visibleTotalPages), visibleTotalPages).map((p, idx) => {
                             if (p === "...") {
                               return (
                                 <span
@@ -1580,13 +1594,13 @@ function FacebookAdsSearchContent({
 
                         {/* Summary badge on Mobile */}
                         <span className="md:hidden text-xs font-bold text-slate-700 bg-white border border-slate-200 px-3.5 py-2.5 rounded-xl shadow-2xs">
-                          {isZh ? `第 ${currentPage} / ${totalPages} 页` : `Trang ${currentPage} / ${totalPages}`}
+                          {isZh ? `第 ${currentPage} / ${visibleTotalPages} 页` : `Trang ${currentPage} / ${visibleTotalPages}`}
                         </span>
 
                         <Button
                           variant="outline"
                           size="sm"
-                          disabled={currentPage === totalPages || loading}
+                          disabled={currentPage >= visibleTotalPages || loading}
                           onClick={() => handlePageChange(currentPage + 1)}
                           className="h-10 px-3 sm:px-4 cursor-pointer bg-white border-slate-200 text-slate-700 hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-600 rounded-xl font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed shadow-2xs"
                           title={isZh ? "前往下一页" : "Sang trang kế tiếp"}
@@ -1596,6 +1610,13 @@ function FacebookAdsSearchContent({
                           <ChevronRight className="h-4 w-4 ml-1" />
                         </Button>
                       </div>
+                      {totalPages > MAX_SEARCH_PAGES && (
+                        <p className="text-xs text-slate-500 text-center">
+                          {isZh
+                            ? `最多显示前 ${MAX_SEARCH_PAGES} 页（共 ${totalPages.toLocaleString("vi-VN")} 页）— 缩小筛选范围可查看更深的结果。`
+                            : `Hiển thị tối đa ${MAX_SEARCH_PAGES} trang đầu (tổng ${totalPages.toLocaleString("vi-VN")} trang) — thu hẹp bộ lọc để xem kết quả sâu hơn.`}
+                        </p>
+                      )}
                     </div>
                   )}
 
