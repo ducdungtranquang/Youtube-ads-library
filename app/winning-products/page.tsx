@@ -10,6 +10,7 @@ import { ChinaProductCard } from "@/components/winning-products/china-product-ca
 import { LockedProductSkeletonCard } from "@/components/winning-products/locked-product-card";
 import { ProductGridSkeleton } from "@/components/winning-products/product-skeleton";
 import { ProductDetailModal } from "@/components/winning-products/product-detail-modal";
+import { LandingEditor } from "@/components/landing/landing-editor";
 import { ChinaProductDetailModal } from "@/components/winning-products/china-product-detail-modal";
 import { useAuth } from "@/contexts/auth-context";
 import { useSearchQuota } from "@/hooks/use-search-quota";
@@ -132,6 +133,7 @@ function WinningProductsContent() {
   // Detail Modal State
   const [selectedProduct, setSelectedProduct] = useState<WinningProduct | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
+  const [landingProduct, setLandingProduct] = useState<WinningProduct | null>(null);
 
   // Trigger Upgrade Modal with Toast Notice
   const handleLockedAction = useCallback((customMsg?: string) => {
@@ -1151,6 +1153,7 @@ function WinningProductsContent() {
                         onSelect={handleSelectProduct}
                         isUnlimited={isUnlimited}
                         onUpgrade={() => handleLockedAction("Vui lòng nâng cấp gói Unlimited để mở link xem chi tiết!")}
+                        onCreateLanding={setLandingProduct}
                       />
                     ))
                   ) : (
@@ -1163,6 +1166,7 @@ function WinningProductsContent() {
                           onSelect={handleSelectProduct}
                           isUnlimited={isUnlimited}
                           onUpgrade={() => handleLockedAction("Vui lòng nâng cấp gói Unlimited để mở link xem chi tiết!")}
+                          onCreateLanding={setLandingProduct}
                         />
                       )}
                       {/* Các ad còn lại hiển thị dạng Skeleton với biểu tượng khóa */}
@@ -1259,6 +1263,24 @@ function WinningProductsContent() {
         open={chinaModalOpen}
         onOpenChange={setChinaModalOpen}
       />
+
+      {/* Landing editor: client state thuần, không lưu DB. Chỉ điền field thật
+          title + thumbnail/thumbnail_r2; giá đối thủ, win_reason (phân tích nội bộ)
+          và category không tự điền vào landing của user. */}
+      {landingProduct && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Tạo landing page">
+          <div className="mx-auto max-w-6xl rounded-2xl bg-white shadow-xl">
+            <LandingEditor
+              key={landingProduct.id || landingProduct.title}
+              initialProduct={{
+                title: landingProduct.title,
+                imageUrl: landingProduct.thumbnail || landingProduct.thumbnail_r2 || null,
+              }}
+              onClose={() => setLandingProduct(null)}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Upgrade Plan Modal */}
       <UpgradeModal

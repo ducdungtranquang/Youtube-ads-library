@@ -14,6 +14,7 @@ import {
   MessageSquare,
   Lock,
   ExternalLink,
+  LayoutTemplate,
 } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +28,7 @@ interface ProductCardProps {
   isUnlimited?: boolean;
   onUpgrade?: () => void;
   winStatus?: "active" | "expired";
+  onCreateLanding?: (product: WinningProduct) => void;
 }
 
 export function ProductCard({
@@ -35,6 +37,7 @@ export function ProductCard({
   isUnlimited = true,
   onUpgrade,
   winStatus,
+  onCreateLanding,
 }: ProductCardProps) {
   const [imageError, setImageError] = useState(false);
   const [flagError, setFlagError] = useState(false);
@@ -319,6 +322,20 @@ export function ProductCard({
           </button>
         </div>
       </div>
+      {onCreateLanding && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onCreateLanding(product);
+          }}
+          className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-2xs transition-all hover:bg-indigo-700 cursor-pointer"
+          title="Tạo landing page từ sản phẩm này"
+        >
+          <LayoutTemplate className="h-3.5 w-3.5 shrink-0" />
+          <span>Tạo landing</span>
+        </button>
+      )}
     </Card>
   );
 }
