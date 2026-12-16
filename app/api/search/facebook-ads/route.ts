@@ -27,10 +27,12 @@ export async function GET(request: NextRequest) {
     const safeLimit = Math.min(Math.max(rawLimit || 30, 1), 30);
     searchParams.set("limit", String(safeLimit));
 
-    // 🔒 Chống crawl: Giới hạn số trang duyệt tối đa 50 trang - an toàn fallback về trang 1 thay vì chặn lỗi
-    const MAX_SEARCH_PAGES = 50;
+    // 🔒 Chống crawl: Giới hạn số trang duyệt tối đa 333 trang (333 x 30 = 9.990,
+    // vẫn trong max_result_window 10.000 của Elasticsearch). Trang vượt trần được
+    // kẹp về 333 thay vì âm thầm quay về trang 1; trang không hợp lệ/< 1 về trang 1.
+    const MAX_SEARCH_PAGES = 333;
     const rawPage = parseInt(searchParams.get("page") || "1", 10);
-    const safePage = isNaN(rawPage) || rawPage < 1 || rawPage > MAX_SEARCH_PAGES ? 1 : rawPage;
+    const safePage = isNaN(rawPage) || rawPage < 1 ? 1 : Math.min(rawPage, MAX_SEARCH_PAGES);
     searchParams.set("page", String(safePage));
 
     // 🔒 Giới hạn độ dài từ khóa tối đa 100 ký tự để chống DoS và lỗi regex
