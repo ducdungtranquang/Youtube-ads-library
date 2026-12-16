@@ -12,7 +12,7 @@
  * Chưa test import LadiPage thật.
  */
 
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Download, Info, Monitor, Smartphone, Upload, X } from "lucide-react";
 import {
   LANDING_TEMPLATES,
@@ -29,6 +29,8 @@ import {
 export interface LandingEditorProps {
   /** Dữ liệu thật của sản phẩm Winning; trường thiếu giữ placeholder. */
   initialProduct: WinningProductInput;
+  /** Ảnh dự phòng thật (thumbnail_r2) nếu ảnh đầu không tải được. */
+  initialImageFallbackUrl?: string | null;
   initialTemplateId?: LandingTemplateId;
   onClose?: () => void;
 }
@@ -84,6 +86,92 @@ async function shrinkImageForEmbed(file: File): Promise<string> {
     bitmap.close();
   }
 }
+
+const PREVIEW_DEBOUNCE_MS = 300;
+const IMAGE_PROBE_TIMEOUT_MS = 5000;
+
+/**
+ * Preview chỉ render lại sau khi user ngừng sửa một nhịp ngắn. HTML có thể
+ * nặng vài MB khi đã upload ảnh, nên không nạp lại iframe theo từng phím.
+ * Đường tải HTML không dùng bản này mà render state mới nhất ngay lập tức.
+ */
+function useDebouncedPreviewHtml(state: LandingState): string {
+  const [html, setHtml] = useState(() => renderLanding(state));
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHtml(renderLanding(state)), PREVIEW_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  return html;
+}
+
+function initialImageCandidates(
+  primary: string | null | undefined,
+  fallback: string | null | undefined
+): string[] {
+  const candidates: string[] = [];
+  for (const value of [primary, fallback]) {
+    const safe = safeImageUrl(value || "");
+    if (safe && !candidates.includes(safe)) candidates.push(safe);
+  }
+  return candidates;
+}
+
+function probeImage(
+  url: string,
+  cleanups: Set<() => void>,
+  timeoutMs = IMAGE_PROBE_TIMEOUT_MS
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    let settled = false;
+    let timer = 0;
+    const cleanup = () => finish(false, true);
+    const finish = (loaded: boolean, stopLoading = false) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      cleanups.delete(cleanup);
+      if (stopLoading) image.removeAttribute("src");
+      resolve(loaded);
+    };
+    timer = window.setTimeout(() => finish(false, true), timeoutMs);
+    cleanups.add(cleanup);
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.src = url;
+  });
+}
+
+async function resolveInitialImage(
+  candidates: string[],
+  cleanups: Set<() => void>,
+  timeoutMs = IMAGE_PROBE_TIMEOUT_MS,
+  isCancelled: () => boolean = () => false
+): Promise<string> {
+  for (const candidate of candidates) {
+    if (isCancelled()) return "";
+    if (await probeImage(candidate, cleanups, timeoutMs)) return isCancelled() ? "" : candidate;
+  }
+  return "";
+}
+
+/**
+ * Chỉ thay những slot còn nguyên ảnh ban đầu. Ảnh user đã upload, nhập URL
+ * hoặc sửa riêng trong lúc probe đang chờ không bao giờ bị kết quả probe đè.
+ */
+function replaceSeededImage(state: LandingState, seeded: string, resolved: string): LandingState {
+  if (!seeded || seeded === resolved) return state;
+  const patch: Partial<Pick<LandingState, "imageUrl" | "image2Url" | "image3Url">> = {};
+  if (state.imageUrl === seeded) patch.imageUrl = resolved;
+  if (state.image2Url === seeded) patch.image2Url = resolved;
+  if (state.image3Url === seeded) patch.image3Url = resolved;
+  return Object.keys(patch).length ? { ...state, ...patch } : state;
+}
+
 const UPLOAD_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 const inputClass =
@@ -143,25 +231,79 @@ function slugify(value: string): string {
   return slug || "landing";
 }
 
-export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien", onClose }: LandingEditorProps) {
+export function LandingEditor({
+  initialProduct,
+  initialImageFallbackUrl,
+  initialTemplateId = "cod-co-dien",
+  onClose,
+}: LandingEditorProps) {
   const [templateId, setTemplateId] = useState<LandingTemplateId>(initialTemplateId);
+  const imageCandidates = useMemo(
+    () => initialImageCandidates(initialProduct.imageUrl, initialImageFallbackUrl),
+    [initialProduct.imageUrl, initialImageFallbackUrl]
+  );
+  const seededImage = imageCandidates[0] ?? "";
+  // Template mở sau khi probe xong phải dùng ảnh cuối cùng đã chọn, không
+  // quay lại thumbnail hỏng. Rỗng nghĩa là renderer dùng placeholder.
+  const resolvedInitialImageRef = useRef(seededImage);
   // Giữ riêng bản sửa của từng template; template mở lần đầu lấy từ sản phẩm.
   const [states, setStates] = useState<Partial<Record<LandingTemplateId, LandingState>>>(() => ({
-    [initialTemplateId]: stateFromWinningProduct(initialProduct, initialTemplateId),
+    [initialTemplateId]: stateFromWinningProduct(
+      { ...initialProduct, imageUrl: seededImage || null },
+      initialTemplateId
+    ),
   }));
   const [previewMode, setPreviewMode] = useState<"mobile" | "desktop">("mobile");
   const [imageError, setImageError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const state = states[templateId] ?? stateFromWinningProduct(initialProduct, templateId);
-  const html = useMemo(() => renderLanding(state), [state]);
+  function stateForTemplate(id: LandingTemplateId): LandingState {
+    return stateFromWinningProduct(
+      { ...initialProduct, imageUrl: resolvedInitialImageRef.current || null },
+      id
+    );
+  }
+
+  useEffect(() => {
+    if (!seededImage) return;
+    const cleanups = new Set<() => void>();
+    let cancelled = false;
+    resolveInitialImage(imageCandidates, cleanups, IMAGE_PROBE_TIMEOUT_MS, () => cancelled).then((resolved) => {
+      if (cancelled) return;
+      resolvedInitialImageRef.current = resolved;
+      if (resolved === seededImage) return;
+      setStates((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const [id, current] of Object.entries(prev) as Array<
+          [LandingTemplateId, LandingState | undefined]
+        >) {
+          if (!current) continue;
+          const replaced = replaceSeededImage(current, seededImage, resolved);
+          if (replaced !== current) {
+            next[id] = replaced;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    });
+    return () => {
+      cancelled = true;
+      cleanups.forEach((cleanup) => cleanup());
+      cleanups.clear();
+    };
+  }, [imageCandidates, seededImage]);
+
+  const state = states[templateId] ?? stateForTemplate(templateId);
+  const previewHtml = useDebouncedPreviewHtml(state);
 
   function update(patch: Partial<LandingState>) {
     setStates((prev) => ({ ...prev, [templateId]: { ...state, ...patch } }));
   }
 
   function selectTemplate(id: LandingTemplateId) {
-    setStates((prev) => (prev[id] ? prev : { ...prev, [id]: stateFromWinningProduct(initialProduct, id) }));
+    setStates((prev) => (prev[id] ? prev : { ...prev, [id]: stateForTemplate(id) }));
     setTemplateId(id);
     setImageError("");
   }
@@ -196,7 +338,7 @@ export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien
         setStates((prev) => ({
           ...prev,
           [targetTemplateId]: {
-            ...(prev[targetTemplateId] ?? stateFromWinningProduct(initialProduct, targetTemplateId)),
+            ...(prev[targetTemplateId] ?? stateForTemplate(targetTemplateId)),
             imageUrl: dataUrl,
           },
         }));
@@ -205,7 +347,8 @@ export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien
   }
 
   function downloadHtml() {
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    // Không dùng preview đã debounce: file tải xuống luôn có lần sửa cuối.
+    const blob = new Blob([renderLanding(state)], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -441,7 +584,7 @@ export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien
           <iframe
             title="Xem trước landing page"
             sandbox=""
-            srcDoc={html}
+            srcDoc={previewHtml}
             className={`mx-auto block h-[760px] border-0 bg-white shadow-lg ${previewMode === "mobile" ? "w-[420px] max-w-full" : "w-full"}`}
           />
           <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-slate-500">
