@@ -1274,8 +1274,9 @@ function WinningProductsContent() {
               key={landingProduct.id || landingProduct.title}
               initialProduct={{
                 title: landingProduct.title,
-                imageUrl: landingProduct.thumbnail || landingProduct.thumbnail_r2 || null,
+                imageUrl: landingProduct.thumbnail || null,
               }}
+              initialImageFallbackUrl={landingProduct.thumbnail_r2 || null}
               onClose={() => setLandingProduct(null)}
             />
           </div>

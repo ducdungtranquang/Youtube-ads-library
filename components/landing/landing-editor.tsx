@@ -12,7 +12,7 @@
  * Chưa test import LadiPage thật.
  */
 
-import { useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import { Download, Info, Monitor, Smartphone, Upload, X } from "lucide-react";
 import {
   LANDING_TEMPLATES,
@@ -29,11 +29,149 @@ import {
 export interface LandingEditorProps {
   /** Dữ liệu thật của sản phẩm Winning; trường thiếu giữ placeholder. */
   initialProduct: WinningProductInput;
+  /** Ảnh dự phòng thật (thumbnail_r2) nếu ảnh đầu không tải được. */
+  initialImageFallbackUrl?: string | null;
   initialTemplateId?: LandingTemplateId;
   onClose?: () => void;
 }
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// Ảnh upload được nhúng data URI và lặp lại nhiều lần trong HTML xuất
+// (hero + thumbs + section: đo thật 7-9 bản sao, ảnh 5MB cho HTML tới
+// 60MiB), nên phải thu nhỏ trước khi nhúng. Cột landing rộng 420px,
+// 840px là đủ nét 2x; ảnh dọc dài hoặc nhiều chi tiết còn bị hạ chất
+// lượng rồi thu tiếp kích thước tới khi data URI đủ nhẹ.
+const MAX_EMBED_WIDTH = 840;
+const MAX_EMBED_DATA_URI_CHARS = 350 * 1024;
+
+async function shrinkImageForEmbed(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const initialScale = Math.min(1, MAX_EMBED_WIDTH / bitmap.width);
+    let hasAlpha: boolean | null = null;
+    let dataUrl = "";
+    // Thu dần tới 1/5 kích thước ban đầu nếu cần; vòng lặp luôn kết thúc.
+    for (let scale = initialScale; ; scale *= 0.75) {
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no-2d-context");
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      if (hasAlpha === null) {
+        // Chỉ ảnh thật sự có trong suốt mới giữ PNG; PNG/WebP/GIF đục
+        // chuyển JPEG cho gọn. JPEG hoá ảnh trong suốt sẽ thành nền đen.
+        const pixels = ctx.getImageData(0, 0, width, height).data;
+        hasAlpha = false;
+        for (let i = 3; i < pixels.length; i += 4) {
+          if (pixels[i] < 255) {
+            hasAlpha = true;
+            break;
+          }
+        }
+      }
+      if (hasAlpha) {
+        dataUrl = canvas.toDataURL("image/png");
+      } else {
+        for (const quality of [0.82, 0.7, 0.58, 0.45]) {
+          dataUrl = canvas.toDataURL("image/jpeg", quality);
+          if (dataUrl.length <= MAX_EMBED_DATA_URI_CHARS) break;
+        }
+      }
+      if (dataUrl.length <= MAX_EMBED_DATA_URI_CHARS || scale <= initialScale * 0.2) return dataUrl;
+    }
+  } finally {
+    bitmap.close();
+  }
+}
+
+const PREVIEW_DEBOUNCE_MS = 300;
+const IMAGE_PROBE_TIMEOUT_MS = 5000;
+
+/**
+ * Preview chỉ render lại sau khi user ngừng sửa một nhịp ngắn. HTML có thể
+ * nặng vài MB khi đã upload ảnh, nên không nạp lại iframe theo từng phím.
+ * Đường tải HTML không dùng bản này mà render state mới nhất ngay lập tức.
+ */
+function useDebouncedPreviewHtml(state: LandingState): string {
+  const [html, setHtml] = useState(() => renderLanding(state));
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setHtml(renderLanding(state)), PREVIEW_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [state]);
+
+  return html;
+}
+
+function initialImageCandidates(
+  primary: string | null | undefined,
+  fallback: string | null | undefined
+): string[] {
+  const candidates: string[] = [];
+  for (const value of [primary, fallback]) {
+    const safe = safeImageUrl(value || "");
+    if (safe && !candidates.includes(safe)) candidates.push(safe);
+  }
+  return candidates;
+}
+
+function probeImage(
+  url: string,
+  cleanups: Set<() => void>,
+  timeoutMs = IMAGE_PROBE_TIMEOUT_MS
+): Promise<boolean> {
+  return new Promise((resolve) => {
+    const image = new Image();
+    let settled = false;
+    let timer = 0;
+    const cleanup = () => finish(false, true);
+    const finish = (loaded: boolean, stopLoading = false) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      image.onload = null;
+      image.onerror = null;
+      cleanups.delete(cleanup);
+      if (stopLoading) image.removeAttribute("src");
+      resolve(loaded);
+    };
+    timer = window.setTimeout(() => finish(false, true), timeoutMs);
+    cleanups.add(cleanup);
+    image.onload = () => finish(true);
+    image.onerror = () => finish(false);
+    image.src = url;
+  });
+}
+
+async function resolveInitialImage(
+  candidates: string[],
+  cleanups: Set<() => void>,
+  timeoutMs = IMAGE_PROBE_TIMEOUT_MS,
+  isCancelled: () => boolean = () => false
+): Promise<string> {
+  for (const candidate of candidates) {
+    if (isCancelled()) return "";
+    if (await probeImage(candidate, cleanups, timeoutMs)) return isCancelled() ? "" : candidate;
+  }
+  return "";
+}
+
+/**
+ * Chỉ thay những slot còn nguyên ảnh ban đầu. Ảnh user đã upload, nhập URL
+ * hoặc sửa riêng trong lúc probe đang chờ không bao giờ bị kết quả probe đè.
+ */
+function replaceSeededImage(state: LandingState, seeded: string, resolved: string): LandingState {
+  if (!seeded || seeded === resolved) return state;
+  const patch: Partial<Pick<LandingState, "imageUrl" | "image2Url" | "image3Url">> = {};
+  if (state.imageUrl === seeded) patch.imageUrl = resolved;
+  if (state.image2Url === seeded) patch.image2Url = resolved;
+  if (state.image3Url === seeded) patch.image3Url = resolved;
+  return Object.keys(patch).length ? { ...state, ...patch } : state;
+}
+
 const UPLOAD_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 const inputClass =
@@ -93,25 +231,79 @@ function slugify(value: string): string {
   return slug || "landing";
 }
 
-export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien", onClose }: LandingEditorProps) {
+export function LandingEditor({
+  initialProduct,
+  initialImageFallbackUrl,
+  initialTemplateId = "cod-co-dien",
+  onClose,
+}: LandingEditorProps) {
   const [templateId, setTemplateId] = useState<LandingTemplateId>(initialTemplateId);
+  const imageCandidates = useMemo(
+    () => initialImageCandidates(initialProduct.imageUrl, initialImageFallbackUrl),
+    [initialProduct.imageUrl, initialImageFallbackUrl]
+  );
+  const seededImage = imageCandidates[0] ?? "";
+  // Template mở sau khi probe xong phải dùng ảnh cuối cùng đã chọn, không
+  // quay lại thumbnail hỏng. Rỗng nghĩa là renderer dùng placeholder.
+  const resolvedInitialImageRef = useRef(seededImage);
   // Giữ riêng bản sửa của từng template; template mở lần đầu lấy từ sản phẩm.
   const [states, setStates] = useState<Partial<Record<LandingTemplateId, LandingState>>>(() => ({
-    [initialTemplateId]: stateFromWinningProduct(initialProduct, initialTemplateId),
+    [initialTemplateId]: stateFromWinningProduct(
+      { ...initialProduct, imageUrl: seededImage || null },
+      initialTemplateId
+    ),
   }));
   const [previewMode, setPreviewMode] = useState<"mobile" | "desktop">("mobile");
   const [imageError, setImageError] = useState("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const state = states[templateId] ?? stateFromWinningProduct(initialProduct, templateId);
-  const html = useMemo(() => renderLanding(state), [state]);
+  function stateForTemplate(id: LandingTemplateId): LandingState {
+    return stateFromWinningProduct(
+      { ...initialProduct, imageUrl: resolvedInitialImageRef.current || null },
+      id
+    );
+  }
+
+  useEffect(() => {
+    if (!seededImage) return;
+    const cleanups = new Set<() => void>();
+    let cancelled = false;
+    resolveInitialImage(imageCandidates, cleanups, IMAGE_PROBE_TIMEOUT_MS, () => cancelled).then((resolved) => {
+      if (cancelled) return;
+      resolvedInitialImageRef.current = resolved;
+      if (resolved === seededImage) return;
+      setStates((prev) => {
+        let changed = false;
+        const next = { ...prev };
+        for (const [id, current] of Object.entries(prev) as Array<
+          [LandingTemplateId, LandingState | undefined]
+        >) {
+          if (!current) continue;
+          const replaced = replaceSeededImage(current, seededImage, resolved);
+          if (replaced !== current) {
+            next[id] = replaced;
+            changed = true;
+          }
+        }
+        return changed ? next : prev;
+      });
+    });
+    return () => {
+      cancelled = true;
+      cleanups.forEach((cleanup) => cleanup());
+      cleanups.clear();
+    };
+  }, [imageCandidates, seededImage]);
+
+  const state = states[templateId] ?? stateForTemplate(templateId);
+  const previewHtml = useDebouncedPreviewHtml(state);
 
   function update(patch: Partial<LandingState>) {
     setStates((prev) => ({ ...prev, [templateId]: { ...state, ...patch } }));
   }
 
   function selectTemplate(id: LandingTemplateId) {
-    setStates((prev) => (prev[id] ? prev : { ...prev, [id]: stateFromWinningProduct(initialProduct, id) }));
+    setStates((prev) => (prev[id] ? prev : { ...prev, [id]: stateForTemplate(id) }));
     setTemplateId(id);
     setImageError("");
   }
@@ -132,21 +324,31 @@ export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien
       setImageError("Ảnh quá 5MB — ảnh tải lên được nhúng thẳng vào HTML nên cần ảnh gọn.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string" && safeImageUrl(reader.result)) {
+    // Nén bất đồng bộ: chốt template lúc chọn file và ghi theo state mới
+    // nhất, tránh đè mất phần user sửa trong lúc chờ hoặc khi đã đổi mẫu.
+    // GIF động sẽ thành ảnh tĩnh khung đầu.
+    const targetTemplateId = templateId;
+    shrinkImageForEmbed(file)
+      .then((dataUrl) => {
+        if (!safeImageUrl(dataUrl)) {
+          setImageError("Không đọc được ảnh này, thử file khác.");
+          return;
+        }
         setImageError("");
-        update({ imageUrl: reader.result });
-      } else {
-        setImageError("Không đọc được ảnh này, thử file khác.");
-      }
-    };
-    reader.onerror = () => setImageError("Không đọc được ảnh này, thử file khác.");
-    reader.readAsDataURL(file);
+        setStates((prev) => ({
+          ...prev,
+          [targetTemplateId]: {
+            ...(prev[targetTemplateId] ?? stateForTemplate(targetTemplateId)),
+            imageUrl: dataUrl,
+          },
+        }));
+      })
+      .catch(() => setImageError("Không đọc được ảnh này, thử file khác."));
   }
 
   function downloadHtml() {
-    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    // Không dùng preview đã debounce: file tải xuống luôn có lần sửa cuối.
+    const blob = new Blob([renderLanding(state)], { type: "text/html;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -382,7 +584,7 @@ export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien
           <iframe
             title="Xem trước landing page"
             sandbox=""
-            srcDoc={html}
+            srcDoc={previewHtml}
             className={`mx-auto block h-[760px] border-0 bg-white shadow-lg ${previewMode === "mobile" ? "w-[420px] max-w-full" : "w-full"}`}
           />
           <p className="mx-auto mt-2 max-w-[420px] text-center text-xs text-slate-500">
