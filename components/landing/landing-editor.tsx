@@ -34,6 +34,56 @@ export interface LandingEditorProps {
 }
 
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
+// Ảnh upload được nhúng data URI và lặp lại nhiều lần trong HTML xuất
+// (hero + thumbs + section: đo thật 7-9 bản sao, ảnh 5MB cho HTML tới
+// 60MiB), nên phải thu nhỏ trước khi nhúng. Cột landing rộng 420px,
+// 840px là đủ nét 2x; ảnh dọc dài hoặc nhiều chi tiết còn bị hạ chất
+// lượng rồi thu tiếp kích thước tới khi data URI đủ nhẹ.
+const MAX_EMBED_WIDTH = 840;
+const MAX_EMBED_DATA_URI_CHARS = 350 * 1024;
+
+async function shrinkImageForEmbed(file: File): Promise<string> {
+  const bitmap = await createImageBitmap(file);
+  try {
+    const initialScale = Math.min(1, MAX_EMBED_WIDTH / bitmap.width);
+    let hasAlpha: boolean | null = null;
+    let dataUrl = "";
+    // Thu dần tới 1/5 kích thước ban đầu nếu cần; vòng lặp luôn kết thúc.
+    for (let scale = initialScale; ; scale *= 0.75) {
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) throw new Error("no-2d-context");
+      ctx.drawImage(bitmap, 0, 0, width, height);
+      if (hasAlpha === null) {
+        // Chỉ ảnh thật sự có trong suốt mới giữ PNG; PNG/WebP/GIF đục
+        // chuyển JPEG cho gọn. JPEG hoá ảnh trong suốt sẽ thành nền đen.
+        const pixels = ctx.getImageData(0, 0, width, height).data;
+        hasAlpha = false;
+        for (let i = 3; i < pixels.length; i += 4) {
+          if (pixels[i] < 255) {
+            hasAlpha = true;
+            break;
+          }
+        }
+      }
+      if (hasAlpha) {
+        dataUrl = canvas.toDataURL("image/png");
+      } else {
+        for (const quality of [0.82, 0.7, 0.58, 0.45]) {
+          dataUrl = canvas.toDataURL("image/jpeg", quality);
+          if (dataUrl.length <= MAX_EMBED_DATA_URI_CHARS) break;
+        }
+      }
+      if (dataUrl.length <= MAX_EMBED_DATA_URI_CHARS || scale <= initialScale * 0.2) return dataUrl;
+    }
+  } finally {
+    bitmap.close();
+  }
+}
 const UPLOAD_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
 
 const inputClass =
@@ -132,17 +182,26 @@ export function LandingEditor({ initialProduct, initialTemplateId = "cod-co-dien
       setImageError("Ảnh quá 5MB — ảnh tải lên được nhúng thẳng vào HTML nên cần ảnh gọn.");
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string" && safeImageUrl(reader.result)) {
+    // Nén bất đồng bộ: chốt template lúc chọn file và ghi theo state mới
+    // nhất, tránh đè mất phần user sửa trong lúc chờ hoặc khi đã đổi mẫu.
+    // GIF động sẽ thành ảnh tĩnh khung đầu.
+    const targetTemplateId = templateId;
+    shrinkImageForEmbed(file)
+      .then((dataUrl) => {
+        if (!safeImageUrl(dataUrl)) {
+          setImageError("Không đọc được ảnh này, thử file khác.");
+          return;
+        }
         setImageError("");
-        update({ imageUrl: reader.result });
-      } else {
-        setImageError("Không đọc được ảnh này, thử file khác.");
-      }
-    };
-    reader.onerror = () => setImageError("Không đọc được ảnh này, thử file khác.");
-    reader.readAsDataURL(file);
+        setStates((prev) => ({
+          ...prev,
+          [targetTemplateId]: {
+            ...(prev[targetTemplateId] ?? stateFromWinningProduct(initialProduct, targetTemplateId)),
+            imageUrl: dataUrl,
+          },
+        }));
+      })
+      .catch(() => setImageError("Không đọc được ảnh này, thử file khác."));
   }
 
   function downloadHtml() {
