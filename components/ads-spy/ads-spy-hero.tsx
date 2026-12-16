@@ -3,6 +3,7 @@
 import Link from "next/link";
 import {
   ArrowRight,
+  Bell,
   BookOpen,
   Crown,
   Filter,
@@ -101,6 +102,23 @@ export function AdsSpyHero({ platform, quota, onUpgradeClick }: AdsSpyHeroProps)
                   <span>{isZh ? "使用教程" : "Hướng dẫn sử dụng"}</span>
                 </Link>
               </Button>
+
+              {isFacebook && (
+                <Button
+                  asChild
+                  variant="outline"
+                  size="default"
+                  className="h-10 px-4 rounded-xl border-sky-500/40 bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 hover:text-white font-semibold cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                >
+                  <Link href="/theo-doi?tab=bo-quet">
+                    <Bell className="h-4 w-4 mr-2 text-sky-300" />
+                    <span>
+                      {isZh ? "自动监控广告筛选" : "Theo dõi Bộ lọc ads tự động"}
+                    </span>
+                    <ArrowRight className="h-3.5 w-3.5 ml-1.5 text-sky-300" />
+                  </Link>
+                </Button>
+              )}
             </div>
           </div>
 

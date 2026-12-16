@@ -15,6 +15,9 @@ import {
   Globe,
   FileCode2,
   Trophy,
+  Bell,
+  Radar,
+  Send,
 } from "lucide-react";
 import { LiveSpyDemo } from "@/components/home/live-spy-demo";
 import { AboutUsSection } from "@/components/home/about-us-section";
@@ -206,6 +209,105 @@ export function HomeContent() {
               </CardContent>
             </Card>
           </Link>
+        </div>
+      </section>
+
+      {/* Auto Filter Tracking Spotlight Section */}
+      <section className="container py-8 scroll-fade-section transition-all duration-700">
+        <div className="rounded-3xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div className="grid lg:grid-cols-12 gap-6 lg:gap-8 p-6 sm:p-8 lg:p-10 items-center">
+            <div className="lg:col-span-7 space-y-4">
+              <div className="inline-flex items-center gap-2 rounded-full bg-indigo-50 border border-indigo-200 px-3.5 py-1 text-xs font-bold text-indigo-700">
+                <Radar className="h-3.5 w-3.5 text-indigo-600" />
+                <span>{isZh ? "新功能 • 自动化监控" : "Tính năng mới • Tự động hóa"}</span>
+              </div>
+
+              <h2 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight leading-tight">
+                {isZh
+                  ? "自动监控广告筛选 & Telegram 汇总通知"
+                  : "Theo Dõi Bộ Lọc Ads Tự Động & Báo Telegram"}
+              </h2>
+
+              <p className="text-sm sm:text-base text-slate-600 leading-relaxed max-w-2xl">
+                {isZh
+                  ? "一次设置关键词、国家、行业与最小重复数等筛选条件，点击“立即扫描”即可在现有广告库中检索并保存历史；付费套餐可开启夜间数据更新后的 Telegram 汇总提醒。"
+                  : "Cài tiêu chí lọc (từ khóa, quốc gia, ngành hàng, số bản duplicate, ngày chạy) một lần. Bấm “Quét ngay” để lọc trên kho dữ liệu sẵn có, lưu lịch sử từng lần quét và bật báo gộp Telegram sau cập nhật dữ liệu đêm (gói trả phí)."}
+              </p>
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <Button
+                  asChild
+                  className="min-h-[44px] px-5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-sm cursor-pointer transition-colors"
+                >
+                  <Link href="/theo-doi?tab=bo-quet">
+                    <Radar className="h-4 w-4 mr-2" />
+                    <span>{isZh ? "打开自动扫描器" : "Mở Bộ lọc ads tự động"}</span>
+                    <ArrowRight className="h-4 w-4 ml-2" />
+                  </Link>
+                </Button>
+
+                <Button
+                  asChild
+                  variant="outline"
+                  className="min-h-[44px] px-5 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm cursor-pointer transition-colors"
+                >
+                  <Link href="/theo-doi">
+                    <Bell className="h-4 w-4 mr-2 text-indigo-600" />
+                    <span>{isZh ? "关键词与主页监控" : "Theo dõi từ khóa & Page"}</span>
+                  </Link>
+                </Button>
+              </div>
+            </div>
+
+            <div className="lg:col-span-5 grid gap-3">
+              {[
+                {
+                  icon: Target,
+                  title: isZh ? "一次保存筛选方案" : "Lưu bộ tiêu chí một lần",
+                  desc: isZh
+                    ? "支持多关键词、排除词、国家、行业与重复数阈值。"
+                    : "Hỗ trợ nhiều cụm từ khóa, loại trừ, quốc gia, ngành hàng và ngưỡng duplicate.",
+                  iconClass: "bg-indigo-50 text-indigo-600 border-indigo-100",
+                },
+                {
+                  icon: Radar,
+                  title: isZh ? "一键立即扫描并保存历史" : "Quét ngay & lưu lịch sử",
+                  desc: isZh
+                    ? "直接基于现有广告库筛选，无需安装软件或配置代理。"
+                    : "Chạy ngay trên kho dữ liệu sẵn có, không cần cài app hay proxy.",
+                  iconClass: "bg-emerald-50 text-emerald-600 border-emerald-100",
+                },
+                {
+                  icon: Send,
+                  title: isZh ? "Telegram 夜间更新汇总提醒" : "Báo Telegram sau cập nhật đêm",
+                  desc: isZh
+                    ? "付费套餐支持自动扫描并将新增或扩量产品汇总发送至 Telegram。"
+                    : "Gói trả phí nhận tin gộp (digest) cho sản phẩm mới hoặc tăng duplicate mạnh.",
+                  iconClass: "bg-sky-50 text-sky-600 border-sky-100",
+                },
+              ].map((item) => {
+                const Icon = item.icon;
+                return (
+                  <div
+                    key={item.title}
+                    className="flex items-start gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5"
+                  >
+                    <div
+                      className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border ${item.iconClass}`}
+                    >
+                      <Icon className="h-4 w-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <h3 className="text-sm font-bold text-slate-900">{item.title}</h3>
+                      <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </section>
 

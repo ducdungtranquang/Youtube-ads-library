@@ -198,6 +198,194 @@ export interface AppDictionary {
     emptyDesc: string;
     viewAds: string;
   };
+  boQuet: {
+    tabs: {
+      boQuet: string;
+      desktop: string;
+      desktopComingSoon: string;
+    };
+    hero: {
+      badge: string;
+      title: string;
+      subtitle: string;
+      note: string;
+    };
+    auth: {
+      title: string;
+      desc: string;
+      loginBtn: string;
+    };
+    quota: {
+      planLabel: string;
+      planFree: string;
+      planUnlimited: string;
+      planUltra: string;
+      setsUsed: string;
+      runsToday: string;
+      upgradeCta: string;
+      analyzedAt: string;
+      lastSeenMax: string;
+      unknownTime: string;
+      resetDate: string;
+      setsLimitReached: string;
+      runsLimitReached: string;
+    };
+    actions: {
+      createSet: string;
+      runNow: string;
+      running: string;
+      viewHistory: string;
+      edit: string;
+      delete: string;
+      retry: string;
+      refresh: string;
+      cancel: string;
+      save: string;
+      saving: string;
+      loadMore: string;
+      viewInTool: string;
+      adLibrary: string;
+      openLanding: string;
+      showMore: string;
+      showLess: string;
+    };
+    list: {
+      title: string;
+      subtitle: string;
+      emptyTitle: string;
+      emptyDesc: string;
+      neverRun: string;
+      lastRun: string;
+      pausedBadge: string;
+      telegramOn: string;
+      telegramOff: string;
+      telegramWarnDisconnected: string;
+      deleteTitle: string;
+      deleteDesc: string;
+      deleteConfirm: string;
+      anyMode: string;
+      allMode: string;
+      allCountries: string;
+      allIndustries: string;
+      otherCountry: string;
+      excludePrefix: string;
+      dupPrefix: string;
+      daysRange: string;
+    };
+    form: {
+      createTitle: string;
+      editTitle: string;
+      subtitle: string;
+      nameLabel: string;
+      namePlaceholder: string;
+      keywordsLabel: string;
+      keywordsHint: string;
+      keywordsPlaceholder: string;
+      excludeLabel: string;
+      excludePlaceholder: string;
+      modeLabel: string;
+      modeAny: string;
+      modeAll: string;
+      modeHelper: string;
+      countriesLabel: string;
+      clearSelection: string;
+      industriesLabel: string;
+      minDupLabel: string;
+      minDupUnit: string;
+      daysLabel: string;
+      daysFrom: string;
+      daysTo: string;
+      applySuggested: string;
+      statusLabel: string;
+      statusActive: string;
+      statusPaused: string;
+      statusAll: string;
+      destLabel: string;
+      destMessenger: string;
+      destLanding: string;
+      destAll: string;
+      destNote: string;
+      advancedToggle: string;
+      minSpendLabel: string;
+      minReachLabel: string;
+      minScalingLabel: string;
+      physicalOnlyLabel: string;
+      autoScanLabel: string;
+      autoScanDesc: string;
+      telegramLabel: string;
+      telegramDesc: string;
+      telegramNeedConnect: string;
+      freeLockedTitle: string;
+      freeLockedDesc: string;
+      criteriaChangedWarn: string;
+      overLimitWarn: string;
+    };
+    results: {
+      title: string;
+      triggerManual: string;
+      triggerScheduled: string;
+      statusRunning: string;
+      statusSucceeded: string;
+      statusFailed: string;
+      summaryResults: string;
+      summaryNew: string;
+      summaryRenotified: string;
+      summaryCandidates: string;
+      snapshotToggle: string;
+      truncatedBanner: string;
+      filterAll: string;
+      filterNew: string;
+      filterRenotified: string;
+      filterSeen: string;
+      filterBaseline: string;
+      emptyTitle: string;
+      emptyDesc: string;
+      runErrorTitle: string;
+      pollTimeout: string;
+      dupUnit: string;
+      noCountryLabel: string;
+      destUnknown: string;
+      landingAlive: string;
+      landingDead: string;
+      landingUnknown: string;
+      landingNotChecked: string;
+      fieldText: string;
+      fieldHeadline: string;
+      fieldDescription: string;
+      spendEst: string;
+      reachEst: string;
+      scalingEst: string;
+      startDate: string;
+      lastSeen: string;
+      durationDays: string;
+      matchedLabel: string;
+      noMedia: string;
+    };
+    history: {
+      title: string;
+      empty: string;
+      close: string;
+    };
+    telegram: {
+      title: string;
+      desc: string;
+      connectedBadge: string;
+      disconnectedBadge: string;
+      connectedAt: string;
+      connectBtn: string;
+      checkAgainBtn: string;
+      disconnectBtn: string;
+      disconnectTitle: string;
+      disconnectDesc: string;
+      linkCreated: string;
+      freeLock: string;
+      digestNote: string;
+    };
+    errors: {
+      loadFailed: string;
+      notFound: string;
+    };
+  };
   auth: {
     loginTitle: string;
     loginSubtitle: string;
@@ -429,6 +617,201 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       emptyDesc: "Chọn từ khóa hoặc Page đối thủ ở cột bên trái để bắt đầu nhận cảnh báo quảng cáo mới qua Telegram.",
       viewAds: "Xem ads",
     },
+    boQuet: {
+      tabs: {
+        boQuet: "Bộ quét trên kho dữ liệu",
+        desktop: "Desktop App tự quét",
+        desktopComingSoon: "Sắp ra mắt",
+      },
+      hero: {
+        badge: "Chạy ngay trên Web • Không cần cài app",
+        title: "Bộ Quét Ads 1 Nút Bấm Trên Kho Dữ Liệu Sẵn Có",
+        subtitle:
+          "Cài tiêu chí sản phẩm một lần, bấm “Quét ngay” để lọc quảng cáo trên kho dữ liệu hệ thống, lưu lịch sử từng lần quét và bật báo Telegram sau cập nhật dữ liệu đêm (gói trả phí).",
+        note: "Khác với Desktop App tự quét riêng trên máy khách (sắp ra mắt): bộ quét này chạy trực tiếp trên kho dữ liệu chung, không cần cài app, proxy hay IP riêng.",
+      },
+      auth: {
+        title: "Đăng nhập để dùng Bộ quét Ads",
+        desc: "Đăng nhập để tạo bộ tiêu chí, chạy Quét ngay trên kho dữ liệu hệ thống và quản lý lịch sử kết quả.",
+        loginBtn: "Đăng nhập ngay",
+      },
+      quota: {
+        planLabel: "Gói hiện tại",
+        planFree: "Miễn phí",
+        planUnlimited: "Không giới hạn",
+        planUltra: "Ultra 1-1",
+        setsUsed: "Bộ quét",
+        runsToday: "Quét ngay hôm nay",
+        upgradeCta: "Nâng cấp gói",
+        analyzedAt: "Cập nhật phân tích",
+        lastSeenMax: "Ad mới nhất trong kho thấy lúc",
+        unknownTime: "chưa rõ",
+        resetDate: "Ngày quota",
+        setsLimitReached: "Đã đạt giới hạn số bộ quét của gói hiện tại.",
+        runsLimitReached: "Đã hết lượt Quét ngay hôm nay.",
+      },
+      actions: {
+        createSet: "Tạo bộ quét",
+        runNow: "Quét ngay",
+        running: "Đang quét…",
+        viewHistory: "Kết quả & lịch sử",
+        edit: "Sửa",
+        delete: "Xóa",
+        retry: "Thử lại",
+        refresh: "Làm mới",
+        cancel: "Hủy",
+        save: "Lưu bộ quét",
+        saving: "Đang lưu…",
+        loadMore: "Tải thêm",
+        viewInTool: "Xem trong tool",
+        adLibrary: "Ad Library",
+        openLanding: "Mở Landing",
+        showMore: "Xem thêm",
+        showLess: "Thu gọn",
+      },
+      list: {
+        title: "Danh sách bộ quét",
+        subtitle: "Mỗi bộ lưu tiêu chí riêng, lịch sử các lần chạy và tùy chọn báo Telegram.",
+        emptyTitle: "Chưa có bộ quét nào",
+        emptyDesc: "Tạo bộ quét đầu tiên với cụm từ khóa và tiêu chí lọc của bạn.",
+        neverRun: "Chưa quét lần nào",
+        lastRun: "Lần chạy gần nhất",
+        pausedBadge: "Tạm dừng tự động",
+        telegramOn: "Telegram: Bật",
+        telegramOff: "Telegram: Tắt",
+        telegramWarnDisconnected: "Bộ này đang bật báo Telegram nhưng tài khoản chưa kết nối Telegram.",
+        deleteTitle: "Xóa bộ quét?",
+        deleteDesc: "Xóa bộ quét sẽ xóa toàn bộ lịch sử các lần chạy của bộ này và không thể khôi phục.",
+        deleteConfirm: "Xóa vĩnh viễn",
+        anyMode: "Khớp ít nhất 1 cụm",
+        allMode: "Khớp mọi cụm",
+        allCountries: "Mọi quốc gia",
+        allIndustries: "Mọi ngành",
+        otherCountry: "Khác / chưa có nhãn nước",
+        excludePrefix: "Loại trừ",
+        dupPrefix: "Duplicate ≥",
+        daysRange: "Ngày chạy",
+      },
+      form: {
+        createTitle: "Tạo bộ quét mới",
+        editTitle: "Chỉnh sửa bộ quét",
+        subtitle: "Thiết lập tiêu chí lọc trên kho dữ liệu sẵn có.",
+        nameLabel: "Tên bộ quét",
+        namePlaceholder: "VD: Đồ gia dụng VN đang scale",
+        keywordsLabel: "Từ khóa sản phẩm",
+        keywordsHint: "Enter hoặc dấu phẩy để thêm cụm từ",
+        keywordsPlaceholder: "VD: áo mưa, máy hút bụi mini",
+        excludeLabel: "Từ khóa loại trừ",
+        excludePlaceholder: "VD: tuyển dụng, khóa học",
+        modeLabel: "Cách khớp từ khóa",
+        modeAny: "Khớp ít nhất một cụm (any)",
+        modeAll: "Khớp mọi cụm (all)",
+        modeHelper:
+          "Khớp đúng cụm liền nhau trong một trường (Nội dung / Tiêu đề / Mô tả, không tính tên Page), không phân biệt dấu.",
+        countriesLabel: "Quốc gia / Thị trường (bỏ trống = tất cả)",
+        clearSelection: "Xóa chọn",
+        industriesLabel: "Ngành hàng (bỏ trống = tất cả)",
+        minDupLabel: "Số bản tối thiểu",
+        minDupUnit: "bản cùng creative trong kho",
+        daysLabel: "Cửa sổ ngày chạy (để trống = không giới hạn)",
+        daysFrom: "Từ (ngày)",
+        daysTo: "Đến (ngày)",
+        applySuggested: "Áp gợi ý",
+        statusLabel: "Trạng thái dữ liệu",
+        statusActive: "Còn thấy trong 7 ngày",
+        statusPaused: "Quá 7 ngày chưa thấy lại",
+        statusAll: "Tất cả",
+        destLabel: "Dạng chạy",
+        destMessenger: "Tin nhắn (Messenger/WhatsApp)",
+        destLanding: "Landing",
+        destAll: "Tất cả",
+        destNote: "Lọc cứng sẽ loại bỏ quảng cáo chưa rõ dạng chạy.",
+        advancedToggle: "Ngưỡng nâng cao (ước tính)",
+        minSpendLabel: "Spend ước tính tối thiểu (USD)",
+        minReachLabel: "Reach ước tính tối thiểu",
+        minScalingLabel: "Scaling ước tính tối thiểu",
+        physicalOnlyLabel:
+          "Ưu tiên sản phẩm vật lý (loại phần lớn khóa học, dịch vụ, vé, giải trí)",
+        autoScanLabel: "Quét tự động sau cập nhật dữ liệu đêm",
+        autoScanDesc: "Tự động tạo bản chạy mới sau khi kho dữ liệu hoàn tất cập nhật đêm.",
+        telegramLabel: "Báo Telegram",
+        telegramDesc: "Gửi tin gộp (digest) sau cập nhật dữ liệu đêm cho sản phẩm mới hoặc duplicate tăng mạnh.",
+        telegramNeedConnect: "Cần kết nối Telegram ở thẻ phía trên trước khi bật.",
+        freeLockedTitle: "Quét tự động & Báo Telegram (Gói trả phí)",
+        freeLockedDesc:
+          "Gói Miễn phí: dùng Quét ngay trên web. Nâng cấp Unlimited hoặc Ultra để mở quét tự động sau cập nhật dữ liệu đêm và nhận báo gộp qua Telegram.",
+        criteriaChangedWarn:
+          "Nếu tiêu chí thay đổi, lần quét tới là mốc ban đầu mới và không báo Telegram cho kết quả của mốc đó.",
+        overLimitWarn:
+          "Bộ quét này đang vượt giới hạn từ khóa/loại trừ của gói hiện tại. Bạn vẫn sửa được tên/Telegram/tạm dừng; muốn lưu tiêu chí mới cần đưa số lượng về trong trần gói.",
+      },
+      results: {
+        title: "Kết quả lần quét",
+        triggerManual: "Quét ngay",
+        triggerScheduled: "Tự động sau cập nhật dữ liệu đêm",
+        statusRunning: "Đang chạy",
+        statusSucceeded: "Hoàn tất",
+        statusFailed: "Thất bại",
+        summaryResults: "kết quả",
+        summaryNew: "mới",
+        summaryRenotified: "báo lại",
+        summaryCandidates: "ứng viên đã xét",
+        snapshotToggle: "Xem tiêu chí của lần quét này",
+        truncatedBanner:
+          "Có thể còn kết quả nữa ngoài trần quét/giới hạn gói — thu hẹp tiêu chí để xem chính xác hơn.",
+        filterAll: "Tất cả",
+        filterNew: "Mới",
+        filterRenotified: "Báo lại",
+        filterSeen: "Đã thấy",
+        filterBaseline: "Mốc ban đầu",
+        emptyTitle: "Không có quảng cáo nào đạt đủ tiêu chí trong dữ liệu hiện tại",
+        emptyDesc: "Hãy thử nới lỏng từ khóa, giảm số bản tối thiểu hoặc mở rộng khoảng ngày chạy.",
+        runErrorTitle: "Lần quét này bị lỗi",
+        pollTimeout: "Lần quét vẫn đang chạy trên máy chủ. Bạn có thể bấm Làm mới lịch sử sau ít phút.",
+        dupUnit: "bản cùng creative trong kho",
+        noCountryLabel: "Chưa có nhãn nước",
+        destUnknown: "Chưa rõ",
+        landingAlive: "Còn sống",
+        landingDead: "Đã chết",
+        landingUnknown: "Chưa rõ",
+        landingNotChecked: "Chưa kiểm tra",
+        fieldText: "Nội dung",
+        fieldHeadline: "Tiêu đề",
+        fieldDescription: "Mô tả",
+        spendEst: "Spend ước tính",
+        reachEst: "Reach ước tính",
+        scalingEst: "Scaling ước tính",
+        startDate: "Bắt đầu",
+        lastSeen: "Thấy gần nhất",
+        durationDays: "ngày chạy",
+        matchedLabel: "Bằng chứng khớp",
+        noMedia: "Không có ảnh/video xem trước",
+      },
+      history: {
+        title: "Lịch sử các lần quét",
+        empty: "Bộ quét này chưa có lần chạy nào.",
+        close: "Đóng",
+      },
+      telegram: {
+        title: "Thông báo Telegram",
+        desc: "Nhận báo gộp (digest) sau cập nhật dữ liệu đêm. Lần quét đầu (baseline) không gửi báo.",
+        connectedBadge: "Đã kết nối",
+        disconnectedBadge: "Chưa kết nối",
+        connectedAt: "Kết nối lúc",
+        connectBtn: "Kết nối Telegram",
+        checkAgainBtn: "Kiểm tra lại",
+        disconnectBtn: "Ngắt kết nối",
+        disconnectTitle: "Ngắt kết nối Telegram?",
+        disconnectDesc: "Sau khi ngắt, các bộ quét sẽ dừng gửi thông báo Telegram cho tới khi bạn kết nối lại.",
+        linkCreated: "Mở Telegram và bấm Start. Liên kết hết hạn sau",
+        freeLock: "Gói Miễn phí không hỗ trợ báo Telegram. Nâng cấp Unlimited hoặc Ultra để bật.",
+        digestNote: "Báo sau cập nhật dữ liệu đêm • Lần quét đầu là mốc ban đầu (không báo).",
+      },
+      errors: {
+        loadFailed: "Không tải được dữ liệu bộ quét.",
+        notFound: "Không tìm thấy bộ quét hoặc lần chạy theo đường dẫn này.",
+      },
+    },
     auth: {
       loginTitle: "Chào mừng trở lại",
       loginSubtitle: "Đăng nhập để tiếp tục sử dụng Ads Spy Tool.",
@@ -654,6 +1037,201 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       emptyTitle: "暂无监控规则",
       emptyDesc: "在左侧添加关键词或竞品主页，即可通过 Telegram 接收新广告提醒。",
       viewAds: "查看广告",
+    },
+    boQuet: {
+      tabs: {
+        boQuet: "基于现有数据库的扫描器",
+        desktop: "桌面端自主扫描 App",
+        desktopComingSoon: "即将推出",
+      },
+      hero: {
+        badge: "网页端即开即用 • 无需安装客户端",
+        title: "一键广告扫描器（基于现有数据库）",
+        subtitle:
+          "一次配置筛选条件，点击“立即扫描”即可在系统现有广告库中检索，保存每次扫描历史，并支持在夜间数据更新后接收 Telegram 汇总通知（付费套餐）。",
+        note: "与即将推出的桌面端自主扫描 App 不同：本扫描器直接运行在系统现有数据库上，无需安装软件、代理或独立 IP。",
+      },
+      auth: {
+        title: "登录后使用广告扫描器",
+        desc: "登录后即可创建筛选方案、在系统现有数据库中执行立即扫描并查看历史记录。",
+        loginBtn: "立即登录",
+      },
+      quota: {
+        planLabel: "当前套餐",
+        planFree: "免费版",
+        planUnlimited: "无限版",
+        planUltra: "Ultra 1对1",
+        setsUsed: "扫描方案",
+        runsToday: "今日立即扫描",
+        upgradeCta: "升级套餐",
+        analyzedAt: "分析更新时间",
+        lastSeenMax: "库内最新广告发现于",
+        unknownTime: "未知",
+        resetDate: "额度日期",
+        setsLimitReached: "已达到当前套餐的扫描方案数量上限。",
+        runsLimitReached: "今日立即扫描次数已用完。",
+      },
+      actions: {
+        createSet: "创建扫描方案",
+        runNow: "立即扫描",
+        running: "正在扫描…",
+        viewHistory: "结果与历史",
+        edit: "编辑",
+        delete: "删除",
+        retry: "重试",
+        refresh: "刷新",
+        cancel: "取消",
+        save: "保存方案",
+        saving: "正在保存…",
+        loadMore: "加载更多",
+        viewInTool: "在工具中查看",
+        adLibrary: "Ad Library",
+        openLanding: "打开落地页",
+        showMore: "展开",
+        showLess: "收起",
+      },
+      list: {
+        title: "扫描方案列表",
+        subtitle: "每个方案独立保存筛选条件、历史运行记录与 Telegram 通知开关。",
+        emptyTitle: "暂无扫描方案",
+        emptyDesc: "创建您的第一个扫描方案，设置关键词短语和筛选条件。",
+        neverRun: "尚未扫描",
+        lastRun: "最近运行",
+        pausedBadge: "已暂停自动扫描",
+        telegramOn: "Telegram：开启",
+        telegramOff: "Telegram：关闭",
+        telegramWarnDisconnected: "此方案已开启 Telegram 通知，但账号尚未绑定 Telegram。",
+        deleteTitle: "删除扫描方案？",
+        deleteDesc: "删除后将一并清除该方案的全部历史扫描记录，且无法恢复。",
+        deleteConfirm: "永久删除",
+        anyMode: "匹配任一短语",
+        allMode: "匹配全部短语",
+        allCountries: "全部国家",
+        allIndustries: "全部行业",
+        otherCountry: "其他 / 未标注国家",
+        excludePrefix: "排除",
+        dupPrefix: "重复 ≥",
+        daysRange: "投放天数",
+      },
+      form: {
+        createTitle: "创建新扫描方案",
+        editTitle: "编辑扫描方案",
+        subtitle: "配置基于系统现有数据库的筛选条件。",
+        nameLabel: "方案名称",
+        namePlaceholder: "例如：越南家居扩量广告",
+        keywordsLabel: "产品关键词",
+        keywordsHint: "按 Enter 或逗号添加短语",
+        keywordsPlaceholder: "例如：雨衣, 迷你吸尘器",
+        excludeLabel: "排除关键词",
+        excludePlaceholder: "例如：招聘, 课程",
+        modeLabel: "关键词匹配方式",
+        modeAny: "匹配至少一个短语 (any)",
+        modeAll: "匹配全部短语 (all)",
+        modeHelper:
+          "按完整连续短语在单个字段（正文 / 标题 / 描述，不含主页名）内匹配，不区分声调。",
+        countriesLabel: "国家 / 市场（留空 = 全部）",
+        clearSelection: "清空选择",
+        industriesLabel: "行业（留空 = 全部）",
+        minDupLabel: "最少重复数",
+        minDupUnit: "条库内同创意副本",
+        daysLabel: "投放天数区间（留空 = 不限）",
+        daysFrom: "最短（天）",
+        daysTo: "最长（天）",
+        applySuggested: "应用建议",
+        statusLabel: "数据状态",
+        statusActive: "7 天内仍见到",
+        statusPaused: "超过 7 天未再见到",
+        statusAll: "全部",
+        destLabel: "投放形式",
+        destMessenger: "私信 (Messenger/WhatsApp)",
+        destLanding: "落地页 (Landing)",
+        destAll: "全部",
+        destNote: "严格筛选会排除尚未识别投放形式的广告。",
+        advancedToggle: "高级阈值（预估）",
+        minSpendLabel: "预估最低消耗 (USD)",
+        minReachLabel: "预估最低触达",
+        minScalingLabel: "预估最低 Scaling 分",
+        physicalOnlyLabel:
+          "优先实物商品（排除大部分课程、服务、票务与娱乐内容）",
+        autoScanLabel: "夜间数据更新后自动扫描",
+        autoScanDesc: "系统完成夜间数据更新后自动生成一次扫描结果。",
+        telegramLabel: "Telegram 通知",
+        telegramDesc: "在夜间数据更新后发送汇总通知（digest），仅提醒新增或重复数大幅增长的产品。",
+        telegramNeedConnect: "请先在上方卡片绑定 Telegram 后再开启。",
+        freeLockedTitle: "自动扫描与 Telegram 通知（付费套餐）",
+        freeLockedDesc:
+          "免费版支持网页端立即扫描。升级至无限版或 Ultra 即可开启夜间数据更新后的自动扫描与 Telegram 汇总通知。",
+        criteriaChangedWarn:
+          "若修改筛选条件，下次扫描将作为新的基线（baseline），不会为本次基线结果发送 Telegram 通知。",
+        overLimitWarn:
+          "该方案超出当前套餐的关键词/排除词上限。您仍可修改名称、Telegram 或暂停状态；如需保存新条件请将数量降至套餐上限内。",
+      },
+      results: {
+        title: "扫描结果",
+        triggerManual: "立即扫描",
+        triggerScheduled: "夜间数据更新后自动扫描",
+        statusRunning: "运行中",
+        statusSucceeded: "已完成",
+        statusFailed: "失败",
+        summaryResults: "条结果",
+        summaryNew: "新增",
+        summaryRenotified: "重新提醒",
+        summaryCandidates: "已检查候选",
+        snapshotToggle: "查看本次扫描的条件快照",
+        truncatedBanner:
+          "超出扫描上限或套餐结果上限，可能仍有更多匹配结果 — 请缩小筛选条件以更精确查看。",
+        filterAll: "全部",
+        filterNew: "新增",
+        filterRenotified: "重新提醒",
+        filterSeen: "已见过",
+        filterBaseline: "基线",
+        emptyTitle: "当前数据中没有符合全部条件的广告",
+        emptyDesc: "请尝试放宽关键词、降低最少重复数或扩大投放天数区间。",
+        runErrorTitle: "本次扫描失败",
+        pollTimeout: "扫描仍在服务器运行，请稍后刷新历史记录查看结果。",
+        dupUnit: "条库内同创意副本",
+        noCountryLabel: "未标注国家",
+        destUnknown: "未知",
+        landingAlive: "可访问",
+        landingDead: "已失效",
+        landingUnknown: "未知",
+        landingNotChecked: "未检测",
+        fieldText: "正文",
+        fieldHeadline: "标题",
+        fieldDescription: "描述",
+        spendEst: "预估消耗",
+        reachEst: "预估触达",
+        scalingEst: "预估 Scaling",
+        startDate: "开始日期",
+        lastSeen: "最近发现",
+        durationDays: "天",
+        matchedLabel: "匹配依据",
+        noMedia: "暂无预览图或视频",
+      },
+      history: {
+        title: "扫描历史记录",
+        empty: "该方案暂无扫描记录。",
+        close: "关闭",
+      },
+      telegram: {
+        title: "Telegram 通知",
+        desc: "夜间数据更新后接收汇总通知（digest）。首次扫描（baseline）不发送通知。",
+        connectedBadge: "已绑定",
+        disconnectedBadge: "未绑定",
+        connectedAt: "绑定时间",
+        connectBtn: "绑定 Telegram",
+        checkAgainBtn: "重新检查",
+        disconnectBtn: "解除绑定",
+        disconnectTitle: "解除 Telegram 绑定？",
+        disconnectDesc: "解绑后所有扫描方案将停止发送 Telegram 通知，直至重新绑定。",
+        linkCreated: "请打开 Telegram 并点击 Start。链接有效期为",
+        freeLock: "免费版不支持 Telegram 通知，请升级至无限版或 Ultra。",
+        digestNote: "夜间数据更新后汇总发送 • 首次扫描作为基线不提醒。",
+      },
+      errors: {
+        loadFailed: "无法加载扫描器数据。",
+        notFound: "未找到对应的扫描方案或运行记录。",
+      },
     },
     auth: {
       loginTitle: "欢迎回来",

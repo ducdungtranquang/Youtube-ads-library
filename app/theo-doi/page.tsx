@@ -1,7 +1,8 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   ArrowRight,
@@ -40,6 +41,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { useLanguage } from "@/contexts/language-context";
 import { supabase } from "@/lib/supabase";
 import { INDUSTRIES } from "@/lib/constants/industries";
+import { ScanSetsPanel } from "@/components/scan/scan-sets-panel";
 
 type AlertPlan = "free" | "unlimited" | "ultra";
 
@@ -133,9 +135,23 @@ function buildSearchUrlForFollow(follow: Follow): string {
   return `/facebook-ads-search${query ? `?${query}` : ""}`;
 }
 
-export default function TheoDoiPage() {
+function TheoDoiPageContent() {
   const { user, loading: authLoading } = useAuth();
   const { t, isZh } = useLanguage();
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const hasScanParams = Boolean(searchParams.get("set") || searchParams.get("run"));
+  const activeMainTab: "follows" | "bo-quet" =
+    hasScanParams || tabParam === "bo-quet" ? "bo-quet" : "follows";
+
+  const handleMainTabChange = (next: "follows" | "bo-quet") => {
+    if (next === "bo-quet") {
+      router.replace("/theo-doi?tab=bo-quet", { scroll: false });
+    } else {
+      router.replace("/theo-doi", { scroll: false });
+    }
+  };
   const [status, setStatus] = useState<TelegramStatus | null>(null);
   const [follows, setFollows] = useState<Follow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -648,8 +664,59 @@ export default function TheoDoiPage() {
         </div>
       </section>
 
-      <main className="container mx-auto max-w-7xl px-4 md:px-6 lg:px-8 py-8 relative z-20">
-        {authLoading || loading ? (
+      <main className="container mx-auto max-w-7xl px-4 md:px-6 lg:px-8 py-8 relative z-20 space-y-6">
+        {/* Main Tab Switcher: Follows vs One-Click Scan Sets */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+          <button
+            type="button"
+            onClick={() => handleMainTabChange("follows")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+              activeMainTab === "follows"
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            <Bell className="h-4 w-4 shrink-0" />
+            <span>{isZh ? "关键词与主页监控" : "Theo dõi từ khóa & Page"}</span>
+            {follows.length > 0 && (
+              <span
+                className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold ${
+                  activeMainTab === "follows"
+                    ? "bg-white/20 text-white"
+                    : "bg-slate-100 text-slate-700"
+                }`}
+              >
+                {follows.length}
+              </span>
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleMainTabChange("bo-quet")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold border transition-colors cursor-pointer ${
+              activeMainTab === "bo-quet"
+                ? "bg-indigo-600 text-white border-indigo-600 shadow-sm"
+                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+            }`}
+          >
+            <Radar className="h-4 w-4 shrink-0" />
+            <span>{isZh ? "一键广告扫描器" : "Bộ quét ads (1 nút bấm)"}</span>
+          </button>
+        </div>
+
+        {activeMainTab === "bo-quet" ? (
+          <Suspense
+            fallback={
+              <div className="space-y-4">
+                <div className="h-24 rounded-2xl bg-slate-200/70 animate-pulse" />
+                <div className="h-44 rounded-2xl bg-slate-200/70 animate-pulse" />
+              </div>
+            }
+          >
+            <ScanSetsPanel embedded />
+          </Suspense>
+        ) : authLoading || loading ? (
           <Card className="border-slate-200 bg-white shadow-sm rounded-2xl">
             <CardContent className="flex flex-col items-center justify-center py-16 gap-3">
               <Loader2 className="h-7 w-7 animate-spin text-indigo-600" />
@@ -1266,5 +1333,22 @@ export default function TheoDoiPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function TheoDoiPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-slate-50 text-slate-900">
+          <Header />
+          <div className="container mx-auto max-w-7xl px-4 md:px-6 lg:px-8 py-12">
+            <div className="h-48 rounded-2xl bg-slate-200/70 animate-pulse" />
+          </div>
+        </div>
+      }
+    >
+      <TheoDoiPageContent />
+    </Suspense>
   );
 }
