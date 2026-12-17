@@ -57,6 +57,12 @@ import {
   aggregateFrequentKeywords,
 } from "@/lib/personalization";
 import { OnboardingPersonalizationModal } from "@/components/ads-spy/onboarding-personalization-modal";
+import {
+  MAX_SEARCH_PAGES,
+  clampSearchPage,
+  normalizeSortBy,
+  resolveClientSort,
+} from "@/lib/ads-search-sort";
 
 export interface FacebookAdsSearchClientProps {
   initialUserId: string | null;
@@ -65,6 +71,7 @@ export interface FacebookAdsSearchClientProps {
 }
 
 const SORT_OPTIONS_VI = [
+  { value: "relevance", label: "🎯 Liên quan nhất" },
   { value: "start_date", label: "📅 Mới xuất bản nhất" },
   { value: "scaling_score", label: "🚀 Điểm Scaling (Vít mạnh)" },
   { value: "estimated_spend_usd", label: "💰 Chi tiêu ước tính cao nhất" },
@@ -72,21 +79,17 @@ const SORT_OPTIONS_VI = [
 ];
 
 const SORT_OPTIONS_ZH = [
+  { value: "relevance", label: "🎯 最相关" },
   { value: "start_date", label: "📅 最新发布" },
   { value: "scaling_score", label: "🚀 Scaling 评分最高" },
   { value: "estimated_spend_usd", label: "💰 预估花费最高" },
   { value: "estimated_reach", label: "👁️ 预估触达量最高" },
 ];
 
-// Trần phân trang khớp route /api/search/facebook-ads: 333 trang x 30 = 9.990,
-// vẫn trong max_result_window 10.000 của Elasticsearch. Trang vượt trần kẹp về
-// 333 thay vì quay về trang 1; trang không hợp lệ/< 1 về trang 1.
-const MAX_SEARCH_PAGES = 333;
-
-function clampSearchPage(page: number): number {
-  if (!Number.isFinite(page) || page < 1) return 1;
-  return Math.min(Math.floor(page), MAX_SEARCH_PAGES);
-}
+// MAX_SEARCH_PAGES/clampSearchPage dùng chung từ @/lib/ads-search-sort:
+// trần 333 trang x 30 = 9.990, vẫn trong max_result_window 10.000 của
+// Elasticsearch. Trang vượt trần kẹp về 333 thay vì quay về trang 1;
+// trang không hợp lệ/< 1 về trang 1.
 
 // Tính danh sách các trang cần hiển thị trên Pagination (rút gọn có dấu ...)
 function getPageNumbers(current: number, total: number): (number | "...")[] {
@@ -172,6 +175,10 @@ function FacebookAdsSearchContent({
     spends?: string[];
     dateFrom?: string;
     dateTo?: string;
+    sortBy?: string;
+    sortOrder?: number;
+    isSortExplicit?: boolean;
+    text?: string;
   }) => Promise<void> | void>(null);
 
   const hasUrlCountry = Boolean(searchParams.get("country"));
@@ -204,15 +211,20 @@ function FacebookAdsSearchContent({
   const [isActive, setIsActive] = useState<string>(() => searchParams.get("is_active") || searchParams.get("status") || "");
   const [pageName, setPageName] = useState<string>(() => searchParams.get("page_name") || "");
   const [domain, setDomain] = useState<string>(() => searchParams.get("domain") || "");
-  const [sortBy, setSortBy] = useState<string>(() => {
-    const val = searchParams.get("sort_by");
-    return val && val !== "seen_count" ? val : "start_date";
-  });
+  // sortBy giữ lựa chọn explicit của user; khi chưa chọn (untouched) sort
+  // hiệu lực được suy ra từ từ khóa/preset bằng resolveClientSort. URL có
+  // sort_by hợp lệ = explicit (score legacy chuẩn hóa thành relevance);
+  // thiếu sort_by hoặc seen_count legacy = untouched.
+  const [sortBy, setSortBy] = useState<string>(
+    () => normalizeSortBy(searchParams.get("sort_by")) ?? "start_date"
+  );
   const [sortOrder, setSortOrder] = useState<number>(() => {
     const o = searchParams.get("sort_order");
     return o ? parseInt(o, 10) : -1;
   });
-  const [isSortExplicit, setIsSortExplicit] = useState<boolean>(() => Boolean(searchParams.get("sort_by")));
+  const [isSortExplicit, setIsSortExplicit] = useState<boolean>(
+    () => normalizeSortBy(searchParams.get("sort_by")) !== null
+  );
   const [currentPage, setCurrentPage] = useState<number>(() => {
     const p = searchParams.get("page");
     const parsed = p ? parseInt(p, 10) : 1;
@@ -243,6 +255,10 @@ function FacebookAdsSearchContent({
     dateFrom?: string;
     dateTo?: string;
     adId?: string | null;
+    sortBy?: string;
+    sortOrder?: number;
+    isSortExplicit?: boolean;
+    text?: string;
   }) => {
     const effPage = override?.page ?? currentPage;
     const effPreset = override?.preset !== undefined ? override.preset : selectedPreset;
@@ -256,11 +272,21 @@ function FacebookAdsSearchContent({
     const effSpends = override?.spends !== undefined ? override.spends : selectedSpends;
     const effScaling = override?.scalingLevel !== undefined ? override.scalingLevel : scalingLevel;
     const effAdId = override?.adId !== undefined ? override.adId : activeAdId;
+    const effSortBy = override?.sortBy !== undefined ? override.sortBy : sortBy;
+    const effSortOrder = override?.sortOrder !== undefined ? override.sortOrder : sortOrder;
+    const effIsSortExplicit =
+      override?.isSortExplicit !== undefined ? override.isSortExplicit : isSortExplicit;
 
     const params = new URLSearchParams();
     const safeUrlPage = clampSearchPage(effPage);
     if (safeUrlPage > 1) params.set("page", String(safeUrlPage));
-    const queryText = (searchQueryRef.current?.value !== undefined ? searchQueryRef.current.value : searchText)?.trim();
+    const queryText = (
+      override?.text !== undefined
+        ? override.text
+        : searchQueryRef.current?.value !== undefined
+          ? searchQueryRef.current.value
+          : searchText
+    )?.trim();
     if (queryText) params.set("text", queryText.slice(0, 100));
     if (effPreset) params.set("filter", effPreset);
     if (effCountry) params.set("country", effCountry);
@@ -272,8 +298,14 @@ function FacebookAdsSearchContent({
     if (effDateTo?.trim()) params.set("date_to", effDateTo.trim());
     if (effSpends.length > 0) params.set("estimated_spend", effSpends.join(","));
     if (effScaling && effScaling !== "ALL") params.set("scaling_level", effScaling);
-    if (isSortExplicit || sortBy !== "start_date") params.set("sort_by", sortBy);
-    if (isSortExplicit || sortOrder !== -1) params.set("sort_order", String(sortOrder));
+    // Chỉ ghi sort_by lên URL khi user đã chọn explicit. Untouched thì sort
+    // hiệu lực (relevance khi có từ khóa, start_date/preset khi không) được
+    // suy ra lại từ text/filter lúc reload/back, không bị "đóng băng" thành
+    // lựa chọn explicit.
+    if (effIsSortExplicit) {
+      params.set("sort_by", normalizeSortBy(effSortBy) ?? "start_date");
+    }
+    if (effIsSortExplicit || effSortOrder !== -1) params.set("sort_order", String(effSortOrder));
     if (effAdId) params.set("ad", effAdId);
 
     const newQuery = params.toString();
@@ -442,6 +474,10 @@ function FacebookAdsSearchContent({
       spends: [],
       dateFrom: "",
       dateTo: "",
+      sortBy: "start_date",
+      sortOrder: -1,
+      isSortExplicit: false,
+      text: "",
     });
   }, [pathname, scrollToSearch]);
 
@@ -751,12 +787,15 @@ function FacebookAdsSearchContent({
         const newDateFrom = p.get("date_from") || "";
         const newDateTo = p.get("date_to") || "";
         const newSpend = p.get("estimated_spend") ? [p.get("estimated_spend")!] : [];
-        const rawSortBy = p.get("sort_by");
-        const newSortBy = rawSortBy && rawSortBy !== "seen_count" ? rawSortBy : "start_date";
+        const normalizedSortBy = normalizeSortBy(p.get("sort_by"));
+        const newSortBy = normalizedSortBy ?? "start_date";
+        // URL không có sort_by hợp lệ = untouched: sort hiệu lực suy ra từ
+        // từ khóa khôi phục (relevance khi có text), không giữ explicit cũ.
+        const newIsSortExplicit = normalizedSortBy !== null;
         const newSortOrder = p.get("sort_order") ? Number(p.get("sort_order")) : -1;
         const rawPage = p.get("page") ? Number(p.get("page")) : 1;
         const newPage = clampSearchPage(rawPage);
-        const newText = (p.get("text") || "").slice(0, 100);
+        const newText = (p.get("text") || p.get("q") || "").slice(0, 100);
 
         if (searchQueryRef.current) {
           searchQueryRef.current.value = newText;
@@ -771,16 +810,32 @@ function FacebookAdsSearchContent({
         setScalingLevel(newScaling);
         setPublicDateFrom(newDateFrom);
         setPublicDateTo(newDateTo);
+        setSearchText(newText);
         setSelectedSpends(newSpend);
         setSortBy(newSortBy);
         setSortOrder(newSortOrder);
+        setIsSortExplicit(newIsSortExplicit);
         setCurrentPage(newPage);
 
-        // Kích hoạt tìm kiếm lại ngay lập tức với các tham số khôi phục
+        // Kích hoạt tìm kiếm lại ngay lập tức với các tham số khôi phục.
+        // Truyền đủ override vì state vừa set chưa kịp áp vào closure này;
+        // nếu không, back/forward có thể search bằng sort/filter cũ.
         executeSearchRef.current?.(true, {
           pageName: newPageName,
           domain: newDomain,
           page: newPage,
+          preset: newFilter,
+          country: newCountry,
+          industry: newIndustry,
+          isActive: newIsActive,
+          scalingLevel: newScaling,
+          spends: newSpend,
+          dateFrom: newDateFrom,
+          dateTo: newDateTo,
+          sortBy: newSortBy,
+          sortOrder: newSortOrder,
+          isSortExplicit: newIsSortExplicit,
+          text: newText,
         });
       }
     };
@@ -1001,6 +1056,10 @@ function FacebookAdsSearchContent({
       spends?: string[];
       dateFrom?: string;
       dateTo?: string;
+      sortBy?: string;
+      sortOrder?: number;
+      isSortExplicit?: boolean;
+      text?: string;
     }
   ) => {
     if (!checkCanSearch()) {
@@ -1019,12 +1078,22 @@ function FacebookAdsSearchContent({
     const effectiveSpends = override?.spends !== undefined ? override.spends : selectedSpends;
     const effectiveDateFrom = override?.dateFrom !== undefined ? override.dateFrom : publicDateFrom;
     const effectiveDateTo = override?.dateTo !== undefined ? override.dateTo : publicDateTo;
+    const effectiveSortBy = override?.sortBy !== undefined ? override.sortBy : sortBy;
+    const effectiveSortOrder = override?.sortOrder !== undefined ? override.sortOrder : sortOrder;
+    const effectiveIsSortExplicit =
+      override?.isSortExplicit !== undefined ? override.isSortExplicit : isSortExplicit;
 
     const params = new URLSearchParams();
     params.append("page", safePage.toString());
     params.append("limit", itemsPerPage.toString());
 
-    const rawText = (searchQueryRef.current?.value !== undefined ? searchQueryRef.current.value : searchText)?.trim() || "";
+    const rawText = (
+      override?.text !== undefined
+        ? override.text
+        : searchQueryRef.current?.value !== undefined
+          ? searchQueryRef.current.value
+          : searchText
+    )?.trim() || "";
     const safeText = rawText.slice(0, 100);
     if (safeText) params.append("text", safeText);
 
@@ -1043,11 +1112,20 @@ function FacebookAdsSearchContent({
     if (effectiveDateTo?.trim()) params.append("date_to", effectiveDateTo.trim());
     if (effectiveSpends.length > 0) params.append("estimated_spend", effectiveSpends.join(","));
     if (effectiveScaling && effectiveScaling !== "ALL") params.append("scaling_level", effectiveScaling);
-    // Khi có preset được chọn mà người dùng chưa đổi sort thủ công,
-    // hãy để backend dùng sort tự nhiên của preset để tối ưu hiệu năng
-    if (isSortExplicit || !effectivePreset) {
-      if (sortBy) params.append("sort_by", sortBy);
-      if (sortOrder) params.append("sort_order", sortOrder.toString());
+    // Sort hiệu lực: explicit thì tôn trọng lựa chọn của user; untouched +
+    // có từ khóa -> relevance; untouched + không từ khóa + có preset ->
+    // không gửi sort_by để backend dùng sort tự nhiên của preset; còn lại
+    // start_date. Xem resolveClientSort trong @/lib/ads-search-sort.
+    const sortDecision = resolveClientSort({
+      text: safeText,
+      sortBy: effectiveSortBy,
+      sortOrder: effectiveSortOrder,
+      isSortExplicit: effectiveIsSortExplicit,
+      preset: effectivePreset,
+    });
+    if (sortDecision.sortBy) {
+      params.append("sort_by", sortDecision.sortBy);
+      params.append("sort_order", sortDecision.sortOrder.toString());
     }
 
     const currentQueryString = params.toString();
@@ -1105,6 +1183,19 @@ function FacebookAdsSearchContent({
   };
 
   executeSearchRef.current = executeSearch;
+
+  // Sort hiển thị trên UI = sort hiệu lực sẽ gửi đi. Untouched + đang gõ từ
+  // khóa -> "Liên quan nhất"; xóa hết từ khóa -> quay về start_date/preset;
+  // explicit thì luôn là lựa chọn của user. Preset không từ khóa (không gửi
+  // sort_by) hiển thị start_date như hành vi cũ.
+  const displaySortBy =
+    resolveClientSort({
+      text: searchText,
+      sortBy,
+      sortOrder,
+      isSortExplicit,
+      preset: selectedPreset,
+    }).sortBy ?? "start_date";
 
   // Tránh lỗi Hydration Mismatch: Render shell ổn định trên SSR trước khi mount Client
   if (!mounted) {
@@ -1460,7 +1551,7 @@ function FacebookAdsSearchContent({
                 {/* Sort Controller */}
                 <div className="flex items-center gap-2">
                   <Select
-                    value={sortBy}
+                    value={displaySortBy}
                     onValueChange={(val) => {
                       setSortBy(val);
                       setIsSortExplicit(true);
@@ -1471,7 +1562,27 @@ function FacebookAdsSearchContent({
                     </SelectTrigger>
                     <SelectContent className="bg-white border-slate-200 text-slate-800 text-xs shadow-xl">
                       {(isZh ? SORT_OPTIONS_ZH : SORT_OPTIONS_VI).map((opt) => (
-                        <SelectItem key={opt.value} value={opt.value} className="text-xs cursor-pointer">
+                        <SelectItem
+                          key={opt.value}
+                          value={opt.value}
+                          className="text-xs cursor-pointer"
+                          onPointerUp={() => {
+                            // Chọn lại đúng giá trị đang hiển thị (vd bấm
+                            // "Mới xuất bản nhất" khi untouched) không kích
+                            // hoạt onValueChange; vẫn phải ghi nhận explicit
+                            // để gõ từ khóa sau đó không tự đổi sang relevance.
+                            // Dùng pointerUp/keyDown vì Radix đóng dropdown
+                            // ngay khi chọn, onClick có thể không còn fire.
+                            setSortBy(opt.value);
+                            setIsSortExplicit(true);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === " ") {
+                              setSortBy(opt.value);
+                              setIsSortExplicit(true);
+                            }
+                          }}
+                        >
                           {opt.label}
                         </SelectItem>
                       ))}
@@ -1483,6 +1594,10 @@ function FacebookAdsSearchContent({
                     variant="outline"
                     size="sm"
                     onClick={() => {
+                      // Đảo thứ tự của sort đang hiển thị (có thể là
+                      // relevance suy ra khi untouched + có từ khóa), không
+                      // nhảy về sortBy state cũ.
+                      setSortBy(displaySortBy);
                       setSortOrder((prev) => (prev === -1 ? 1 : -1));
                       setIsSortExplicit(true);
                     }}
