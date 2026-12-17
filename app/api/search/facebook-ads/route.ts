@@ -3,6 +3,7 @@ import { facebookAdsCache } from "@/lib/cache/facebook-ads-cache";
 import { serverRateLimiter } from "@/lib/server-rate-limiter";
 import { getServerSessionUser } from "@/lib/supabase-server";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/personalization";
+import { clampSearchPage, resolveRouteSortBy } from "@/lib/ads-search-sort";
 
 const SEARCH_API_URL = (process.env.SEARCH_API_URL || "http://192.168.0.125:80").replace(/\/+$/, "");
 const INTERNAL_SECRET_HEADER = "x-fb-internal-token";
@@ -30,9 +31,8 @@ export async function GET(request: NextRequest) {
     // 🔒 Chống crawl: Giới hạn số trang duyệt tối đa 333 trang (333 x 30 = 9.990,
     // vẫn trong max_result_window 10.000 của Elasticsearch). Trang vượt trần được
     // kẹp về 333 thay vì âm thầm quay về trang 1; trang không hợp lệ/< 1 về trang 1.
-    const MAX_SEARCH_PAGES = 333;
     const rawPage = parseInt(searchParams.get("page") || "1", 10);
-    const safePage = isNaN(rawPage) || rawPage < 1 ? 1 : Math.min(rawPage, MAX_SEARCH_PAGES);
+    const safePage = clampSearchPage(rawPage);
     searchParams.set("page", String(safePage));
 
     // 🔒 Giới hạn độ dài từ khóa tối đa 100 ký tự để chống DoS và lỗi regex
@@ -66,10 +66,11 @@ export async function GET(request: NextRequest) {
       searchParams.set("new_max_days", "5");
     }
 
-    // ⚡ Ưu tiên sắp xếp theo mới nhất thay vì score
-    if (!searchParams.has("sort_by") || searchParams.get("sort_by") === "score") {
-      searchParams.set("sort_by", "start_date");
-    }
+    // 🎯 Chuẩn hóa sort_by trước khi tạo cache key (cache key gồm sort_by
+    // nên relevance/start_date không dùng chung entry): explicit được tôn
+    // trọng, score legacy -> relevance; thiếu sort thì có từ khóa (text)
+    // -> relevance, không từ khóa -> start_date như hành vi cũ.
+    searchParams.set("sort_by", resolveRouteSortBy(searchParams));
 
     // ⚡ Kiểm tra Cache 10 giờ tại tầng Next.js
     const cacheKey = facebookAdsCache.createSearchKey(searchParams);
