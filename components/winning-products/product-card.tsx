@@ -59,7 +59,7 @@ export function ProductCard({
   return (
     <Card
       onClick={() => onSelect(product)}
-      className="group relative flex flex-col justify-between overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs hover:border-indigo-500 hover:shadow-lg transition-all duration-300 cursor-pointer select-none"
+      className="group relative flex flex-col gap-3 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3.5 sm:p-4 shadow-xs hover:border-indigo-500 hover:shadow-lg transition-all duration-300 cursor-pointer select-none"
     >
       <div className="space-y-3">
         {/* Product Media Thumbnail Container */}
@@ -239,8 +239,9 @@ export function ProductCard({
         </div>
       </div>
 
-      {/* Footer CTA: Landing Page Link & Detail Modal */}
-      <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+      {/* Footer CTA: Landing Page Link, Detail Modal & Create Landing */}
+      <div className="pt-2.5 mt-auto border-t border-slate-100 space-y-2">
+        <div className="flex items-center justify-between gap-2">
         {product.landing_url ? (
           isUnlimited ? (
             <a
@@ -321,21 +322,22 @@ export function ProductCard({
             <ArrowUpRight className="h-4 w-4" />
           </button>
         </div>
+        </div>
+        {onCreateLanding && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              onCreateLanding(product);
+            }}
+            className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-2xs transition-all hover:bg-indigo-700 cursor-pointer"
+            title="Tạo landing page từ sản phẩm này"
+          >
+            <LayoutTemplate className="h-3.5 w-3.5 shrink-0" />
+            <span>Tạo landing</span>
+          </button>
+        )}
       </div>
-      {onCreateLanding && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onCreateLanding(product);
-          }}
-          className="mt-2.5 inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-2xs transition-all hover:bg-indigo-700 cursor-pointer"
-          title="Tạo landing page từ sản phẩm này"
-        >
-          <LayoutTemplate className="h-3.5 w-3.5 shrink-0" />
-          <span>Tạo landing</span>
-        </button>
-      )}
     </Card>
   );
 }

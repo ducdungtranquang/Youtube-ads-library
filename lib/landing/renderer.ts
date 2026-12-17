@@ -359,7 +359,9 @@ function renderConceptLanding(state: LandingState): string {
   const reviewCards = (comments: boolean) => '<div class="' + (comments ? 'comments' : 'reviews') + '">' + reviews.map((item) =>
     '<article>' + (comments ? '<span class="avatar" aria-hidden="true">KH</span>' : '') + '<div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.body || "[Nội dung đánh giá thật do user nhập]") + '</p></div></article>').join("") + '</div>';
   const priceLine = (cls?: string) => '<p class="price ' + (cls || "") + '">' + escapeHtml(state.price) + '</p><p class="old-price"><s>' + escapeHtml(state.oldPrice) + '</s> <span class="discount">' + escapeHtml(state.discount) + '</span></p>';
-  const form = (cls: string) => '<section class="order ' + cls + '" id="dang-ky"><div class="form-card"><h2>ĐẶT HÀNG</h2><p class="center muted">' + escapeHtml(state.offerNote) + '</p>' + countdown(false) +
+  const pageBg = state.concept === "classic" ? "#f3ecc3" : state.concept === "premium" ? "#fff6dc" : "#fdeba8";
+  const formBg = state.concept === "classic" ? "#fff3b0" : state.concept === "premium" ? "#fff0c2" : "#45c8d8";
+  const form = (cls: string) => '<section class="order ' + cls + '" id="dang-ky" style="background-color:' + formBg + ';"><div class="form-card"><h2>ĐẶT HÀNG</h2><p class="center muted">' + escapeHtml(state.offerNote) + '</p>' + countdown(false) +
     '<form method="post" action="#">' +
     '<label for="ho-ten">Họ và tên *</label><input id="ho-ten" name="ho_ten" type="text" autocomplete="name" placeholder="Nhập họ và tên" required>' +
     '<label for="so-dien-thoai">Số điện thoại *</label><input id="so-dien-thoai" name="so_dien_thoai" type="tel" autocomplete="tel" placeholder="Nhập số điện thoại" required>' +
@@ -368,48 +370,48 @@ function renderConceptLanding(state: LandingState): string {
       '<label class="radio"><input type="radio" name="combo" value="' + escapeHtml(item) + '" required' + (i === 0 ? ' checked' : '') + '><span>' + escapeHtml(item) + '</span></label>').join("") + '</fieldset>' +
     '<button class="cta submit" type="submit">' + escapeHtml(state.cta || "ĐẶT HÀNG NGAY") + '</button></form>' +
     '<p class="form-note">Vui lòng nhập đúng số điện thoại. [Chính sách kiểm tra hàng do user xác nhận.] Sau import cần cấu hình kênh lưu data trong LadiPage.</p></div></section>';
-  const footer = '<footer id="thong-tin-lien-he"><strong>' + escapeHtml(state.product) + '</strong><div class="footer-grid"><p>Hỗ trợ khách hàng<br>' + escapeHtml(state.contact) + '</p><p>[Địa chỉ/chính sách do user nhập]</p></div></footer>';
+  const footer = '<footer id="thong-tin-lien-he" style="background-color:#1b2a4a;"><strong>' + escapeHtml(state.product) + '</strong><div class="footer-grid"><p>Hỗ trợ khách hàng<br>' + escapeHtml(state.contact) + '</p><p>[Địa chỉ/chính sách do user nhập]</p></div></footer>';
 
   let hero = "";
   let sections: Partial<Record<LandingSectionId, () => string>> = {};
   let sticky = "";
   if (state.concept === "classic") {
-    hero = '<section class="hero classic-hero"><h1>' + textWithBreaks(state.headline) + '</h1><p class="tagline">' + escapeHtml(state.eyebrow) + '</p>' + carousel() +
+    hero = '<section class="hero classic-hero" style="background-color:#f3ecc3;"><h1>' + textWithBreaks(state.headline) + '</h1><p class="tagline">' + escapeHtml(state.eyebrow) + '</p>' + carousel() +
       checklist(benefits.slice(0, 3), "lime") + video() + '<div class="sale">' + priceLine() + countdown(false) + cta() + '</div></section>';
     sections = {
-      benefits: () => '<section class="block" id="loi-ich"><h2 class="red">LỢI ÍCH NỔI BẬT</h2>' + checklist(benefits.slice(0, 4)) + '<img class="section-img" src="' + escapeHtml(image2) + '" alt="Ảnh lợi ích mẫu"></section>',
-      details: () => '<section class="block" id="chi-tiet"><h2>' + escapeHtml(state.detailsTitle) + '</h2><div class="gray-box"><ul>' + detailLines.map((v) => '<li>' + escapeHtml(v) + '</li>').join("") + '</ul></div><img class="section-img" src="' + escapeHtml(image3) + '" alt="Ảnh chi tiết mẫu"></section>',
-      offer: () => '<section class="block" id="danh-gia"><h2 class="red">ĐÁNH GIÁ DO USER NHẬP</h2><p class="center muted">' + escapeHtml(state.proof) + '</p>' + reviewCards(false) + cta() + '</section>',
-      faq: () => '<section class="block" id="chinh-sach"><h2>CHÍNH SÁCH</h2>' + checklist(policyLines.map((title) => ({ title }))) + '</section>',
+      benefits: () => '<section class="block" id="loi-ich" style="background-color:#f3ecc3;"><h2 class="red">LỢI ÍCH NỔI BẬT</h2>' + checklist(benefits.slice(0, 4)) + '<img class="section-img" src="' + escapeHtml(image2) + '" alt="Ảnh lợi ích mẫu"></section>',
+      details: () => '<section class="block" id="chi-tiet" style="background-color:#f3ecc3;"><h2>' + escapeHtml(state.detailsTitle) + '</h2><div class="gray-box"><ul>' + detailLines.map((v) => '<li>' + escapeHtml(v) + '</li>').join("") + '</ul></div><img class="section-img" src="' + escapeHtml(image3) + '" alt="Ảnh chi tiết mẫu"></section>',
+      offer: () => '<section class="block" id="danh-gia" style="background-color:#f3ecc3;"><h2 class="red">ĐÁNH GIÁ DO USER NHẬP</h2><p class="center muted">' + escapeHtml(state.proof) + '</p>' + reviewCards(false) + cta() + '</section>',
+      faq: () => '<section class="block" id="chinh-sach" style="background-color:#f3ecc3;"><h2>CHÍNH SÁCH</h2>' + checklist(policyLines.map((title) => ({ title }))) + '</section>',
       action: () => form("classic-form")
     };
     sticky = '<div class="sticky classic-sticky"><strong>' + escapeHtml(state.discount) + '</strong>' + cta("blue") + '</div>';
   } else if (state.concept === "premium") {
-    hero = '<header class="premium-head"><div><strong>' + escapeHtml(state.eyebrow) + '</strong><p>' + escapeHtml(state.offerNote) + '</p></div>' + countdown(true) + '</header>' +
-      '<section class="hero premium-hero"><div class="price-row"><div>' + priceLine("orange") + '</div>' + cta("sky", "ĐẶT NGAY") + '</div>' +
+    hero = '<header class="premium-head" style="background-color:#ffebd1;background:linear-gradient(135deg,#ffe0bd,#fff0d6);"><div><strong>' + escapeHtml(state.eyebrow) + '</strong><p>' + escapeHtml(state.offerNote) + '</p></div>' + countdown(true) + '</header>' +
+      '<section class="hero premium-hero" style="background-color:#fff6dc;"><div class="price-row"><div>' + priceLine("orange") + '</div>' + cta("sky", "ĐẶT NGAY") + '</div>' +
       '<img class="hero-square" src="' + escapeHtml(image) + '" alt="' + escapeHtml(state.imageAlt || state.product) + '">' +
       '<h1>' + textWithBreaks(state.headline) + '</h1><p class="serif-sub">' + escapeHtml(state.description) + '</p>' + cta() +
       '<div class="sale">' + priceLine("orange") + '<p class="saving">[Mức tiết kiệm do user nhập]</p>' + cta("wide") + countdown(false) + cta() + '</div></section>';
     sections = {
-      benefits: () => '<section class="block" id="loi-ich">' + video() + '<h2>Giới thiệu</h2><p class="center">' + escapeHtml(state.description) + '</p><img class="section-img rounded" src="' + escapeHtml(image2) + '" alt="Ảnh giới thiệu mẫu">' +
+      benefits: () => '<section class="block" id="loi-ich" style="background-color:#fff6dc;">' + video() + '<h2>Giới thiệu</h2><p class="center">' + escapeHtml(state.description) + '</p><img class="section-img rounded" src="' + escapeHtml(image2) + '" alt="Ảnh giới thiệu mẫu">' +
         benefits.slice(0, 4).map((item, i) => '<article class="feature' + (i % 2 ? ' reverse' : '') + '"><div><span class="big-number">' + (i + 1) + '</span><h3>' + escapeHtml(item.title) + '</h3><p>' + escapeHtml(item.body) + '</p></div><img src="' + escapeHtml(i % 2 ? image3 : image2) + '" alt="Ảnh tính năng mẫu ' + (i + 1) + '"></article>').join("") + '</section>',
-      details: () => '<section class="block" id="chi-tiet"><h2>' + escapeHtml(state.detailsTitle) + '</h2><ul class="plain">' + detailLines.map((v) => '<li>' + escapeHtml(v) + '</li>').join("") + '</ul><img class="section-img rounded" src="' + escapeHtml(image3) + '" alt="Ảnh chi tiết mẫu"><h2>Chất lượng &amp; thiết kế</h2><p class="center">[Thông tin thật do user nhập]</p><img class="section-img rounded" src="' + escapeHtml(image2) + '" alt="Ảnh chất lượng mẫu"></section>',
-      offer: () => '<section class="block center" id="uu-dai">' + priceLine("orange") + countdown(false) + cta() + '</section>',
-      faq: () => '<section class="block" id="binh-luan"><h2>Bình luận do user nhập</h2><p class="center muted">' + escapeHtml(state.proof) + '</p>' + reviewCards(true) + '</section>',
+      details: () => '<section class="block" id="chi-tiet" style="background-color:#fff6dc;"><h2>' + escapeHtml(state.detailsTitle) + '</h2><ul class="plain">' + detailLines.map((v) => '<li>' + escapeHtml(v) + '</li>').join("") + '</ul><img class="section-img rounded" src="' + escapeHtml(image3) + '" alt="Ảnh chi tiết mẫu"><h2>Chất lượng &amp; thiết kế</h2><p class="center">[Thông tin thật do user nhập]</p><img class="section-img rounded" src="' + escapeHtml(image2) + '" alt="Ảnh chất lượng mẫu"></section>',
+      offer: () => '<section class="block center" id="uu-dai" style="background-color:#fff6dc;">' + priceLine("orange") + countdown(false) + cta() + '</section>',
+      faq: () => '<section class="block" id="binh-luan" style="background-color:#fff6dc;"><h2>Bình luận do user nhập</h2><p class="center muted">' + escapeHtml(state.proof) + '</p>' + reviewCards(true) + '</section>',
       action: () => form("premium-form")
     };
     sticky = '<div class="sticky premium-sticky"><img src="' + escapeHtml(image) + '" alt=""><span>' + escapeHtml(state.offerNote) + '</span>' + cta() + '</div>';
   } else {
     const extra = splitPair(state.extraNote || "");
-    hero = '<section class="hero flash-hero">' + carousel() + '<p class="badge-line"><span class="discount">' + escapeHtml(state.discount) + '</span></p>' +
+    hero = '<section class="hero flash-hero" style="background-color:#fdeba8;">' + carousel() + '<p class="badge-line"><span class="discount">' + escapeHtml(state.discount) + '</span></p>' +
       '<div class="flash-band"><div><strong>' + escapeHtml(state.eyebrow) + '</strong><p class="flash-price">' + escapeHtml(state.price) + '</p><s>' + escapeHtml(state.oldPrice) + '</s></div><div class="flash-count">' + countdown(false) + '</div></div>' +
       '<h1>' + textWithBreaks(state.headline) + '</h1><p class="proof">' + escapeHtml(state.proof) + ' · [Ship do user nhập]</p>' +
       '<div class="voucher"><span>' + escapeHtml(extra.title) + '</span><a href="' + href + '">Nhận</a></div><p class="shipping">' + escapeHtml(extra.body || "[Thông tin vận chuyển do user nhập]") + '</p></section>';
     sections = {
-      benefits: () => '<section class="block white" id="mo-ta"><h2 class="left">MÔ TẢ SẢN PHẨM</h2><p>' + escapeHtml(state.description) + '</p>' + checklist(benefits) + '<img class="section-img tall" src="' + escapeHtml(image2) + '" alt="Ảnh mô tả mẫu"></section>',
-      details: () => '<section class="block white" id="danh-gia"><h2 class="left">ĐÁNH GIÁ DO USER NHẬP</h2><p class="muted">' + escapeHtml(state.proof) + '</p>' + reviewCards(false) + '</section>',
-      offer: () => '<section class="block white" id="huong-dan"><h2 class="left">' + escapeHtml(state.detailsTitle) + '</h2><ol class="steps">' + detailLines.map((v) => '<li>' + escapeHtml(v) + '</li>').join("") + '</ol><h2 class="left">CHÍNH SÁCH</h2>' + checklist(policyLines.map((title) => ({ title }))) + '</section>',
-      faq: () => '<section class="block white" id="video">' + video() + '</section>',
+      benefits: () => '<section class="block white" id="mo-ta" style="background-color:#ffffff;"><h2 class="left">MÔ TẢ SẢN PHẨM</h2><p>' + escapeHtml(state.description) + '</p>' + checklist(benefits) + '<img class="section-img tall" src="' + escapeHtml(image2) + '" alt="Ảnh mô tả mẫu"></section>',
+      details: () => '<section class="block white" id="danh-gia" style="background-color:#ffffff;"><h2 class="left">ĐÁNH GIÁ DO USER NHẬP</h2><p class="muted">' + escapeHtml(state.proof) + '</p>' + reviewCards(false) + '</section>',
+      offer: () => '<section class="block white" id="huong-dan" style="background-color:#ffffff;"><h2 class="left">' + escapeHtml(state.detailsTitle) + '</h2><ol class="steps">' + detailLines.map((v) => '<li>' + escapeHtml(v) + '</li>').join("") + '</ol><h2 class="left">CHÍNH SÁCH</h2>' + checklist(policyLines.map((title) => ({ title }))) + '</section>',
+      faq: () => '<section class="block white" id="video" style="background-color:#ffffff;">' + video() + '</section>',
       action: () => form("flash-form")
     };
     sticky = '<div class="sticky flash-sticky"><span>Shop</span><span>Chat</span><a class="cart" href="' + href + '">Giỏ hàng</a>' + cta("pink", "Mua ngay") + '</div>';
@@ -419,13 +421,12 @@ function renderConceptLanding(state: LandingState): string {
     .map((id) => (enabled[id] === false ? "" : sections[id]?.() ?? ""))
     .filter(Boolean)
     .join("\n");
-  const pageBg = state.concept === "classic" ? "#f3ecc3" : state.concept === "premium" ? "#fff6dc" : "#fdeba8";
   const css = `
     *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#e7e7e7;color:#20242a;font-family:Arial,Helvetica,sans-serif;line-height:1.5;padding-bottom:82px}
     .page{width:100%;max-width:420px;margin:0 auto;background:${pageBg};overflow:hidden;box-shadow:0 0 24px rgba(0,0,0,.12)}
     img{display:block;max-width:100%}.sample{background:#172033;color:#fff;text-align:center;padding:8px 12px;font-size:12px;font-weight:700}
     h1,h2,h3{line-height:1.2;margin:0 0 14px;overflow-wrap:anywhere}h1{font-size:28px;font-weight:900;text-align:center}h2{font-size:24px;font-weight:900;text-align:center}h2.left{text-align:left;font-size:20px}
-    p{margin:0 0 12px}.center{text-align:center}.muted{color:#626873;font-size:14px}.red{color:#f40009}.hero,.block{padding:20px 14px}.block{border-top:1px solid rgba(0,0,0,.06)}.white{background:#fff;margin-top:8px}
+    p{margin:0 0 12px}.center{text-align:center}.muted{color:#626873;font-size:14px}.red{color:#f40009}.hero,.block{padding:20px 14px;background-color:${pageBg}}.block{border-top:1px solid rgba(0,0,0,.06)}.white{background-color:#fff;margin-top:8px}
     .classic-hero h1{color:${accent};text-transform:uppercase}.tagline{text-align:center;color:#f40009;font-weight:800;font-size:17px}
     .carousel{display:flex;align-items:center;gap:2px;margin:14px -8px 8px}.carousel img{width:calc(100% - 44px);height:330px;object-fit:cover;background:#fff}.arrow{width:20px;text-align:center;font-size:34px;font-weight:700;color:#555}
     .thumbs{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:16px}.thumbs img{width:100%;height:66px;object-fit:cover;border:2px solid #fff}
@@ -440,7 +441,7 @@ function renderConceptLanding(state: LandingState): string {
     form label{display:block;font-weight:800;font-size:14px;margin:12px 0 5px}form input[type=text],form input[type=tel]{width:100%;height:48px;border:1px solid #c9ced6;border-radius:8px;padding:10px 12px;font:inherit}fieldset{border:0;padding:0;margin:16px 0 4px}legend{font-weight:900}.radio{display:flex!important;gap:9px;align-items:flex-start;border:1px solid #d8dde5;border-radius:9px;padding:11px;margin:8px 0!important;font-weight:600!important}.radio input{margin-top:3px;accent-color:#e8000d}.form-note{font-size:12px;color:#666;text-align:center}
     footer{background:#1b2a4a;color:#fff;padding:24px 16px}footer>strong{font-size:18px}.footer-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px;font-size:13px;color:#d6deee}
     .sticky{position:fixed;left:50%;transform:translateX(-50%);bottom:0;width:min(420px,100%);min-height:68px;z-index:10;display:flex;align-items:center;gap:10px;padding:8px 12px}.sticky .cta{margin:0;width:auto;flex:1;padding:12px}.classic-sticky{background:#7ed321}.classic-sticky strong{color:#d40000;font-size:19px}
-    .premium-head{background:linear-gradient(135deg,#ffe0bd,#fff0d6);padding:16px 12px;text-align:center}.premium-head .countdown{gap:5px}.premium-hero h1,.premium-hero h2,.block h2{font-family:inherit}
+    .premium-head{background-color:#ffebd1;background:linear-gradient(135deg,#ffe0bd,#fff0d6);padding:16px 12px;text-align:center}.premium-head .countdown{gap:5px}.premium-hero h1,.premium-hero h2,.block h2{font-family:inherit}
     .concept-premium h1,.concept-premium h2,.concept-premium h3,.serif-sub{font-family:Georgia,"Times New Roman",serif}.concept-premium h1,.concept-premium h2{color:#d40000}.concept-premium h1{font-size:30px}.serif-sub{text-align:center;font-style:italic;font-size:17px}.hero-square{width:100%;aspect-ratio:1;object-fit:cover;border-radius:18px;margin:14px 0}.price-row{display:flex;gap:12px;align-items:center}.price-row>div{flex:1;min-width:0}.price-row .cta{width:132px;margin:0}.saving{color:${accent};font-weight:800}
     .feature{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;margin:22px 0}.feature.reverse div{order:2}.feature img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:14px}.big-number{font-family:Georgia,serif;font-size:46px;color:${accent};font-weight:700}.feature p{font-family:Georgia,serif;font-style:italic}
     .premium-sticky{background:linear-gradient(90deg,#ffc400,#ff8a00)}.premium-sticky img{width:48px;height:48px;object-fit:cover;border-radius:8px}.premium-sticky span{flex:1;font-size:11px;font-weight:700;min-width:0}.premium-sticky .cta{flex:0 0 128px}
@@ -452,7 +453,7 @@ function renderConceptLanding(state: LandingState): string {
   return '<!doctype html>\n<html lang="vi">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n' +
     '<title>' + escapeHtml(state.product || "Landing page") + '</title>\n<meta name="description" content="' + escapeHtml(String(state.description || "").replace(/\s+/g, " ").slice(0, 180)) + '">\n' +
     '<style>' + css + '</style>\n</head>\n<body class="concept-' + state.concept + '">\n<div class="page">\n' +
-    (state.sampleNotice ? '<div class="sample">DỮ LIỆU MẪU — thay ảnh, giá, đánh giá, chính sách và liên hệ thật</div>\n' : '') +
+    (state.sampleNotice ? '<div class="sample" style="background-color:#172033;">DỮ LIỆU MẪU — thay ảnh, giá, đánh giá, chính sách và liên hệ thật</div>\n' : '') +
     '<main>\n' + hero + '\n' + body + '\n</main>\n' + footer + '\n</div>\n' + sticky + '\n</body>\n</html>\n';
 }
 

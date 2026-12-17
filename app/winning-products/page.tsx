@@ -1268,8 +1268,17 @@ function WinningProductsContent() {
           title + thumbnail/thumbnail_r2; giá đối thủ, win_reason (phân tích nội bộ)
           và category không tự điền vào landing của user. */}
       {landingProduct && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-950/60 p-3 sm:p-6" role="dialog" aria-modal="true" aria-label="Tạo landing page">
-          <div className="mx-auto max-w-6xl rounded-2xl bg-white shadow-xl">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-xs p-0 sm:p-4 lg:p-6"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Tạo landing page"
+          onClick={() => setLandingProduct(null)}
+        >
+          <div
+            className="relative flex h-dvh w-full max-w-7xl flex-col overflow-hidden bg-white shadow-2xl sm:h-[92dvh] sm:rounded-2xl sm:border sm:border-slate-800/20"
+            onClick={(e) => e.stopPropagation()}
+          >
             <LandingEditor
               key={landingProduct.id || landingProduct.title}
               initialProduct={{
