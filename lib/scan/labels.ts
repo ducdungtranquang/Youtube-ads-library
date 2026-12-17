@@ -131,3 +131,19 @@ export function isMp4Url(url: string | null | undefined): boolean {
   return /\.mp4(\?|$)/i.test(url);
 }
 
+const DOMAIN_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;
+
+export function normalizeDomainInput(raw: string): string {
+  const trimmed = raw.trim().toLowerCase();
+  if (!trimmed) return "";
+  const withoutProtocol = trimmed.replace(/^https?:\/\//i, "");
+  const host = withoutProtocol.split("/")[0]?.split("?")[0]?.split("#")[0]?.split(":")[0] || "";
+  return host.replace(/^www\./, "");
+}
+
+export function isValidDomain(raw: string): boolean {
+  const normalized = normalizeDomainInput(raw);
+  if (!normalized || normalized.length > 253) return false;
+  return DOMAIN_PATTERN.test(normalized);
+}
+

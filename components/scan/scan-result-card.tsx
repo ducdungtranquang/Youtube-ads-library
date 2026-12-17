@@ -5,14 +5,18 @@ import Link from "next/link";
 import {
   ArrowRight,
   Calendar,
+  ChevronDown,
+  ChevronUp,
   Copy,
   ExternalLink,
   Globe,
+  Image as ImageIcon,
   ImageOff,
   Layers,
   MessageCircle,
   Search,
   Store,
+  Video,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +39,7 @@ export function ScanResultCard({ result }: ScanResultCardProps) {
   const { t, isZh } = useLanguage();
   const [mediaError, setMediaError] = useState(false);
   const [expandedText, setExpandedText] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const stateBadgeConfig: Record<
     ScanResultState,
@@ -91,6 +96,27 @@ export function ScanResultCard({ result }: ScanResultCardProps) {
   const bodyText = result.text || result.headline || result.description || "";
   const showExpandToggle = bodyText.length > 180;
   const isVideo = isMp4Url(result.thumbnail_r2);
+  const resolvedMediaType =
+    result.media_type === "video" || result.media_type === "image"
+      ? result.media_type
+      : result.thumbnail_r2
+        ? isVideo
+          ? "video"
+          : "image"
+        : "unknown";
+  const formatOptionalNum = (val: number | null | undefined): string =>
+    typeof val === "number" && Number.isFinite(val) ? formatScanNumber(val) : "—";
+  const signalLabels: Record<string, string> = {
+    new_ads: t.boQuet.form.signalNewAds,
+    weekly_winner: t.boQuet.form.signalWeeklyWinner,
+    ready_to_scale: t.boQuet.form.signalReadyToScale,
+  };
+  const countrySourceLabel =
+    result.country_inferred === true
+      ? t.boQuet.results.detailCountryInferred
+      : result.country_inferred === false
+        ? t.boQuet.results.detailCountryExplicit
+        : "—";
 
   const countriesText =
     result.countries.length > 0
@@ -276,7 +302,7 @@ export function ScanResultCard({ result }: ScanResultCardProps) {
           )}
         </div>
 
-        {/* Destination & Landing Status */}
+        {/* Destination & Media Type & Landing Status */}
         <div className="flex flex-wrap items-center gap-2 text-[11px]">
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-foreground font-semibold">
             {result.destination === "messenger" ? (
@@ -286,6 +312,18 @@ export function ScanResultCard({ result }: ScanResultCardProps) {
             )}
             {destinationLabel}
           </span>
+          {resolvedMediaType !== "unknown" && (
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-muted text-muted-foreground font-medium">
+              {resolvedMediaType === "video" ? (
+                <Video className="h-3 w-3" />
+              ) : (
+                <ImageIcon className="h-3 w-3" />
+              )}
+              {resolvedMediaType === "video"
+                ? t.boQuet.results.mediaVideoBadge
+                : t.boQuet.results.mediaImageBadge}
+            </span>
+          )}
           {result.destination === "landing" && (
             <Badge variant="outline" className={`text-[10px] font-semibold ${landingBadge.className}`}>
               {landingBadge.label}
@@ -330,6 +368,108 @@ export function ScanResultCard({ result }: ScanResultCardProps) {
               {formatScanNumber(result.scaling_score)}
             </p>
           </div>
+        </div>
+
+        {/* Expandable Details (missing fields render "—", never crash) */}
+        <div className="rounded-xl border border-border bg-muted/30">
+          <button
+            type="button"
+            onClick={() => setShowDetails((prev) => !prev)}
+            className="w-full px-2.5 py-2 flex items-center justify-between text-[11px] font-semibold text-foreground cursor-pointer"
+          >
+            <span>
+              {showDetails
+                ? t.boQuet.results.detailsCollapse
+                : t.boQuet.results.detailsExpand}
+            </span>
+            {showDetails ? (
+              <ChevronUp className="h-3.5 w-3.5 text-muted-foreground" />
+            ) : (
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            )}
+          </button>
+          {showDetails && (
+            <div className="px-2.5 pb-2.5 pt-1.5 border-t border-border space-y-1.5 text-[11px]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t.boQuet.results.detailScore}</span>
+                <span className="font-mono font-semibold text-foreground">
+                  {formatOptionalNum(result.score)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t.boQuet.results.detailTrending}</span>
+                <span className="font-mono font-semibold text-foreground">
+                  {formatOptionalNum(result.trending_score)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t.boQuet.results.detailScaling}</span>
+                <span className="font-mono font-semibold text-foreground">
+                  {formatOptionalNum(result.scaling_score)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t.boQuet.results.detailTier}</span>
+                <span className="font-mono font-semibold text-foreground">
+                  {result.estimated_spend_tier || "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t.boQuet.results.detailAgeDays}</span>
+                <span className="font-mono font-semibold text-foreground">
+                  {formatOptionalNum(result.age_days)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">{t.boQuet.results.detailDomain}</span>
+                <span className="font-mono font-semibold text-foreground truncate max-w-[160px]">
+                  {result.domain || "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {t.boQuet.results.detailPageAdsCount}
+                </span>
+                <span className="font-mono font-semibold text-foreground">
+                  {formatOptionalNum(result.page_ads_count)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {t.boQuet.results.detailDomainAdsCount}
+                </span>
+                <span className="font-mono font-semibold text-foreground">
+                  {formatOptionalNum(result.domain_ads_count)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {t.boQuet.results.detailCountrySource}
+                </span>
+                <span className="font-medium text-foreground">{countrySourceLabel}</span>
+              </div>
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-muted-foreground shrink-0">
+                  {t.boQuet.results.detailSignals}
+                </span>
+                {result.signals && result.signals.length > 0 ? (
+                  <div className="flex flex-wrap justify-end gap-1">
+                    {result.signals.map((sig) => (
+                      <Badge
+                        key={sig}
+                        variant="secondary"
+                        className="text-[10px] px-1.5 py-0 font-medium"
+                      >
+                        {signalLabels[sig] || sig}
+                      </Badge>
+                    ))}
+                  </div>
+                ) : (
+                  <span className="font-mono text-foreground">—</span>
+                )}
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Actions */}

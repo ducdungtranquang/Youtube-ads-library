@@ -304,8 +304,62 @@ export interface AppDictionary {
       destMessenger: string;
       destLanding: string;
       destAll: string;
+      destUnknown: string;
       destNote: string;
       advancedToggle: string;
+      advancedCandidateWarn: string;
+      groupDupTime: string;
+      groupPerformance: string;
+      groupCreativeSignals: string;
+      groupMarketSource: string;
+      groupSort: string;
+      maxDupLabel: string;
+      lastSeenDaysLabel: string;
+      ageDaysLabel: string;
+      fromPlaceholder: string;
+      toPlaceholder: string;
+      spendRangeLabel: string;
+      reachRangeLabel: string;
+      spendTiersLabel: string;
+      scoreRangeLabel: string;
+      trendingRangeLabel: string;
+      scalingRangeLabel: string;
+      toolEstimateNote: string;
+      mediaTypeLabel: string;
+      mediaAll: string;
+      mediaImage: string;
+      mediaVideo: string;
+      realThumbnailOnlyLabel: string;
+      productOnlyLabel: string;
+      signalsLabel: string;
+      signalNewAds: string;
+      signalWeeklyWinner: string;
+      signalReadyToScale: string;
+      signalsModeAny: string;
+      signalsModeAll: string;
+      explicitCountryOnlyLabel: string;
+      excludeIndustriesLabel: string;
+      pageNamesLabel: string;
+      excludePageNamesLabel: string;
+      domainsLabel: string;
+      excludeDomainsLabel: string;
+      chipExactHint: string;
+      chipDomainHint: string;
+      pageAdsCountLabel: string;
+      domainAdsCountLabel: string;
+      sortByLabel: string;
+      sortOrderLabel: string;
+      sortDesc: string;
+      sortAsc: string;
+      sortDuplicates: string;
+      sortSpend: string;
+      sortReach: string;
+      sortScore: string;
+      sortTrending: string;
+      sortScaling: string;
+      sortLastSeen: string;
+      sortStartDate: string;
+      sortDurationDays: string;
       minSpendLabel: string;
       minReachLabel: string;
       minScalingLabel: string;
@@ -360,6 +414,23 @@ export interface AppDictionary {
       durationDays: string;
       matchedLabel: string;
       noMedia: string;
+      mediaImageBadge: string;
+      mediaVideoBadge: string;
+      detailsExpand: string;
+      detailsCollapse: string;
+      detailScore: string;
+      detailTrending: string;
+      detailScaling: string;
+      detailTier: string;
+      detailDomain: string;
+      detailPageAdsCount: string;
+      detailDomainAdsCount: string;
+      detailSignals: string;
+      detailCountrySource: string;
+      detailCountryExplicit: string;
+      detailCountryInferred: string;
+      detailAgeDays: string;
+      candidateCapNote: string;
     };
     history: {
       title: string;
@@ -725,8 +796,63 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         destMessenger: "Tin nhắn (Messenger/WhatsApp)",
         destLanding: "Landing",
         destAll: "Tất cả",
+        destUnknown: "Chưa rõ",
         destNote: "Lọc cứng sẽ loại bỏ quảng cáo chưa rõ dạng chạy.",
-        advancedToggle: "Ngưỡng nâng cao (ước tính)",
+        advancedToggle: "Bộ lọc nâng cao",
+        advancedCandidateWarn:
+          "Media, destination và số ad page/domain được lọc trên tối đa 1.000 ứng viên.",
+        groupDupTime: "Nhân bản & thời gian",
+        groupPerformance: "Hiệu quả ước tính",
+        groupCreativeSignals: "Creative & tín hiệu",
+        groupMarketSource: "Thị trường & nguồn",
+        groupSort: "Sắp xếp kết quả",
+        maxDupLabel: "Duplicates tối đa",
+        lastSeenDaysLabel: "Lần cuối kho thấy cách đây (0–45 ngày)",
+        ageDaysLabel: "Tuổi ad (ngày)",
+        fromPlaceholder: "Từ",
+        toPlaceholder: "Đến",
+        spendRangeLabel: "Spend USD (ước tính của tool)",
+        reachRangeLabel: "Reach (ước tính của tool)",
+        spendTiersLabel: "Phân hạng chi tiêu (ước tính của tool)",
+        scoreRangeLabel: "Score (ước tính của tool)",
+        trendingRangeLabel: "Trending (ước tính của tool)",
+        scalingRangeLabel: "Scaling (ước tính của tool)",
+        toolEstimateNote: "Các chỉ số hiệu quả là ước tính của tool, không phải số Meta.",
+        mediaTypeLabel: "Loại creative",
+        mediaAll: "Tất cả",
+        mediaImage: "Ảnh",
+        mediaVideo: "Video",
+        realThumbnailOnlyLabel: "Chỉ thumbnail thật",
+        productOnlyLabel: "Chỉ sản phẩm",
+        signalsLabel: "Tín hiệu",
+        signalNewAds: "Ads mới",
+        signalWeeklyWinner: "Weekly Winner",
+        signalReadyToScale: "Ready to Scale",
+        signalsModeAny: "Bất kỳ tín hiệu nào",
+        signalsModeAll: "Tất cả tín hiệu",
+        explicitCountryOnlyLabel: "Chỉ nhãn nước thật (loại nước suy luận)",
+        excludeIndustriesLabel: "Ngành loại trừ",
+        pageNamesLabel: "Chọn Page (tên chính xác, tối đa 20)",
+        excludePageNamesLabel: "Loại trừ Page (tên chính xác, tối đa 20)",
+        domainsLabel: "Chọn domain (domain/subdomain, tối đa 20)",
+        excludeDomainsLabel: "Loại trừ domain (domain/subdomain, tối đa 20)",
+        chipExactHint: "Nhập tên chính xác rồi nhấn Enter",
+        chipDomainHint: "Ví dụ: shop.vn hoặc a.shop.vn rồi nhấn Enter",
+        pageAdsCountLabel: "Số ad cùng tên page trong kho",
+        domainAdsCountLabel: "Số ad cùng domain trong kho",
+        sortByLabel: "Sắp xếp theo",
+        sortOrderLabel: "Thứ tự",
+        sortDesc: "Giảm dần",
+        sortAsc: "Tăng dần",
+        sortDuplicates: "Duplicates",
+        sortSpend: "Spend ước tính",
+        sortReach: "Reach ước tính",
+        sortScore: "Score",
+        sortTrending: "Trending",
+        sortScaling: "Scaling",
+        sortLastSeen: "Lần cuối kho thấy",
+        sortStartDate: "Ngày bắt đầu",
+        sortDurationDays: "Ngày chạy",
         minSpendLabel: "Spend ước tính tối thiểu (USD)",
         minReachLabel: "Reach ước tính tối thiểu",
         minScalingLabel: "Scaling ước tính tối thiểu",
@@ -758,7 +884,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         summaryCandidates: "ứng viên đã xét",
         snapshotToggle: "Xem tiêu chí của lần quét này",
         truncatedBanner:
-          "Có thể còn kết quả nữa ngoài trần quét/giới hạn gói — thu hẹp tiêu chí để xem chính xác hơn.",
+          "Kết quả đã chạm giới hạn xét duyệt, hãy thu hẹp từ khóa/bộ lọc.",
         filterAll: "Tất cả",
         filterNew: "Mới",
         filterRenotified: "Báo lại",
@@ -782,10 +908,28 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         reachEst: "Reach ước tính",
         scalingEst: "Scaling ước tính",
         startDate: "Bắt đầu",
-        lastSeen: "Thấy gần nhất",
+        lastSeen: "Lần cuối kho thấy",
         durationDays: "ngày chạy",
         matchedLabel: "Bằng chứng khớp",
         noMedia: "Không có ảnh/video xem trước",
+        mediaImageBadge: "Ảnh",
+        mediaVideoBadge: "Video",
+        detailsExpand: "Chi tiết ước tính & nguồn",
+        detailsCollapse: "Thu gọn chi tiết",
+        detailScore: "Score (ước tính)",
+        detailTrending: "Trending (ước tính)",
+        detailScaling: "Scaling (ước tính)",
+        detailTier: "Tier chi tiêu (ước tính)",
+        detailDomain: "Domain",
+        detailPageAdsCount: "Ad cùng tên page trong kho",
+        detailDomainAdsCount: "Ad cùng domain trong kho",
+        detailSignals: "Cờ tín hiệu",
+        detailCountrySource: "Nhãn quốc gia",
+        detailCountryExplicit: "Nhãn thật",
+        detailCountryInferred: "Suy luận",
+        detailAgeDays: "Tuổi ad (ngày)",
+        candidateCapNote:
+          "Media, destination và số ad page/domain được lọc trên tối đa 1.000 ứng viên.",
       },
       history: {
         title: "Lịch sử các lần quét",
@@ -1146,8 +1290,63 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         destMessenger: "私信 (Messenger/WhatsApp)",
         destLanding: "落地页 (Landing)",
         destAll: "全部",
+        destUnknown: "未知",
         destNote: "严格筛选会排除尚未识别投放形式的广告。",
-        advancedToggle: "高级阈值（预估）",
+        advancedToggle: "高级筛选",
+        advancedCandidateWarn:
+          "媒体类型、投放形式及主页/域名广告数将在最多 1,000 个候选广告中筛选。",
+        groupDupTime: "重复数与时间",
+        groupPerformance: "预估效果",
+        groupCreativeSignals: "素材与信号",
+        groupMarketSource: "市场与来源",
+        groupSort: "结果排序",
+        maxDupLabel: "最多重复数",
+        lastSeenDaysLabel: "库内最近发现距今（0–45 天）",
+        ageDaysLabel: "广告龄（天）",
+        fromPlaceholder: "最小",
+        toPlaceholder: "最大",
+        spendRangeLabel: "消耗 USD（工具预估）",
+        reachRangeLabel: "触达（工具预估）",
+        spendTiersLabel: "消耗档位（工具预估）",
+        scoreRangeLabel: "评分 Score（工具预估）",
+        trendingRangeLabel: "热度 Trending（工具预估）",
+        scalingRangeLabel: "起量 Scaling（工具预估）",
+        toolEstimateNote: "效果指标为工具预估值，并非 Meta 官方数据。",
+        mediaTypeLabel: "素材类型",
+        mediaAll: "全部",
+        mediaImage: "图片",
+        mediaVideo: "视频",
+        realThumbnailOnlyLabel: "仅真实缩略图",
+        productOnlyLabel: "仅商品广告",
+        signalsLabel: "信号标记",
+        signalNewAds: "新广告",
+        signalWeeklyWinner: "Weekly Winner",
+        signalReadyToScale: "Ready to Scale",
+        signalsModeAny: "满足任一信号",
+        signalsModeAll: "满足全部信号",
+        explicitCountryOnlyLabel: "仅真实国家标签（排除推断）",
+        excludeIndustriesLabel: "排除行业",
+        pageNamesLabel: "指定主页（精确名称，最多 20 个）",
+        excludePageNamesLabel: "排除主页（精确名称，最多 20 个）",
+        domainsLabel: "指定域名（域名/子域名，最多 20 个）",
+        excludeDomainsLabel: "排除域名（域名/子域名，最多 20 个）",
+        chipExactHint: "输入精确名称后按 Enter",
+        chipDomainHint: "例如：shop.vn 或 a.shop.vn，按 Enter 添加",
+        pageAdsCountLabel: "库内同名主页广告数",
+        domainAdsCountLabel: "库内同域名广告数",
+        sortByLabel: "排序字段",
+        sortOrderLabel: "排序方式",
+        sortDesc: "降序",
+        sortAsc: "升序",
+        sortDuplicates: "重复数",
+        sortSpend: "预估消耗",
+        sortReach: "预估触达",
+        sortScore: "Score",
+        sortTrending: "Trending",
+        sortScaling: "Scaling",
+        sortLastSeen: "库内最近发现",
+        sortStartDate: "开始日期",
+        sortDurationDays: "投放天数",
         minSpendLabel: "预估最低消耗 (USD)",
         minReachLabel: "预估最低触达",
         minScalingLabel: "预估最低 Scaling 分",
@@ -1179,7 +1378,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         summaryCandidates: "已检查候选",
         snapshotToggle: "查看本次扫描的条件快照",
         truncatedBanner:
-          "超出扫描上限或套餐结果上限，可能仍有更多匹配结果 — 请缩小筛选条件以更精确查看。",
+          "结果已触及筛选上限，请缩小关键词或筛选条件。",
         filterAll: "全部",
         filterNew: "新增",
         filterRenotified: "重新提醒",
@@ -1203,10 +1402,28 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         reachEst: "预估触达",
         scalingEst: "预估 Scaling",
         startDate: "开始日期",
-        lastSeen: "最近发现",
+        lastSeen: "库内最近发现",
         durationDays: "天",
         matchedLabel: "匹配依据",
         noMedia: "暂无预览图或视频",
+        mediaImageBadge: "图片",
+        mediaVideoBadge: "视频",
+        detailsExpand: "预估详情与来源",
+        detailsCollapse: "收起详情",
+        detailScore: "Score（预估）",
+        detailTrending: "Trending（预估）",
+        detailScaling: "Scaling（预估）",
+        detailTier: "消耗档位（预估）",
+        detailDomain: "域名",
+        detailPageAdsCount: "库内同名主页广告数",
+        detailDomainAdsCount: "库内同域名广告数",
+        detailSignals: "信号标记",
+        detailCountrySource: "国家标签",
+        detailCountryExplicit: "真实标签",
+        detailCountryInferred: "推断",
+        detailAgeDays: "广告龄（天）",
+        candidateCapNote:
+          "媒体类型、投放形式及主页/域名广告数将在最多 1,000 个候选广告中筛选。",
       },
       history: {
         title: "扫描历史记录",

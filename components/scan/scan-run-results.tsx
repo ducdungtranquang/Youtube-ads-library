@@ -279,6 +279,11 @@ export function ScanRunResults({
         </div>
       )}
 
+      {/* Candidate cap note */}
+      <p className="text-[11px] text-muted-foreground">
+        {t.boQuet.results.candidateCapNote}
+      </p>
+
       {/* Failed Run State */}
       {run.status === "failed" ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/10 p-5 text-destructive space-y-1.5">

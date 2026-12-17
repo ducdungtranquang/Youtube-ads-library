@@ -22,17 +22,42 @@ import {
   getScanCountryMeta,
   getScanIndustryLabel,
   hasAlphaNumericToken,
+  isValidDomain,
+  normalizeDomainInput,
 } from "@/lib/scan/labels";
 import type {
   Criteria,
   KeywordMode,
   Limits,
+  MediaType,
   Meta,
   ScanCountry,
   ScanDestination,
   ScanSet,
+  ScanSortBy,
+  ScanSortOrder,
   ScanStatus,
+  SignalFlag,
+  SpendTier,
 } from "@/lib/scan/types";
+
+const MAX_SOURCE_ITEMS = 20;
+
+const DEFAULT_SPEND_TIERS: SpendTier[] = ["LOW", "MEDIUM", "HIGH", "VERY HIGH"];
+const DEFAULT_MEDIA_TYPES: MediaType[] = ["all", "image", "video"];
+const DEFAULT_SIGNALS: SignalFlag[] = ["new_ads", "weekly_winner", "ready_to_scale"];
+const DEFAULT_SORT_BY: ScanSortBy[] = [
+  "duplicates",
+  "estimated_spend_usd",
+  "estimated_reach",
+  "score",
+  "trending_score",
+  "scaling_score",
+  "last_seen",
+  "start_date",
+  "duration_days",
+];
+const DEFAULT_SORT_ORDERS: ScanSortOrder[] = ["desc", "asc"];
 
 interface ScanSetFormProps {
   mode: "create" | "edit";
@@ -85,8 +110,53 @@ function parseOptionalNumber(raw: string): number | null {
   return num;
 }
 
+function numOrNull(val: number | null | undefined): number | null {
+  return typeof val === "number" && Number.isFinite(val) ? val : null;
+}
+
+function arrOrEmpty<T>(val: T[] | undefined): T[] {
+  return Array.isArray(val) ? val : [];
+}
+
+function hasNonNeutralAdvanced(c: Criteria): boolean {
+  return Boolean(
+    numOrNull(c.min_spend_usd) !== null ||
+      numOrNull(c.min_reach) !== null ||
+      numOrNull(c.min_scaling) !== null ||
+      numOrNull(c.max_duplicate) !== null ||
+      numOrNull(c.last_seen_days_min) !== null ||
+      numOrNull(c.last_seen_days_max) !== null ||
+      numOrNull(c.age_days_min) !== null ||
+      numOrNull(c.age_days_max) !== null ||
+      numOrNull(c.max_spend_usd) !== null ||
+      numOrNull(c.max_reach) !== null ||
+      arrOrEmpty(c.spend_tiers).length > 0 ||
+      numOrNull(c.min_score) !== null ||
+      numOrNull(c.max_score) !== null ||
+      numOrNull(c.min_trending) !== null ||
+      numOrNull(c.max_trending) !== null ||
+      numOrNull(c.max_scaling) !== null ||
+      (c.media_type && c.media_type !== "all") ||
+      c.real_thumbnail_only === true ||
+      c.product_only === true ||
+      arrOrEmpty(c.signals).length > 0 ||
+      c.explicit_country_only === true ||
+      arrOrEmpty(c.exclude_industries).length > 0 ||
+      arrOrEmpty(c.page_names).length > 0 ||
+      arrOrEmpty(c.exclude_page_names).length > 0 ||
+      arrOrEmpty(c.domains).length > 0 ||
+      arrOrEmpty(c.exclude_domains).length > 0 ||
+      numOrNull(c.page_ads_count_min) !== null ||
+      numOrNull(c.page_ads_count_max) !== null ||
+      numOrNull(c.domain_ads_count_min) !== null ||
+      numOrNull(c.domain_ads_count_max) !== null ||
+      (c.sort_by && c.sort_by !== "duplicates") ||
+      (c.sort_order && c.sort_order !== "desc")
+  );
+}
+
 function normalizeCriteriaForCompare(c: Criteria): string {
-  return JSON.stringify({
+  const normalized: Record<string, unknown> = {
     keywords: c.keywords.map((k) => foldDiacritics(k)),
     exclude_keywords: c.exclude_keywords.map((k) => foldDiacritics(k)),
     keyword_mode: c.keyword_mode,
@@ -101,7 +171,59 @@ function normalizeCriteriaForCompare(c: Criteria): string {
     min_reach: c.min_reach,
     min_scaling: c.min_scaling,
     physical_only: c.physical_only,
-  });
+  };
+
+  // Only include non-neutral delta fields so old sets never compare as changed
+  const addNum = (key: string, val: number | null | undefined) => {
+    const n = numOrNull(val);
+    if (n !== null) normalized[key] = n;
+  };
+  const addArr = (key: string, val: string[] | undefined) => {
+    const arr = arrOrEmpty(val);
+    if (arr.length > 0) normalized[key] = [...arr].sort();
+  };
+
+  addNum("max_duplicate", c.max_duplicate);
+  addNum("last_seen_days_min", c.last_seen_days_min);
+  addNum("last_seen_days_max", c.last_seen_days_max);
+  addNum("age_days_min", c.age_days_min);
+  addNum("age_days_max", c.age_days_max);
+  addNum("max_spend_usd", c.max_spend_usd);
+  addNum("max_reach", c.max_reach);
+  addArr("spend_tiers", c.spend_tiers);
+  addNum("min_score", c.min_score);
+  addNum("max_score", c.max_score);
+  addNum("min_trending", c.min_trending);
+  addNum("max_trending", c.max_trending);
+  addNum("max_scaling", c.max_scaling);
+  if (c.media_type && c.media_type !== "all") normalized.media_type = c.media_type;
+  if (c.real_thumbnail_only === true) normalized.real_thumbnail_only = true;
+  if (c.product_only === true) normalized.product_only = true;
+  const sigs = arrOrEmpty(c.signals);
+  if (sigs.length > 0) {
+    normalized.signals = [...sigs].sort();
+    if (c.signals_mode && c.signals_mode !== "any") {
+      normalized.signals_mode = c.signals_mode;
+    }
+  }
+  if (c.explicit_country_only === true) normalized.explicit_country_only = true;
+  addArr("exclude_industries", c.exclude_industries);
+  addArr("page_names", c.page_names);
+  addArr("exclude_page_names", c.exclude_page_names);
+  addArr("domains", c.domains);
+  addArr("exclude_domains", c.exclude_domains);
+  addNum("page_ads_count_min", c.page_ads_count_min);
+  addNum("page_ads_count_max", c.page_ads_count_max);
+  addNum("domain_ads_count_min", c.domain_ads_count_min);
+  addNum("domain_ads_count_max", c.domain_ads_count_max);
+  if (c.sort_by && c.sort_by !== "duplicates") normalized.sort_by = c.sort_by;
+  if (c.sort_order && c.sort_order !== "desc") normalized.sort_order = c.sort_order;
+
+  return JSON.stringify(normalized);
+}
+
+function toInputStr(val: number | null | undefined): string {
+  return typeof val === "number" && Number.isFinite(val) ? String(val) : "";
 }
 
 export function ScanSetForm({
@@ -138,28 +260,101 @@ export function ScanSetForm({
   const [userEditedDays, setUserEditedDays] = useState(mode === "edit");
   const [status, setStatus] = useState<ScanStatus>(baseCriteria.status);
   const [destination, setDestination] = useState<ScanDestination>(baseCriteria.destination);
-  const [minSpendUsd, setMinSpendUsd] = useState(
-    baseCriteria.min_spend_usd !== null ? String(baseCriteria.min_spend_usd) : ""
+  const [minSpendUsd, setMinSpendUsd] = useState(toInputStr(baseCriteria.min_spend_usd));
+  const [maxSpendUsd, setMaxSpendUsd] = useState(toInputStr(baseCriteria.max_spend_usd));
+  const [minReach, setMinReach] = useState(toInputStr(baseCriteria.min_reach));
+  const [maxReach, setMaxReach] = useState(toInputStr(baseCriteria.max_reach));
+  const [minScaling, setMinScaling] = useState(toInputStr(baseCriteria.min_scaling));
+  const [maxScaling, setMaxScaling] = useState(toInputStr(baseCriteria.max_scaling));
+  const [maxDuplicate, setMaxDuplicate] = useState(toInputStr(baseCriteria.max_duplicate));
+  const [lastSeenDaysMin, setLastSeenDaysMin] = useState(
+    toInputStr(baseCriteria.last_seen_days_min)
   );
-  const [minReach, setMinReach] = useState(
-    baseCriteria.min_reach !== null ? String(baseCriteria.min_reach) : ""
+  const [lastSeenDaysMax, setLastSeenDaysMax] = useState(
+    toInputStr(baseCriteria.last_seen_days_max)
   );
-  const [minScaling, setMinScaling] = useState(
-    baseCriteria.min_scaling !== null ? String(baseCriteria.min_scaling) : ""
+  const [ageDaysMin, setAgeDaysMin] = useState(toInputStr(baseCriteria.age_days_min));
+  const [ageDaysMax, setAgeDaysMax] = useState(toInputStr(baseCriteria.age_days_max));
+  const [spendTiers, setSpendTiers] = useState<SpendTier[]>([
+    ...arrOrEmpty(baseCriteria.spend_tiers),
+  ]);
+  const [minScore, setMinScore] = useState(toInputStr(baseCriteria.min_score));
+  const [maxScore, setMaxScore] = useState(toInputStr(baseCriteria.max_score));
+  const [minTrending, setMinTrending] = useState(toInputStr(baseCriteria.min_trending));
+  const [maxTrending, setMaxTrending] = useState(toInputStr(baseCriteria.max_trending));
+  const [mediaType, setMediaType] = useState<MediaType>(baseCriteria.media_type ?? "all");
+  const [realThumbnailOnly, setRealThumbnailOnly] = useState(
+    Boolean(baseCriteria.real_thumbnail_only)
   );
+  const [productOnly, setProductOnly] = useState(Boolean(baseCriteria.product_only));
+  const [signals, setSignals] = useState<SignalFlag[]>([...arrOrEmpty(baseCriteria.signals)]);
+  const [signalsMode, setSignalsMode] = useState<"any" | "all">(
+    baseCriteria.signals_mode ?? "any"
+  );
+  const [explicitCountryOnly, setExplicitCountryOnly] = useState(
+    Boolean(baseCriteria.explicit_country_only)
+  );
+  const [excludeIndustries, setExcludeIndustries] = useState<string[]>([
+    ...arrOrEmpty(baseCriteria.exclude_industries),
+  ]);
+  const [pageNames, setPageNames] = useState<string[]>([...arrOrEmpty(baseCriteria.page_names)]);
+  const [pageNameInput, setPageNameInput] = useState("");
+  const [excludePageNames, setExcludePageNames] = useState<string[]>([
+    ...arrOrEmpty(baseCriteria.exclude_page_names),
+  ]);
+  const [excludePageNameInput, setExcludePageNameInput] = useState("");
+  const [domains, setDomains] = useState<string[]>([...arrOrEmpty(baseCriteria.domains)]);
+  const [domainInput, setDomainInput] = useState("");
+  const [excludeDomains, setExcludeDomains] = useState<string[]>([
+    ...arrOrEmpty(baseCriteria.exclude_domains),
+  ]);
+  const [excludeDomainInput, setExcludeDomainInput] = useState("");
+  const [pageAdsCountMin, setPageAdsCountMin] = useState(
+    toInputStr(baseCriteria.page_ads_count_min)
+  );
+  const [pageAdsCountMax, setPageAdsCountMax] = useState(
+    toInputStr(baseCriteria.page_ads_count_max)
+  );
+  const [domainAdsCountMin, setDomainAdsCountMin] = useState(
+    toInputStr(baseCriteria.domain_ads_count_min)
+  );
+  const [domainAdsCountMax, setDomainAdsCountMax] = useState(
+    toInputStr(baseCriteria.domain_ads_count_max)
+  );
+  const [sortBy, setSortBy] = useState<ScanSortBy>(baseCriteria.sort_by ?? "duplicates");
+  const [sortOrder, setSortOrder] = useState<ScanSortOrder>(baseCriteria.sort_order ?? "desc");
   const [physicalOnly, setPhysicalOnly] = useState(baseCriteria.physical_only);
   const [isActive, setIsActive] = useState(initialSet?.is_active ?? true);
   const [telegramEnabled, setTelegramEnabled] = useState(
     initialSet?.telegram_enabled ?? false
   );
-  const [showAdvanced, setShowAdvanced] = useState(
-    Boolean(
-      baseCriteria.min_spend_usd !== null ||
-        baseCriteria.min_reach !== null ||
-        baseCriteria.min_scaling !== null
-    )
-  );
+  const [showAdvanced, setShowAdvanced] = useState(false);
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
+
+  const spendTierOptions = useMemo<SpendTier[]>(() => {
+    const raw = meta.enums.spend_tiers;
+    return raw && raw.length > 0 ? (raw as SpendTier[]) : DEFAULT_SPEND_TIERS;
+  }, [meta.enums.spend_tiers]);
+
+  const mediaTypeOptions = useMemo<MediaType[]>(() => {
+    const raw = meta.enums.media_types;
+    return raw && raw.length > 0 ? (raw as MediaType[]) : DEFAULT_MEDIA_TYPES;
+  }, [meta.enums.media_types]);
+
+  const signalOptions = useMemo<SignalFlag[]>(() => {
+    const raw = meta.enums.signals;
+    return raw && raw.length > 0 ? (raw as SignalFlag[]) : DEFAULT_SIGNALS;
+  }, [meta.enums.signals]);
+
+  const sortByOptions = useMemo<ScanSortBy[]>(() => {
+    const raw = meta.enums.sort_by;
+    return raw && raw.length > 0 ? (raw as ScanSortBy[]) : DEFAULT_SORT_BY;
+  }, [meta.enums.sort_by]);
+
+  const sortOrderOptions = useMemo<ScanSortOrder[]>(() => {
+    const raw = meta.enums.sort_orders;
+    return raw && raw.length > 0 ? (raw as ScanSortOrder[]) : DEFAULT_SORT_ORDERS;
+  }, [meta.enums.sort_orders]);
 
   const serverFieldErrors = useMemo(() => {
     const rawFields = serverError?.details?.fields;
@@ -191,7 +386,13 @@ export function ScanSetForm({
     const parsedSpend = parseOptionalNumber(minSpendUsd);
     const parsedReach = parseOptionalNumber(minReach);
     const parsedScaling = parseOptionalNumber(minScaling);
-    return {
+
+    const optNum = (raw: string): number | undefined => {
+      const n = parseOptionalNumber(raw);
+      return n !== null && Number.isFinite(n) ? n : undefined;
+    };
+
+    const next: Criteria = {
       keywords,
       exclude_keywords: excludeKeywords,
       keyword_mode: keywordMode,
@@ -210,6 +411,58 @@ export function ScanSetForm({
         parsedScaling !== null && Number.isFinite(parsedScaling) ? parsedScaling : null,
       physical_only: physicalOnly,
     };
+
+    // Omit neutral new fields so old sets keep identical JSON/version
+    const maxDupVal = optNum(maxDuplicate);
+    if (maxDupVal !== undefined) next.max_duplicate = maxDupVal;
+    const lsMinVal = optNum(lastSeenDaysMin);
+    if (lsMinVal !== undefined) next.last_seen_days_min = lsMinVal;
+    const lsMaxVal = optNum(lastSeenDaysMax);
+    if (lsMaxVal !== undefined) next.last_seen_days_max = lsMaxVal;
+    const ageMinVal = optNum(ageDaysMin);
+    if (ageMinVal !== undefined) next.age_days_min = ageMinVal;
+    const ageMaxVal = optNum(ageDaysMax);
+    if (ageMaxVal !== undefined) next.age_days_max = ageMaxVal;
+    const maxSpendVal = optNum(maxSpendUsd);
+    if (maxSpendVal !== undefined) next.max_spend_usd = maxSpendVal;
+    const maxReachVal = optNum(maxReach);
+    if (maxReachVal !== undefined) next.max_reach = maxReachVal;
+    if (spendTiers.length > 0) next.spend_tiers = spendTiers;
+    const minScoreVal = optNum(minScore);
+    if (minScoreVal !== undefined) next.min_score = minScoreVal;
+    const maxScoreVal = optNum(maxScore);
+    if (maxScoreVal !== undefined) next.max_score = maxScoreVal;
+    const minTrendingVal = optNum(minTrending);
+    if (minTrendingVal !== undefined) next.min_trending = minTrendingVal;
+    const maxTrendingVal = optNum(maxTrending);
+    if (maxTrendingVal !== undefined) next.max_trending = maxTrendingVal;
+    const maxScalingVal = optNum(maxScaling);
+    if (maxScalingVal !== undefined) next.max_scaling = maxScalingVal;
+    if (mediaType !== "all") next.media_type = mediaType;
+    if (realThumbnailOnly) next.real_thumbnail_only = true;
+    if (productOnly) next.product_only = true;
+    if (signals.length > 0) {
+      next.signals = signals;
+      if (signalsMode !== "any") next.signals_mode = signalsMode;
+    }
+    if (explicitCountryOnly) next.explicit_country_only = true;
+    if (excludeIndustries.length > 0) next.exclude_industries = excludeIndustries;
+    if (pageNames.length > 0) next.page_names = pageNames;
+    if (excludePageNames.length > 0) next.exclude_page_names = excludePageNames;
+    if (domains.length > 0) next.domains = domains;
+    if (excludeDomains.length > 0) next.exclude_domains = excludeDomains;
+    const pageCntMinVal = optNum(pageAdsCountMin);
+    if (pageCntMinVal !== undefined) next.page_ads_count_min = pageCntMinVal;
+    const pageCntMaxVal = optNum(pageAdsCountMax);
+    if (pageCntMaxVal !== undefined) next.page_ads_count_max = pageCntMaxVal;
+    const domCntMinVal = optNum(domainAdsCountMin);
+    if (domCntMinVal !== undefined) next.domain_ads_count_min = domCntMinVal;
+    const domCntMaxVal = optNum(domainAdsCountMax);
+    if (domCntMaxVal !== undefined) next.domain_ads_count_max = domCntMaxVal;
+    if (sortBy !== "duplicates") next.sort_by = sortBy;
+    if (sortOrder !== "desc") next.sort_order = sortOrder;
+
+    return next;
   }, [
     keywords,
     excludeKeywords,
@@ -222,8 +475,38 @@ export function ScanSetForm({
     status,
     destination,
     minSpendUsd,
+    maxSpendUsd,
     minReach,
+    maxReach,
     minScaling,
+    maxScaling,
+    maxDuplicate,
+    lastSeenDaysMin,
+    lastSeenDaysMax,
+    ageDaysMin,
+    ageDaysMax,
+    spendTiers,
+    minScore,
+    maxScore,
+    minTrending,
+    maxTrending,
+    mediaType,
+    realThumbnailOnly,
+    productOnly,
+    signals,
+    signalsMode,
+    explicitCountryOnly,
+    excludeIndustries,
+    pageNames,
+    excludePageNames,
+    domains,
+    excludeDomains,
+    pageAdsCountMin,
+    pageAdsCountMax,
+    domainAdsCountMin,
+    domainAdsCountMax,
+    sortBy,
+    sortOrder,
     physicalOnly,
   ]);
 
@@ -263,6 +546,77 @@ export function ScanSetForm({
       prev.includes(value) ? prev.filter((i) => i !== value) : [...prev, value]
     );
   };
+
+  const toggleExcludeIndustry = (value: string) => {
+    setExcludeIndustries((prev) =>
+      prev.includes(value) ? prev.filter((i) => i !== value) : [...prev, value]
+    );
+  };
+
+  const toggleSpendTier = (tier: SpendTier) => {
+    setSpendTiers((prev) =>
+      prev.includes(tier) ? prev.filter((x) => x !== tier) : [...prev, tier]
+    );
+  };
+
+  const toggleSignal = (sig: SignalFlag) => {
+    setSignals((prev) =>
+      prev.includes(sig) ? prev.filter((x) => x !== sig) : [...prev, sig]
+    );
+  };
+
+  const addSourceChip = (
+    raw: string,
+    target: "page_names" | "exclude_page_names" | "domains" | "exclude_domains"
+  ) => {
+    const isDomain = target === "domains" || target === "exclude_domains";
+    const cleaned = isDomain ? normalizeDomainInput(raw) : raw.trim();
+    if (!cleaned) return;
+
+    const currentMap = {
+      page_names: pageNames,
+      exclude_page_names: excludePageNames,
+      domains,
+      exclude_domains: excludeDomains,
+    };
+    const current = currentMap[target];
+
+    let errorMsg = "";
+    if (isDomain && !isValidDomain(cleaned)) {
+      errorMsg = isZh ? "域名格式无效。" : "Domain không hợp lệ (vd: shop.vn).";
+    } else if (current.length >= MAX_SOURCE_ITEMS) {
+      errorMsg = isZh
+        ? `最多可添加 ${MAX_SOURCE_ITEMS} 项。`
+        : `Tối đa ${MAX_SOURCE_ITEMS} mục.`;
+    }
+
+    if (errorMsg) {
+      setLocalErrors((prev) => ({ ...prev, [target]: errorMsg }));
+      return;
+    }
+
+    const exists = current.some((item) =>
+      isDomain ? item.toLowerCase() === cleaned.toLowerCase() : item === cleaned
+    );
+    const next = exists ? current : [...current, cleaned];
+
+    setLocalErrors((prev) => ({ ...prev, [target]: "" }));
+    if (target === "page_names") {
+      setPageNames(next);
+      setPageNameInput("");
+    } else if (target === "exclude_page_names") {
+      setExcludePageNames(next);
+      setExcludePageNameInput("");
+    } else if (target === "domains") {
+      setDomains(next);
+      setDomainInput("");
+    } else {
+      setExcludeDomains(next);
+      setExcludeDomainInput("");
+    }
+  };
+
+  const hasActiveAdvanced = hasNonNeutralAdvanced(builtCriteria);
 
   const addChip = (
     raw: string,
@@ -380,16 +734,119 @@ export function ScanSetForm({
       }
 
       const sVal = parseOptionalNumber(minSpendUsd);
+      const sMaxVal = parseOptionalNumber(maxSpendUsd);
       const rVal = parseOptionalNumber(minReach);
+      const rMaxVal = parseOptionalNumber(maxReach);
       const scVal = parseOptionalNumber(minScaling);
+      const scMaxVal = parseOptionalNumber(maxScaling);
+      const checkRange = (
+        fieldKey: string,
+        minStr: string,
+        maxStr: string,
+        opts?: { int?: boolean; minBound?: number; maxBound?: number }
+      ) => {
+        const minV = parseOptionalNumber(minStr);
+        const maxV = parseOptionalNumber(maxStr);
+        const minBound = opts?.minBound ?? 0;
+        const maxBound = opts?.maxBound;
+        const invalidNum = (v: number | null) =>
+          v !== null &&
+          (!Number.isFinite(v) ||
+            v < minBound ||
+            (maxBound !== undefined && v > maxBound) ||
+            (opts?.int === true && !Number.isInteger(v)));
+        if (invalidNum(minV) || invalidNum(maxV)) {
+          errs[fieldKey] =
+            maxBound !== undefined
+              ? isZh
+                ? `须为 ${minBound}–${maxBound} 的${opts?.int ? "整数" : "数字"}。`
+                : `Phải là số${opts?.int ? " nguyên" : ""} trong khoảng ${minBound}–${maxBound}.`
+              : isZh
+                ? `须 ≥ ${minBound}。`
+                : `Phải ≥ ${minBound}.`;
+        } else if (minV !== null && maxV !== null && minV > maxV) {
+          errs[fieldKey] = isZh
+            ? "最小值不能大于最大值。"
+            : "Giá trị tối thiểu phải nhỏ hơn hoặc bằng tối đa.";
+        }
+      };
+
       if (sVal !== null && (!Number.isFinite(sVal) || sVal < 0)) {
         errs.min_spend_usd = isZh ? "须 ≥ 0。" : "Phải ≥ 0.";
+      }
+      if (sMaxVal !== null && (!Number.isFinite(sMaxVal) || sMaxVal < 0)) {
+        errs.max_spend_usd = isZh ? "须 ≥ 0。" : "Phải ≥ 0.";
+      } else if (sVal !== null && sMaxVal !== null && sVal > sMaxVal) {
+        errs.spend_range = isZh ? "最小值不能大于最大值。" : "Spend min phải ≤ max.";
       }
       if (rVal !== null && (!Number.isFinite(rVal) || rVal < 0)) {
         errs.min_reach = isZh ? "须 ≥ 0。" : "Phải ≥ 0.";
       }
+      if (rMaxVal !== null && (!Number.isFinite(rMaxVal) || rMaxVal < 0)) {
+        errs.max_reach = isZh ? "须 ≥ 0。" : "Phải ≥ 0.";
+      } else if (rVal !== null && rMaxVal !== null && rVal > rMaxVal) {
+        errs.reach_range = isZh ? "最小值不能大于最大值。" : "Reach min phải ≤ max.";
+      }
       if (scVal !== null && (!Number.isFinite(scVal) || scVal < 0)) {
         errs.min_scaling = isZh ? "须 ≥ 0。" : "Phải ≥ 0.";
+      }
+      if (scMaxVal !== null && (!Number.isFinite(scMaxVal) || scMaxVal < 0)) {
+        errs.max_scaling = isZh ? "须 ≥ 0。" : "Phải ≥ 0.";
+      } else if (scVal !== null && scMaxVal !== null && scVal > scMaxVal) {
+        errs.scaling_range = isZh ? "最小值不能大于最大值。" : "Scaling min phải ≤ max.";
+      }
+
+      const maxDupV = parseOptionalNumber(maxDuplicate);
+      if (maxDupV !== null && (!Number.isInteger(maxDupV) || maxDupV < 1 || maxDupV > 1000)) {
+        errs.max_duplicate = isZh
+          ? "最多重复数须为 1–1000 的整数。"
+          : "Duplicates tối đa phải là số nguyên 1–1000.";
+      } else if (Number.isInteger(dup) && maxDupV !== null && maxDupV < dup) {
+        errs.max_duplicate = isZh
+          ? "最多重复数不能小于最少重复数。"
+          : "Duplicates tối đa phải ≥ tối thiểu.";
+      }
+
+      checkRange("last_seen_days", lastSeenDaysMin, lastSeenDaysMax, {
+        int: true,
+        minBound: 0,
+        maxBound: 45,
+      });
+      checkRange("age_days", ageDaysMin, ageDaysMax, { int: true, minBound: 0 });
+      checkRange("score_range", minScore, maxScore, { minBound: 0 });
+      checkRange("trending_range", minTrending, maxTrending, { minBound: 0 });
+      checkRange("page_ads_count", pageAdsCountMin, pageAdsCountMax, {
+        int: true,
+        minBound: 0,
+      });
+      checkRange("domain_ads_count", domainAdsCountMin, domainAdsCountMax, {
+        int: true,
+        minBound: 0,
+      });
+
+      if (pageNames.length > MAX_SOURCE_ITEMS) {
+        errs.page_names = isZh
+          ? `最多 ${MAX_SOURCE_ITEMS} 个主页。`
+          : `Tối đa ${MAX_SOURCE_ITEMS} page.`;
+      }
+      if (excludePageNames.length > MAX_SOURCE_ITEMS) {
+        errs.exclude_page_names = isZh
+          ? `最多 ${MAX_SOURCE_ITEMS} 个主页。`
+          : `Tối đa ${MAX_SOURCE_ITEMS} page.`;
+      }
+      if (domains.length > MAX_SOURCE_ITEMS) {
+        errs.domains = isZh
+          ? `最多 ${MAX_SOURCE_ITEMS} 个域名。`
+          : `Tối đa ${MAX_SOURCE_ITEMS} domain.`;
+      } else if (domains.some((d) => !isValidDomain(d))) {
+        errs.domains = isZh ? "包含无效域名。" : "Có domain không hợp lệ.";
+      }
+      if (excludeDomains.length > MAX_SOURCE_ITEMS) {
+        errs.exclude_domains = isZh
+          ? `最多 ${MAX_SOURCE_ITEMS} 个域名。`
+          : `Tối đa ${MAX_SOURCE_ITEMS} domain.`;
+      } else if (excludeDomains.some((d) => !isValidDomain(d))) {
+        errs.exclude_domains = isZh ? "包含无效域名。" : "Có domain không hợp lệ.";
       }
     }
 
@@ -804,6 +1261,7 @@ export function ScanSetForm({
               [
                 { value: "messenger", label: t.boQuet.form.destMessenger },
                 { value: "landing", label: t.boQuet.form.destLanding },
+                { value: "unknown", label: t.boQuet.form.destUnknown },
                 { value: "all", label: t.boQuet.form.destAll },
               ] as Array<{ value: ScanDestination; label: string }>
             ).map((opt) => (
@@ -825,65 +1283,877 @@ export function ScanSetForm({
         </div>
       </div>
 
-      {/* Collapsible Advanced Thresholds */}
+      {/* Collapsible Advanced Filters (default closed, neutral defaults) */}
       <div className="rounded-xl border border-border bg-muted/30">
         <button
           type="button"
           onClick={() => setShowAdvanced((prev) => !prev)}
-          className="w-full px-4 py-2.5 flex items-center justify-between text-xs font-bold text-foreground cursor-pointer"
+          className="w-full px-4 py-3 flex items-center justify-between gap-2 text-xs font-bold text-foreground cursor-pointer"
         >
-          <span>{t.boQuet.form.advancedToggle}</span>
+          <span className="inline-flex items-center gap-2">
+            <span>{t.boQuet.form.advancedToggle}</span>
+            {hasActiveAdvanced && (
+              <Badge
+                variant="secondary"
+                className="bg-indigo-100 text-indigo-800 border border-indigo-200 text-[10px] font-semibold px-1.5 py-0"
+              >
+                {isZh ? "已启用" : "Đang bật"}
+              </Badge>
+            )}
+          </span>
           {showAdvanced ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
         </button>
+
         {showAdvanced && (
-          <div className="px-4 pb-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div className="space-y-1">
-              <Label className="text-[11px] text-muted-foreground">
-                {t.boQuet.form.minSpendLabel}
-              </Label>
-              <Input
-                type="number"
-                min={0}
-                value={minSpendUsd}
-                onChange={(e) => setMinSpendUsd(e.target.value)}
-                placeholder="—"
-                className="h-9 rounded-lg border-input bg-background font-mono text-xs"
-              />
-              {getFieldError("min_spend_usd") && (
-                <p className="text-[11px] text-destructive">{getFieldError("min_spend_usd")}</p>
-              )}
+          <div className="px-4 pb-4 space-y-5 border-t border-border pt-4">
+            <div className="rounded-lg border border-amber-200 bg-amber-50/80 px-3 py-2 text-[11px] text-amber-900 flex items-start gap-2">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-600 shrink-0 mt-0.5" />
+              <span>{t.boQuet.form.advancedCandidateWarn}</span>
             </div>
-            <div className="space-y-1">
-              <Label className="text-[11px] text-muted-foreground">
-                {t.boQuet.form.minReachLabel}
-              </Label>
-              <Input
-                type="number"
-                min={0}
-                value={minReach}
-                onChange={(e) => setMinReach(e.target.value)}
-                placeholder="—"
-                className="h-9 rounded-lg border-input bg-background font-mono text-xs"
-              />
-              {getFieldError("min_reach") && (
-                <p className="text-[11px] text-destructive">{getFieldError("min_reach")}</p>
-              )}
+
+            {/* Group 1: Duplicates & Time */}
+            <div className="space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {t.boQuet.form.groupDupTime}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.maxDupLabel}
+                  </Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    max={1000}
+                    value={maxDuplicate}
+                    onChange={(e) => setMaxDuplicate(e.target.value)}
+                    placeholder="—"
+                    className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                  />
+                  {getFieldError("max_duplicate") && (
+                    <p className="text-[11px] text-destructive">{getFieldError("max_duplicate")}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.lastSeenDaysLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      max={45}
+                      value={lastSeenDaysMin}
+                      onChange={(e) => setLastSeenDaysMin(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      max={45}
+                      value={lastSeenDaysMax}
+                      onChange={(e) => setLastSeenDaysMax(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("last_seen_days") ||
+                    getFieldError("last_seen_days_min") ||
+                    getFieldError("last_seen_days_max")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("last_seen_days") ||
+                        getFieldError("last_seen_days_min") ||
+                        getFieldError("last_seen_days_max")}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.ageDaysLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={ageDaysMin}
+                      onChange={(e) => setAgeDaysMin(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={ageDaysMax}
+                      onChange={(e) => setAgeDaysMax(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("age_days") ||
+                    getFieldError("age_days_min") ||
+                    getFieldError("age_days_max")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("age_days") ||
+                        getFieldError("age_days_min") ||
+                        getFieldError("age_days_max")}
+                    </p>
+                  )}
+                </div>
+              </div>
             </div>
-            <div className="space-y-1">
-              <Label className="text-[11px] text-muted-foreground">
-                {t.boQuet.form.minScalingLabel}
-              </Label>
-              <Input
-                type="number"
-                min={0}
-                value={minScaling}
-                onChange={(e) => setMinScaling(e.target.value)}
-                placeholder="—"
-                className="h-9 rounded-lg border-input bg-background font-mono text-xs"
-              />
-              {getFieldError("min_scaling") && (
-                <p className="text-[11px] text-destructive">{getFieldError("min_scaling")}</p>
-              )}
+
+            {/* Group 2: Estimated Performance */}
+            <div className="space-y-3 pt-3 border-t border-border">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                  {t.boQuet.form.groupPerformance}
+                </p>
+                <span className="text-[11px] text-muted-foreground">
+                  {t.boQuet.form.toolEstimateNote}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.spendRangeLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={minSpendUsd}
+                      onChange={(e) => setMinSpendUsd(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={maxSpendUsd}
+                      onChange={(e) => setMaxSpendUsd(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("spend_range") ||
+                    getFieldError("min_spend_usd") ||
+                    getFieldError("max_spend_usd")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("spend_range") ||
+                        getFieldError("min_spend_usd") ||
+                        getFieldError("max_spend_usd")}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.reachRangeLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={minReach}
+                      onChange={(e) => setMinReach(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={maxReach}
+                      onChange={(e) => setMaxReach(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("reach_range") ||
+                    getFieldError("min_reach") ||
+                    getFieldError("max_reach")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("reach_range") ||
+                        getFieldError("min_reach") ||
+                        getFieldError("max_reach")}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-[11px] text-foreground">
+                  {t.boQuet.form.spendTiersLabel}
+                </Label>
+                <div className="flex flex-wrap gap-1.5">
+                  {spendTierOptions.map((tier) => {
+                    const active = spendTiers.includes(tier);
+                    return (
+                      <button
+                        key={tier}
+                        type="button"
+                        onClick={() => toggleSpendTier(tier)}
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-indigo-600 text-white border-indigo-600"
+                            : "bg-background text-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {tier}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.scoreRangeLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={minScore}
+                      onChange={(e) => setMinScore(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={maxScore}
+                      onChange={(e) => setMaxScore(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("score_range") ||
+                    getFieldError("min_score") ||
+                    getFieldError("max_score")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("score_range") ||
+                        getFieldError("min_score") ||
+                        getFieldError("max_score")}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.trendingRangeLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={minTrending}
+                      onChange={(e) => setMinTrending(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={maxTrending}
+                      onChange={(e) => setMaxTrending(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("trending_range") ||
+                    getFieldError("min_trending") ||
+                    getFieldError("max_trending")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("trending_range") ||
+                        getFieldError("min_trending") ||
+                        getFieldError("max_trending")}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.scalingRangeLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={minScaling}
+                      onChange={(e) => setMinScaling(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={maxScaling}
+                      onChange={(e) => setMaxScaling(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("scaling_range") ||
+                    getFieldError("min_scaling") ||
+                    getFieldError("max_scaling")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("scaling_range") ||
+                        getFieldError("min_scaling") ||
+                        getFieldError("max_scaling")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Group 3: Creative & Signals */}
+            <div className="space-y-3 pt-3 border-t border-border">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {t.boQuet.form.groupCreativeSignals}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.mediaTypeLabel}
+                  </Label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {mediaTypeOptions.map((mt) => {
+                      const label =
+                        mt === "image"
+                          ? t.boQuet.form.mediaImage
+                          : mt === "video"
+                            ? t.boQuet.form.mediaVideo
+                            : t.boQuet.form.mediaAll;
+                      return (
+                        <button
+                          key={mt}
+                          type="button"
+                          onClick={() => setMediaType(mt)}
+                          className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                            mediaType === mt
+                              ? "bg-indigo-600 text-white border-indigo-600"
+                              : "bg-background text-foreground border-border hover:bg-muted"
+                          }`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                    <Label htmlFor="scan-real-thumb" className="text-xs font-medium cursor-pointer">
+                      {t.boQuet.form.realThumbnailOnlyLabel}
+                    </Label>
+                    <Switch
+                      id="scan-real-thumb"
+                      checked={realThumbnailOnly}
+                      onCheckedChange={setRealThumbnailOnly}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                    <Label htmlFor="scan-product-only" className="text-xs font-medium cursor-pointer">
+                      {t.boQuet.form.productOnlyLabel}
+                    </Label>
+                    <Switch
+                      id="scan-product-only"
+                      checked={productOnly}
+                      onCheckedChange={setProductOnly}
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.signalsLabel}
+                  </Label>
+                  {signals.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      {(["any", "all"] as const).map((modeVal) => (
+                        <button
+                          key={modeVal}
+                          type="button"
+                          onClick={() => setSignalsMode(modeVal)}
+                          className={`px-2 py-0.5 rounded-md text-[10px] font-semibold border cursor-pointer ${
+                            signalsMode === modeVal
+                              ? "bg-indigo-600 text-white border-indigo-600"
+                              : "bg-background text-muted-foreground border-border"
+                          }`}
+                        >
+                          {modeVal === "any"
+                            ? t.boQuet.form.signalsModeAny
+                            : t.boQuet.form.signalsModeAll}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {signalOptions.map((sig) => {
+                    const active = signals.includes(sig);
+                    const label =
+                      sig === "new_ads"
+                        ? t.boQuet.form.signalNewAds
+                        : sig === "weekly_winner"
+                          ? t.boQuet.form.signalWeeklyWinner
+                          : sig === "ready_to_scale"
+                            ? t.boQuet.form.signalReadyToScale
+                            : sig;
+                    return (
+                      <button
+                        key={sig}
+                        type="button"
+                        onClick={() => toggleSignal(sig)}
+                        className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-indigo-600 text-white border-indigo-600"
+                            : "bg-background text-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            </div>
+
+            {/* Group 4: Market & Source */}
+            <div className="space-y-3 pt-3 border-t border-border">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {t.boQuet.form.groupMarketSource}
+              </p>
+
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-background px-3 py-2">
+                <Label htmlFor="scan-explicit-country" className="text-xs font-medium cursor-pointer">
+                  {t.boQuet.form.explicitCountryOnlyLabel}
+                </Label>
+                <Switch
+                  id="scan-explicit-country"
+                  checked={explicitCountryOnly}
+                  onCheckedChange={setExplicitCountryOnly}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.excludeIndustriesLabel}
+                  </Label>
+                  {excludeIndustries.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setExcludeIndustries([])}
+                      className="text-[11px] font-semibold text-indigo-600 hover:underline cursor-pointer"
+                    >
+                      {t.boQuet.form.clearSelection}
+                    </button>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  {meta.enums.industries.map((ind) => {
+                    const active = excludeIndustries.includes(ind);
+                    return (
+                      <button
+                        key={ind}
+                        type="button"
+                        onClick={() => toggleExcludeIndustry(ind)}
+                        className={`px-2 py-0.5 rounded-lg text-[11px] font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? "bg-destructive/15 text-destructive border-destructive/40 font-semibold"
+                            : "bg-background text-muted-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {getScanIndustryLabel(ind, isZh)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Page Names & Exclude Page Names */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.pageNamesLabel}{" "}
+                    <span className="font-mono text-muted-foreground">
+                      ({pageNames.length}/{MAX_SOURCE_ITEMS})
+                    </span>
+                  </Label>
+                  {pageNames.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {pageNames.map((item, idx) => (
+                        <span
+                          key={`${item}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-md bg-white border border-border px-2 py-0.5 text-[11px] font-medium text-foreground"
+                        >
+                          <span className="truncate max-w-[160px]">{item}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setPageNames((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="text-muted-foreground hover:text-destructive cursor-pointer"
+                            aria-label={`Remove ${item}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={pageNameInput}
+                      onChange={(e) => setPageNameInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addSourceChip(pageNameInput, "page_names");
+                        }
+                      }}
+                      placeholder={t.boQuet.form.chipExactHint}
+                      className="h-9 rounded-lg border-input bg-background text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => addSourceChip(pageNameInput, "page_names")}
+                      disabled={!pageNameInput.trim()}
+                      className="h-9 w-9 rounded-lg border-border shrink-0 cursor-pointer"
+                      aria-label="Add page name"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  {getFieldError("page_names") && (
+                    <p className="text-[11px] text-destructive">{getFieldError("page_names")}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.excludePageNamesLabel}{" "}
+                    <span className="font-mono text-muted-foreground">
+                      ({excludePageNames.length}/{MAX_SOURCE_ITEMS})
+                    </span>
+                  </Label>
+                  {excludePageNames.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {excludePageNames.map((item, idx) => (
+                        <span
+                          key={`${item}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-md bg-white border border-destructive/30 px-2 py-0.5 text-[11px] font-medium text-destructive"
+                        >
+                          <span className="truncate max-w-[160px]">{item}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExcludePageNames((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="hover:opacity-75 cursor-pointer"
+                            aria-label={`Remove ${item}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={excludePageNameInput}
+                      onChange={(e) => setExcludePageNameInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addSourceChip(excludePageNameInput, "exclude_page_names");
+                        }
+                      }}
+                      placeholder={t.boQuet.form.chipExactHint}
+                      className="h-9 rounded-lg border-input bg-background text-xs"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => addSourceChip(excludePageNameInput, "exclude_page_names")}
+                      disabled={!excludePageNameInput.trim()}
+                      className="h-9 w-9 rounded-lg border-border shrink-0 cursor-pointer"
+                      aria-label="Add exclude page name"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  {getFieldError("exclude_page_names") && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("exclude_page_names")}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              {/* Domains & Exclude Domains */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.domainsLabel}{" "}
+                    <span className="font-mono text-muted-foreground">
+                      ({domains.length}/{MAX_SOURCE_ITEMS})
+                    </span>
+                  </Label>
+                  {domains.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {domains.map((item, idx) => (
+                        <span
+                          key={`${item}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-md bg-white border border-border px-2 py-0.5 text-[11px] font-mono text-foreground"
+                        >
+                          <span className="truncate max-w-[160px]">{item}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setDomains((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="text-muted-foreground hover:text-destructive cursor-pointer"
+                            aria-label={`Remove ${item}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={domainInput}
+                      onChange={(e) => setDomainInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addSourceChip(domainInput, "domains");
+                        }
+                      }}
+                      placeholder={t.boQuet.form.chipDomainHint}
+                      className="h-9 rounded-lg border-input bg-background text-xs font-mono"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => addSourceChip(domainInput, "domains")}
+                      disabled={!domainInput.trim()}
+                      className="h-9 w-9 rounded-lg border-border shrink-0 cursor-pointer"
+                      aria-label="Add domain"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  {getFieldError("domains") && (
+                    <p className="text-[11px] text-destructive">{getFieldError("domains")}</p>
+                  )}
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.excludeDomainsLabel}{" "}
+                    <span className="font-mono text-muted-foreground">
+                      ({excludeDomains.length}/{MAX_SOURCE_ITEMS})
+                    </span>
+                  </Label>
+                  {excludeDomains.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {excludeDomains.map((item, idx) => (
+                        <span
+                          key={`${item}-${idx}`}
+                          className="inline-flex items-center gap-1 rounded-md bg-white border border-destructive/30 px-2 py-0.5 text-[11px] font-mono text-destructive"
+                        >
+                          <span className="truncate max-w-[160px]">{item}</span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setExcludeDomains((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                            className="hover:opacity-75 cursor-pointer"
+                            aria-label={`Remove ${item}`}
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  <div className="flex gap-1.5">
+                    <Input
+                      value={excludeDomainInput}
+                      onChange={(e) => setExcludeDomainInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          addSourceChip(excludeDomainInput, "exclude_domains");
+                        }
+                      }}
+                      placeholder={t.boQuet.form.chipDomainHint}
+                      className="h-9 rounded-lg border-input bg-background text-xs font-mono"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      onClick={() => addSourceChip(excludeDomainInput, "exclude_domains")}
+                      disabled={!excludeDomainInput.trim()}
+                      className="h-9 w-9 rounded-lg border-border shrink-0 cursor-pointer"
+                      aria-label="Add exclude domain"
+                    >
+                      <Plus className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                  {getFieldError("exclude_domains") && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("exclude_domains")}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.pageAdsCountLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={pageAdsCountMin}
+                      onChange={(e) => setPageAdsCountMin(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={pageAdsCountMax}
+                      onChange={(e) => setPageAdsCountMax(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("page_ads_count") ||
+                    getFieldError("page_ads_count_min") ||
+                    getFieldError("page_ads_count_max")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("page_ads_count") ||
+                        getFieldError("page_ads_count_min") ||
+                        getFieldError("page_ads_count_max")}
+                    </p>
+                  )}
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.domainAdsCountLabel}
+                  </Label>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <Input
+                      type="number"
+                      min={0}
+                      value={domainAdsCountMin}
+                      onChange={(e) => setDomainAdsCountMin(e.target.value)}
+                      placeholder={t.boQuet.form.fromPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                    <Input
+                      type="number"
+                      min={0}
+                      value={domainAdsCountMax}
+                      onChange={(e) => setDomainAdsCountMax(e.target.value)}
+                      placeholder={t.boQuet.form.toPlaceholder}
+                      className="h-9 rounded-lg border-input bg-background font-mono text-xs"
+                    />
+                  </div>
+                  {(getFieldError("domain_ads_count") ||
+                    getFieldError("domain_ads_count_min") ||
+                    getFieldError("domain_ads_count_max")) && (
+                    <p className="text-[11px] text-destructive">
+                      {getFieldError("domain_ads_count") ||
+                        getFieldError("domain_ads_count_min") ||
+                        getFieldError("domain_ads_count_max")}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Group 5: Sort */}
+            <div className="space-y-2.5 pt-3 border-t border-border">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                {t.boQuet.form.groupSort}
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="scan-sort-by" className="text-[11px] text-foreground">
+                    {t.boQuet.form.sortByLabel}
+                  </Label>
+                  <select
+                    id="scan-sort-by"
+                    value={sortBy}
+                    onChange={(e) => setSortBy(e.target.value as ScanSortBy)}
+                    className="h-9 w-full rounded-lg border border-input bg-background px-2.5 text-xs font-medium text-foreground"
+                  >
+                    {sortByOptions.map((opt) => {
+                      const labelMap: Record<string, string> = {
+                        duplicates: t.boQuet.form.sortDuplicates,
+                        estimated_spend_usd: t.boQuet.form.sortSpend,
+                        estimated_reach: t.boQuet.form.sortReach,
+                        score: t.boQuet.form.sortScore,
+                        trending_score: t.boQuet.form.sortTrending,
+                        scaling_score: t.boQuet.form.sortScaling,
+                        last_seen: t.boQuet.form.sortLastSeen,
+                        start_date: t.boQuet.form.sortStartDate,
+                        duration_days: t.boQuet.form.sortDurationDays,
+                      };
+                      return (
+                        <option key={opt} value={opt}>
+                          {labelMap[opt] || opt}
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <Label className="text-[11px] text-foreground">
+                    {t.boQuet.form.sortOrderLabel}
+                  </Label>
+                  <div className="flex gap-1.5">
+                    {sortOrderOptions.map((ord) => (
+                      <button
+                        key={ord}
+                        type="button"
+                        onClick={() => setSortOrder(ord)}
+                        className={`flex-1 h-9 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                          sortOrder === ord
+                            ? "bg-indigo-600 text-white border-indigo-600"
+                            : "bg-background text-foreground border-border hover:bg-muted"
+                        }`}
+                      >
+                        {ord === "asc" ? t.boQuet.form.sortAsc : t.boQuet.form.sortDesc}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         )}

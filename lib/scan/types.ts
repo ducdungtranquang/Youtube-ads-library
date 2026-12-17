@@ -6,7 +6,26 @@ export type KeywordMode = "any" | "all";
 
 export type ScanStatus = "active" | "paused" | "all";
 
-export type ScanDestination = "messenger" | "landing" | "all";
+export type ScanDestination = "messenger" | "landing" | "unknown" | "all";
+
+export type SpendTier = "LOW" | "MEDIUM" | "HIGH" | "VERY HIGH";
+
+export type MediaType = "all" | "image" | "video";
+
+export type SignalFlag = "new_ads" | "weekly_winner" | "ready_to_scale";
+
+export type ScanSortBy =
+  | "duplicates"
+  | "estimated_spend_usd"
+  | "estimated_reach"
+  | "score"
+  | "trending_score"
+  | "scaling_score"
+  | "last_seen"
+  | "start_date"
+  | "duration_days";
+
+export type ScanSortOrder = "desc" | "asc";
 
 export interface Criteria {
   keywords: string[];
@@ -23,6 +42,38 @@ export interface Criteria {
   min_reach: number | null;
   min_scaling: number | null;
   physical_only: boolean;
+
+  // Extended delta criteria (optional; omit neutral values to preserve old set JSON/version)
+  max_duplicate?: number | null;
+  last_seen_days_min?: number | null;
+  last_seen_days_max?: number | null;
+  age_days_min?: number | null;
+  age_days_max?: number | null;
+  max_spend_usd?: number | null;
+  max_reach?: number | null;
+  spend_tiers?: SpendTier[];
+  min_score?: number | null;
+  max_score?: number | null;
+  min_trending?: number | null;
+  max_trending?: number | null;
+  max_scaling?: number | null;
+  media_type?: MediaType;
+  real_thumbnail_only?: boolean;
+  product_only?: boolean;
+  signals?: SignalFlag[];
+  signals_mode?: "any" | "all";
+  explicit_country_only?: boolean;
+  exclude_industries?: string[];
+  page_names?: string[];
+  exclude_page_names?: string[];
+  domains?: string[];
+  exclude_domains?: string[];
+  page_ads_count_min?: number | null;
+  page_ads_count_max?: number | null;
+  domain_ads_count_min?: number | null;
+  domain_ads_count_max?: number | null;
+  sort_by?: ScanSortBy;
+  sort_order?: ScanSortOrder;
 }
 
 export interface ScanSet {
@@ -59,6 +110,11 @@ export interface Meta {
     keyword_modes: string[];
     statuses: string[];
     destinations: string[];
+    spend_tiers?: string[];
+    media_types?: string[];
+    signals?: string[];
+    sort_by?: string[];
+    sort_orders?: string[];
   };
   data: {
     analyzed_at: string | null;
@@ -113,6 +169,18 @@ export interface ScanResult {
   first_seen_at: string;
   last_notified_at: string | null;
   previous_duplicate_count: number | null;
+
+  // Extended optional fields from newer snapshots
+  media_type?: "image" | "video" | "unknown" | null;
+  estimated_spend_tier?: string | null;
+  score?: number | null;
+  trending_score?: number | null;
+  age_days?: number | null;
+  domain?: string | null;
+  page_ads_count?: number | null;
+  domain_ads_count?: number | null;
+  signals?: string[];
+  country_inferred?: boolean | null;
 }
 
 export interface ScanRunError {
@@ -165,4 +233,3 @@ export interface TelegramLinkResponse {
   deep_link: string;
   expires_in_minutes: number;
 }
-
