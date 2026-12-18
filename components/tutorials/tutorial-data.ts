@@ -191,6 +191,28 @@ export const TUTORIAL_VIDEOS: VideoTutorial[] = [
     ],
     actionLabel: "Khám phá Winning Products ngay",
     actionHref: "/winning-products"
+  },
+  {
+    id: "tao-landing-page",
+    youtubeId: "9hASHsoVVVM",
+    step: 9,
+    badge: "Bài 9 • Landing Page",
+    badgeColor: "bg-indigo-500/15 text-indigo-700 border-indigo-400/60 dark:text-indigo-300",
+    title: "Tạo Landing page bán hàng từ Ads Spy Tool",
+    subtitle: "Hướng dẫn tạo nhanh trang đích bán hàng từ sản phẩm Winning và import sang LadiPage",
+    category: "Landing Page",
+    duration: "Hướng dẫn chi tiết",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "Video hướng dẫn sử dụng tính năng Tạo Landing trên từng sản phẩm Winning: chọn mẫu, chỉnh nội dung/giá/ảnh sản phẩm, tải file HTML và import vào LadiPage để chạy quảng cáo chuyển đổi nhanh chóng.",
+    keyTakeaways: [
+      "Mở trình tạo Landing Page trực tiếp từ bất kỳ thẻ sản phẩm nào trong kho Winning Products.",
+      "Chọn 1 trong 3 mẫu tối ưu chuyển đổi (COD cổ điển, Cao cấp serif, Flash Sale) và tùy chỉnh màu nhấn.",
+      "Chỉnh sửa nhanh tiêu đề, giá bán, combo, ảnh sản phẩm và bật/tắt từng khối hiển thị.",
+      "Tải xuống file HTML thuần và import trực tiếp vào LadiPage qua công cụ HTML to LadiPage."
+    ],
+    actionLabel: "Tạo Landing từ Winning Products",
+    actionHref: "/winning-products"
   }
 ];
 
@@ -369,6 +391,28 @@ export const TUTORIAL_VIDEOS_ZH: VideoTutorial[] = [
       "收藏潜力爆款并完成投放测款前的数据复盘。"
     ],
     actionLabel: "立即探索 Winning Products",
+    actionHref: "/winning-products"
+  },
+  {
+    id: "tao-landing-page",
+    youtubeId: "9hASHsoVVVM",
+    step: 9,
+    badge: "第 9 课 • 落地页制作",
+    badgeColor: "bg-indigo-500/15 text-indigo-700 border-indigo-400/60 dark:text-indigo-300",
+    title: "使用 Ads Spy Tool 快速制作高转化销售落地页",
+    subtitle: "从 Winning Products 一键生成销售落地页 HTML 并导入 LadiPage",
+    category: "Landing Page",
+    duration: "详细操作",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "演示如何在 Winning Products 中直接使用「创建落地页」功能：选择模板、编辑商品文案/价格/图片、导出 HTML 文件并导入 LadiPage，大幅缩短落地页搭建与测款周期。",
+    keyTakeaways: [
+      "在 Winning Products 任意商品卡片上直接打开落地页可视化编辑器。",
+      "支持 3 套高转化 420px 模板（经典 COD、高端衬线、闪购促销）与自定义主题色。",
+      "灵活修改标题、售价、套餐选项、商品图片，并可按需开关各个展示模块。",
+      "一键下载纯 HTML 文件，通过 LadiPage HTML 导入工具快速发布投放。"
+    ],
+    actionLabel: "前往 Winning Products 体验",
     actionHref: "/winning-products"
   }
 ];

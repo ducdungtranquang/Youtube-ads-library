@@ -356,6 +356,24 @@ function WinningProductsContent() {
                       </button>
                     }
                   />
+
+                  <VideoTutorialModal
+                    initialVideoId="tao-landing-page"
+                    triggerButton={
+                      <button
+                        type="button"
+                        className="group inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-full text-xs sm:text-sm font-bold text-white bg-indigo-600/90 hover:bg-indigo-500 shadow-lg shadow-indigo-600/25 border border-indigo-400/40 transition-all duration-200 hover:scale-[1.03] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 cursor-pointer"
+                      >
+                        <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white/15 text-white group-hover:scale-110 transition-transform">
+                          <Play className="h-3 w-3 fill-white ml-0.5" />
+                        </span>
+                        <span>Hướng Dẫn Tạo Landing Page</span>
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/15 text-indigo-100 border border-white/20">
+                          Mới
+                        </span>
+                      </button>
+                    }
+                  />
                 </div>
               </div>
 
