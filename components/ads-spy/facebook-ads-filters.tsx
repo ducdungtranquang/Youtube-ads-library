@@ -24,6 +24,7 @@ import {
 import { CountrySelect } from "./country-select";
 import { INDUSTRIES } from "@/lib/constants/industries";
 import { useLanguage } from "@/contexts/language-context";
+import { presetBadgeGlobalTitle } from "@/lib/ads-search-sort";
 
 const spends = [
   { value: "VERY HIGH", label: "Rất cao (≥ $1.000)" },
@@ -73,6 +74,10 @@ export interface FacebookAdsFiltersProps {
   filterStats?: {
     total?: number;
     presets?: Record<string, number>;
+    data_as_of?: string | null;
+    data_as_of_ms?: number | null;
+    data_stale_days?: number;
+    preset_anchor_applied?: boolean;
   };
 }
 
@@ -138,6 +143,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
           <button
             type="button"
             onClick={() => props.setSelectedPreset(props.selectedPreset === "new_ads" ? "" : "new_ads")}
+            title={presetBadgeGlobalTitle(isZh)}
             className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${props.selectedPreset === "new_ads"
               ? "bg-indigo-50 border-indigo-400 text-indigo-900 font-bold shadow-2xs ring-1 ring-indigo-300"
               : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -156,6 +162,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
           <button
             type="button"
             onClick={() => props.setSelectedPreset(props.selectedPreset === "ready_to_scale" ? "" : "ready_to_scale")}
+            title={presetBadgeGlobalTitle(isZh)}
             className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${props.selectedPreset === "ready_to_scale"
               ? "bg-amber-50 border-amber-400 text-amber-900 font-bold shadow-2xs ring-1 ring-amber-300"
               : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
@@ -174,6 +181,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
           <button
             type="button"
             onClick={() => props.setSelectedPreset(props.selectedPreset === "weekly_winner" ? "" : "weekly_winner")}
+            title={presetBadgeGlobalTitle(isZh)}
             className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${props.selectedPreset === "weekly_winner"
               ? "bg-rose-50 border-rose-400 text-rose-900 font-bold shadow-2xs ring-1 ring-rose-300"
               : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"

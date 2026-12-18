@@ -49,6 +49,12 @@ interface FacebookSearchResult {
     pages: number;
   };
   error?: string;
+  // Metadata dữ liệu stale (backend mới; backend cũ thiếu -> undefined,
+  // client parse defensive và không hiện nhãn).
+  data_as_of?: string | null;
+  data_as_of_ms?: number | null;
+  data_stale_days?: number;
+  preset_anchor_applied?: boolean;
 }
 
 export function useFacebookAdsSearch() {
@@ -207,15 +213,25 @@ export function useFacebookAdsSearch() {
           };
         })();
 
+        // Giữ metadata stale top-level qua bước normalize (các nhánh trên
+        // chỉ giữ data/pagination). Backend cũ không có field -> undefined.
+        const withMeta: FacebookSearchResult = {
+          ...normalized,
+          data_as_of: result?.data_as_of ?? undefined,
+          data_as_of_ms: result?.data_as_of_ms ?? undefined,
+          data_stale_days: result?.data_stale_days ?? undefined,
+          preset_anchor_applied: result?.preset_anchor_applied ?? undefined,
+        };
+
         if (currentRequestId === latestRequestIdRef.current) {
-          if (!normalized.success) {
+          if (!withMeta.success) {
             setError(normalized.error);
           } else {
             setData(normalized.data);
           }
         }
 
-        return normalized;
+        return withMeta;
 
       } catch (err: any) {
         clearTimeout(timeoutId);
