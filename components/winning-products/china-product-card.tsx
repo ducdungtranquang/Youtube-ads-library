@@ -14,12 +14,14 @@ import {
   Sparkles,
   Calendar,
   ArrowUpRight,
+  LayoutTemplate,
 } from "lucide-react";
 import type { ChinaWinningProduct } from "@/types/winning-product";
 
 interface ChinaProductCardProps {
   product: ChinaWinningProduct;
   onViewDetails: (product: ChinaWinningProduct) => void;
+  onCreateLanding?: (product: ChinaWinningProduct) => void;
   isLocked?: boolean;
   onLockedClick?: () => void;
   winStatus?: "active" | "expired";
@@ -28,6 +30,7 @@ interface ChinaProductCardProps {
 export function ChinaProductCard({
   product,
   onViewDetails,
+  onCreateLanding,
   isLocked = false,
   onLockedClick,
   winStatus,
@@ -164,53 +167,70 @@ export function ChinaProductCard({
         </div>
 
         {/* Footer */}
-        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
-            <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-            <span className="truncate">
-              {product.launch_time && product.launch_time !== "Chưa rõ"
-                ? product.launch_time
-                : `Quét ${product.scan_date || "mới nhất"}`}
-            </span>
+        <div className="pt-2.5 border-t border-slate-100 space-y-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5 text-[11px] text-slate-500 truncate">
+              <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+              <span className="truncate">
+                {product.launch_time && product.launch_time !== "Chưa rõ"
+                  ? product.launch_time
+                  : `Quét ${product.scan_date || "mới nhất"}`}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              {!isLocked && (
+                <FavoriteButton
+                  itemType="winning_product"
+                  itemId={getWinningProductFavoriteId(product.title, "china")}
+                  itemData={{ ...product, product_kind: "china" }}
+                  size="sm"
+                  className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-rose-50"
+                />
+              )}
+              <Button
+                type="button"
+                size="sm"
+                variant={isLocked ? "default" : "outline"}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCardClick();
+                }}
+                className={
+                  isLocked
+                    ? "h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer shrink-0"
+                    : "h-8 px-3 rounded-xl border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer shrink-0"
+                }
+              >
+                {isLocked ? (
+                  <>
+                    <Sparkles className="h-3.5 w-3.5 mr-1" />
+                    Mở khóa
+                  </>
+                ) : (
+                  <>
+                    Chi tiết
+                    <ArrowUpRight className="h-3.5 w-3.5 ml-1" />
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            {!isLocked && (
-              <FavoriteButton
-                itemType="winning_product"
-                itemId={getWinningProductFavoriteId(product.title, "china")}
-                itemData={{ ...product, product_kind: "china" }}
-                size="sm"
-                className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-rose-50"
-              />
-            )}
-            <Button
+          {!isLocked && onCreateLanding && (
+            <button
               type="button"
-              size="sm"
-              variant={isLocked ? "default" : "outline"}
               onClick={(e) => {
                 e.stopPropagation();
-                handleCardClick();
+                onCreateLanding(product);
               }}
-              className={
-                isLocked
-                  ? "h-8 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold cursor-pointer shrink-0"
-                  : "h-8 px-3 rounded-xl border-slate-200 hover:border-indigo-300 hover:bg-indigo-50 text-indigo-700 text-xs font-bold cursor-pointer shrink-0"
-              }
+              className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-2xs transition-all hover:bg-indigo-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
+              title="Tạo landing page từ sản phẩm này"
             >
-              {isLocked ? (
-                <>
-                  <Sparkles className="h-3.5 w-3.5 mr-1" />
-                  Mở khóa
-                </>
-              ) : (
-                <>
-                  Chi tiết
-                  <ArrowUpRight className="h-3.5 w-3.5 ml-1" />
-                </>
-              )}
-            </Button>
-          </div>
+              <LayoutTemplate className="h-3.5 w-3.5 shrink-0" />
+              <span>Tạo landing</span>
+            </button>
+          )}
         </div>
       </div>
     </Card>

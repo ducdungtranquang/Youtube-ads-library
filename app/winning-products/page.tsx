@@ -133,7 +133,12 @@ function WinningProductsContent() {
   // Detail Modal State
   const [selectedProduct, setSelectedProduct] = useState<WinningProduct | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
-  const [landingProduct, setLandingProduct] = useState<WinningProduct | null>(null);
+  const [landingProduct, setLandingProduct] = useState<{
+    id?: string;
+    title: string;
+    thumbnail?: string | null;
+    thumbnail_r2?: string | null;
+  } | null>(null);
 
   // Trigger Upgrade Modal with Toast Notice
   const handleLockedAction = useCallback((customMsg?: string) => {
@@ -747,6 +752,7 @@ function WinningProductsContent() {
                               setSelectedChinaProduct(p);
                               setChinaModalOpen(true);
                             }}
+                            onCreateLanding={setLandingProduct}
                           />
                         ))
                       ) : (
@@ -759,6 +765,7 @@ function WinningProductsContent() {
                                 setSelectedChinaProduct(p);
                                 setChinaModalOpen(true);
                               }}
+                              onCreateLanding={setLandingProduct}
                             />
                           )}
                           {Array.from({ length: 5 }).map((_, idx) => (
