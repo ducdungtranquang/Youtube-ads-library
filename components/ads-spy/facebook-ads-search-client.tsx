@@ -62,6 +62,9 @@ import {
   clampSearchPage,
   normalizeSortBy,
   resolveClientSort,
+  parsePresetDataMeta,
+  formatPresetAnchorLabel,
+  type PresetDataMeta,
 } from "@/lib/ads-search-sort";
 
 export interface FacebookAdsSearchClientProps {
@@ -73,7 +76,8 @@ export interface FacebookAdsSearchClientProps {
 const SORT_OPTIONS_VI = [
   { value: "relevance", label: "🎯 Liên quan nhất" },
   { value: "start_date", label: "📅 Mới xuất bản nhất" },
-  { value: "scaling_score", label: "🚀 Điểm Scaling (Vít mạnh)" },
+  { value: "trending_score", label: "🏆 Bứt phá nhất" },
+  { value: "scaling_score", label: "🚀 Scaling cao nhất" },
   { value: "estimated_spend_usd", label: "💰 Chi tiêu ước tính cao nhất" },
   { value: "estimated_reach", label: "👁️ Lượt tiếp cận ước tính" },
 ];
@@ -81,6 +85,7 @@ const SORT_OPTIONS_VI = [
 const SORT_OPTIONS_ZH = [
   { value: "relevance", label: "🎯 最相关" },
   { value: "start_date", label: "📅 最新发布" },
+  { value: "trending_score", label: "🏆 爆发评分最高" },
   { value: "scaling_score", label: "🚀 Scaling 评分最高" },
   { value: "estimated_spend_usd", label: "💰 预估花费最高" },
   { value: "estimated_reach", label: "👁️ 预估触达量最高" },
@@ -348,7 +353,20 @@ function FacebookAdsSearchContent({
   const [filterStats, setFilterStats] = useState<{
     total?: number;
     presets?: Record<string, number>;
+    // Metadata stale (backend mới; thiếu -> undefined, không hiện nhãn).
+    data_as_of?: string | null;
+    data_as_of_ms?: number | null;
+    data_stale_days?: number;
+    preset_anchor_applied?: boolean;
   }>({});
+
+  // Nhãn preset neo cohort dữ liệu cũ, lấy từ metadata search response.
+  // Gắn kèm preset đã search để đổi preset không hiện nhãn của preset cũ;
+  // backend cũ thiếu metadata / dữ liệu tươi -> null -> không hiện gì.
+  const [presetAnchor, setPresetAnchor] = useState<{
+    preset: string;
+    meta: PresetDataMeta;
+  } | null>(null);
 
   const [results, setResults] = useState<any[]>([]);
   const [selectedAd, setSelectedAd] = useState<any | null>(null);
@@ -1113,9 +1131,11 @@ function FacebookAdsSearchContent({
     if (effectiveSpends.length > 0) params.append("estimated_spend", effectiveSpends.join(","));
     if (effectiveScaling && effectiveScaling !== "ALL") params.append("scaling_level", effectiveScaling);
     // Sort hiệu lực: explicit thì tôn trọng lựa chọn của user; untouched +
-    // có từ khóa -> relevance; untouched + không từ khóa + có preset ->
-    // không gửi sort_by để backend dùng sort tự nhiên của preset; còn lại
-    // start_date. Xem resolveClientSort trong @/lib/ads-search-sort.
+    // có từ khóa -> relevance (thắng sort preset); untouched + không từ
+    // khóa + weekly_winner -> trending_score, ready_to_scale ->
+    // scaling_score (gửi tường minh, không để route ép start_date); còn
+    // lại start_date (new_ads bỏ trống, route chuẩn hóa). Xem
+    // resolveClientSort trong @/lib/ads-search-sort.
     const sortDecision = resolveClientSort({
       text: safeText,
       sortBy: effectiveSortBy,
@@ -1153,6 +1173,12 @@ function FacebookAdsSearchContent({
       }
 
       if (result?.success) {
+        const anchorMeta = parsePresetDataMeta(result);
+        setPresetAnchor(
+          anchorMeta && effectivePreset
+            ? { preset: effectivePreset, meta: anchorMeta }
+            : null
+        );
         const adsData = Array.isArray(result.data) ? result.data : [];
         setResults(adsData);
         if (adsData.length > 0) {
@@ -1167,6 +1193,7 @@ function FacebookAdsSearchContent({
           setTotalPages(1);
         }
       } else {
+        setPresetAnchor(null);
         setResults([]);
         setTotalPages(1);
         setTotalCount(0);
@@ -1185,9 +1212,9 @@ function FacebookAdsSearchContent({
   executeSearchRef.current = executeSearch;
 
   // Sort hiển thị trên UI = sort hiệu lực sẽ gửi đi. Untouched + đang gõ từ
-  // khóa -> "Liên quan nhất"; xóa hết từ khóa -> quay về start_date/preset;
-  // explicit thì luôn là lựa chọn của user. Preset không từ khóa (không gửi
-  // sort_by) hiển thị start_date như hành vi cũ.
+  // khóa -> "Liên quan nhất"; xóa hết từ khóa -> quay về sort preset
+  // ("Bứt phá nhất"/"Scaling cao nhất") hoặc start_date; explicit thì luôn
+  // là lựa chọn của user và vẫn đổi được trong Select.
   const displaySortBy =
     resolveClientSort({
       text: searchText,
@@ -1196,6 +1223,11 @@ function FacebookAdsSearchContent({
       isSortExplicit,
       preset: selectedPreset,
     }).sortBy ?? "start_date";
+
+  const presetAnchorLabel =
+    presetAnchor && presetAnchor.preset === selectedPreset
+      ? formatPresetAnchorLabel(presetAnchor.meta, isZh)
+      : null;
 
   // Tránh lỗi Hydration Mismatch: Render shell ổn định trên SSR trước khi mount Client
   if (!mounted) {
@@ -1434,6 +1466,14 @@ function FacebookAdsSearchContent({
               }}
               stats={filterStats}
             />
+            {presetAnchorLabel && (
+              <p
+                role="status"
+                className="text-[11px] leading-snug text-amber-700 -mt-3"
+              >
+                {presetAnchorLabel}
+              </p>
+            )}
 
             {/* Search Bar - Modern White Card */}
             <div ref={searchBarRef} className="scroll-mt-24">

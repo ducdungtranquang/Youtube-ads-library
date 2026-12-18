@@ -3,7 +3,7 @@ import { facebookAdsCache } from "@/lib/cache/facebook-ads-cache";
 import { serverRateLimiter } from "@/lib/server-rate-limiter";
 import { getServerSessionUser } from "@/lib/supabase-server";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/personalization";
-import { clampSearchPage, resolveRouteSortBy } from "@/lib/ads-search-sort";
+import { clampSearchPage, resolveRouteSortBy, resolveSearchCacheTtlMs } from "@/lib/ads-search-sort";
 
 const SEARCH_API_URL = (process.env.SEARCH_API_URL || "http://192.168.0.125:80").replace(/\/+$/, "");
 const INTERNAL_SECRET_HEADER = "x-fb-internal-token";
@@ -67,12 +67,21 @@ export async function GET(request: NextRequest) {
     }
 
     // 🎯 Chuẩn hóa sort_by trước khi tạo cache key (cache key gồm sort_by
-    // nên relevance/start_date không dùng chung entry): explicit được tôn
-    // trọng, score legacy -> relevance; thiếu sort thì có từ khóa (text)
-    // -> relevance, không từ khóa -> start_date như hành vi cũ.
+    // nên relevance/start_date/trending_score/scaling_score không dùng
+    // chung entry): explicit được tôn trọng, score legacy -> relevance;
+    // thiếu sort thì có từ khóa (text) -> relevance (thắng preset), không
+    // từ khóa + preset weekly_winner/ready_to_scale ->
+    // trending_score/scaling_score, còn lại -> start_date như hành vi cũ.
+    // (Trước đây thiếu sort + preset bị ép start_date nên preset xếp theo
+    // ngày bắt đầu thay vì điểm bứt phá/scaling.)
     searchParams.set("sort_by", resolveRouteSortBy(searchParams));
 
-    // ⚡ Kiểm tra Cache 10 giờ tại tầng Next.js
+    // ⚡ Kiểm tra Cache tại tầng Next.js: search thường 10 giờ như cũ,
+    // preset neo cohort dữ liệu 30 phút (xem resolveSearchCacheTtlMs) để
+    // sau FULL response preset anchor cũ không bị giữ sai quá lâu. Route
+    // không biết anchor trước khi gọi backend nên cache key không chứa
+    // anchor; TTL ngắn là đánh đổi có chủ ý, chỉ áp cho preset.
+    const cacheTtlMs = resolveSearchCacheTtlMs(searchParams);
     const cacheKey = facebookAdsCache.createSearchKey(searchParams);
     const cachedEntry = await facebookAdsCache.get<any>(cacheKey);
 
@@ -122,7 +131,7 @@ export async function GET(request: NextRequest) {
 
     // Chỉ lưu vào Cache khi Backend trả về thành công 200 và success === true
     if (res.status === 200 && data?.success) {
-      await facebookAdsCache.set(cacheKey, data);
+      await facebookAdsCache.set(cacheKey, data, cacheTtlMs);
     }
 
     // Nếu Backend trả về lỗi (404/500 do từ khóa không tồn tại hoặc lỗi Mongo), fallback an toàn về empty results (total: 0)

@@ -3,6 +3,7 @@
 import { Sparkles, Zap, Flame, Trophy, Layers } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/contexts/language-context";
+import { presetBadgeGlobalTitle } from "@/lib/ads-search-sort";
 
 export interface PresetTabsProps {
   currentPreset: string;
@@ -14,6 +15,11 @@ export interface PresetTabsProps {
       ready_to_scale?: number;
       weekly_winner?: number;
     };
+    // Metadata stale filter-stats (backend mới; thiếu -> undefined).
+    data_as_of?: string | null;
+    data_as_of_ms?: number | null;
+    data_stale_days?: number;
+    preset_anchor_applied?: boolean;
   };
   className?: string;
 }
@@ -76,6 +82,9 @@ export function PresetTabs({
             <button
               key={tab.id}
               type="button"
+              // Badge preset là số toàn cầu (không lọc country/industry như
+              // danh sách) nên ghi rõ ở tooltip để tránh hiểu nhầm list ít hơn.
+              title={tab.id ? presetBadgeGlobalTitle(isZh) : undefined}
               onClick={() => onSelectPreset(tab.id)}
               className={cn(
                 "flex items-center gap-2.5 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all cursor-pointer border",
@@ -96,6 +105,18 @@ export function PresetTabs({
                   {tab.sublabel}
                 </span>
               </div>
+              {typeof tab.count === "number" && (
+                <span
+                  title={presetBadgeGlobalTitle(isZh)}
+                  aria-label={`${tab.count.toLocaleString("vi-VN")} — ${presetBadgeGlobalTitle(isZh)}`}
+                  className={cn(
+                    "ml-0.5 rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none",
+                    isActive ? "bg-white/20 text-white" : tab.badgeColor
+                  )}
+                >
+                  {tab.count.toLocaleString("vi-VN")}
+                </span>
+              )}
             </button>
           );
         })}
