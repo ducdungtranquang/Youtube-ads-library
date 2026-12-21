@@ -165,7 +165,7 @@ export class SearchQuotaManager {
 
     let message: string | undefined
     if (!canSearch) {
-      message = `Bạn đã sử dụng hết 5 lượt tìm kiếm miễn phí ${feature === 'yt' ? 'YouTube Ads' : 'Facebook Ads'} hôm nay. Nâng cấp gói Không giới hạn (ưu đãi hết 31/12 từ 79k/tháng, 2027 về giá cũ 119k) để tìm kiếm không giới hạn!`
+      message = `Bạn đã sử dụng hết 5 lượt tìm kiếm miễn phí ${feature === 'yt' ? 'YouTube Ads' : 'Facebook Ads'} hôm nay. Nâng cấp gói Không giới hạn (ưu đãi trong tháng chỉ từ 99k–119k/tháng, hết tháng về giá cũ 159k) để tìm kiếm không giới hạn!`
     }
 
     const subscriptionEnd: string | null = profile?.subscription_end || null

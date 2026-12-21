@@ -70,7 +70,7 @@ export function ContactForm() {
         name="subject"
         value={formData.subject}
         onChange={handleInputChange}
-        placeholder={isZh ? "咨询主题（例如：咨询 Pro / Ultra 套餐...）" : "Chủ đề (VD: Tư vấn gói Pro...)"}
+        placeholder={isZh ? "咨询主题（例如：咨询 Unlimited 套餐...）" : "Chủ đề (VD: Tư vấn gói Unlimited...)"}
         required
         className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-600 focus:ring-2 focus:ring-indigo-500/20 text-slate-900 placeholder-slate-400 text-sm transition-all outline-none"
       />

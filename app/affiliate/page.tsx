@@ -286,7 +286,7 @@ Link đăng ký nhận lượt tìm kiếm: {{LINK}}`,
   const faqs = [
     {
       q: "Tỷ lệ hoa hồng là bao nhiêu và được tính thế nào?",
-      a: "Bạn được hưởng 20% hoa hồng trên TẤT CẢ các đơn hàng đăng ký gói trả phí (Gói Unlimited từ 79k–99k/tháng, 3 tháng 267k, 1 năm 948k hoặc Gói Ultra từ 289k–329k/tháng) từ người dùng đăng ký qua link hoặc mã giới thiệu của bạn. Hoa hồng được cộng ngay vào tài khoản khi đơn hàng thanh toán thành công.",
+      a: "Bạn được hưởng 20% hoa hồng trên TẤT CẢ các đơn hàng đăng ký gói trả phí (Gói Unlimited từ 99k–119k/tháng, 3 tháng 327k, 1 năm 1.188k) từ người dùng đăng ký qua link hoặc mã giới thiệu của bạn. Hoa hồng được cộng ngay vào tài khoản khi đơn hàng thanh toán thành công.",
     },
     {
       q: "Cookie lưu trong bao lâu? Nếu khách không mua ngay thì sao?",
@@ -944,11 +944,10 @@ Link đăng ký nhận lượt tìm kiếm: {{LINK}}`,
                         key={cycleKey}
                         type="button"
                         onClick={() => setCalcCycle(cycleKey)}
-                        className={`p-3 rounded-2xl border text-center transition-all cursor-pointer ${
-                          isSelected
+                        className={`p-3 rounded-2xl border text-center transition-all cursor-pointer ${isSelected
                             ? "border-emerald-500 bg-emerald-950/40 text-white shadow-lg shadow-emerald-950/40"
                             : "border-slate-800 bg-slate-950 hover:border-slate-700 text-slate-400 hover:text-slate-200"
-                        }`}
+                          }`}
                       >
                         <p className="text-xs font-bold">{c.name}</p>
                         <p className="text-sm sm:text-base font-black text-emerald-400 mt-1">

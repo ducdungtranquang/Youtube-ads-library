@@ -89,7 +89,7 @@ export function Header() {
         <div className="container px-4 md:px-6 lg:px-8 py-1.5 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold text-center">
           <Sparkles className="h-3.5 w-3.5 text-amber-200 fill-amber-200 shrink-0 hidden sm:inline" />
           <span className="truncate sm:whitespace-normal">
-            {t.header.promoTextPrefix} <strong className="underline decoration-amber-200 underline-offset-2">79k–99k/th</strong> {t.header.promoTextMiddle} <strong className="underline decoration-amber-200 underline-offset-2">289k/th</strong>
+            {t.header.promoTextPrefix} <strong className="underline decoration-amber-200 underline-offset-2">99k–119k/th</strong> {t.header.promoTextMiddle}
           </span>
           <span className="shrink-0 rounded-full bg-slate-950/30 border border-white/25 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
             {t.header.promoCta}

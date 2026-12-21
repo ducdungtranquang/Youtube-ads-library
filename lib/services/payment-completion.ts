@@ -77,32 +77,21 @@ export async function completePaymentOrder(params: CompletePaymentParams): Promi
     paymentRecord,
   } = params
 
-  const resolvedPlan = ((planId || paymentRecord?.plan_id || 'unlimited').toLowerCase() === 'ultra')
-    ? 'ultra'
-    : 'unlimited'
+  const resolvedPlan = 'unlimited'
 
   const subscriptionStart = new Date()
   const subscriptionEnd = new Date()
   let durationMonths = 1
-  if (resolvedPlan === 'ultra') {
-    if (amount >= 3000000) {
-      durationMonths = 12
-    } else if (amount >= 900000) {
-      durationMonths = 3
-    }
-  } else {
-    if (amount >= 900000) {
-      durationMonths = 12
-    } else if (amount >= 250000) {
-      durationMonths = 3
-    }
+  if (amount >= 900000) {
+    durationMonths = 12
+  } else if (amount >= 250000) {
+    durationMonths = 3
   }
   subscriptionEnd.setMonth(subscriptionEnd.getMonth() + durationMonths)
 
-  const isUnlimitedYearlyUpgrade = resolvedPlan === 'unlimited' && durationMonths === 12
-  const effectivePlan = (resolvedPlan === 'ultra' || isUnlimitedYearlyUpgrade) ? 'ultra' : 'unlimited'
+  const effectivePlan = 'unlimited'
 
-  // 1. Upgrade user profile to unlimited or ultra (Unlimited 12M automatically upgrades to Ultra)
+  // 1. Upgrade user profile to unlimited
   const profilePayload: Record<string, any> = {
     id: userId,
     subscription_status: effectivePlan,
@@ -168,11 +157,7 @@ export async function completePaymentOrder(params: CompletePaymentParams): Promi
             referred_user_id: userId,
             referred_email: userEmail || null,
             order_code: orderCode,
-            plan_name: isUnlimitedYearlyUpgrade
-              ? 'Gói Unlimited Năm (Nâng cấp Ultra 1-1)'
-              : effectivePlan === 'ultra'
-                ? 'Gói Ultra 1-1'
-                : 'Gói Unlimited',
+            plan_name: 'Gói Unlimited',
             order_amount: amount,
             commission_rate: 0.20,
             commission_amount: commission,

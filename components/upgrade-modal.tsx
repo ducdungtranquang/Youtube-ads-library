@@ -156,8 +156,8 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
           {/* Cycle Options */}
           <div>
             <div className="mb-3 rounded-xl border border-rose-200 bg-gradient-to-r from-rose-50 via-amber-50 to-rose-50 px-3.5 py-2 text-xs font-bold text-rose-800 flex items-center justify-between gap-2">
-              <span>{isZh ? '🔥 优惠截止 31/12，2027 年起无限版恢复原价 119k/月' : '🔥 Giảm giá đến hết 31/12 — Sang 2027 tăng lại giá cũ 119k/tháng'}</span>
-              <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">{isZh ? '31/12 截止' : 'HẾT 31/12'}</span>
+              <span>{isZh ? '🔥 本月特惠：159k 立减至 119k/月 — 月底恢复原价 159k' : '🔥 Giảm giá trong tháng từ 159k → 119k/tháng — Hết tháng tăng lại giá cũ 159k'}</span>
+              <span className="shrink-0 rounded-full bg-rose-600 px-2 py-0.5 text-[10px] font-extrabold text-white">{isZh ? '月底截止' : 'HẾT THÁNG'}</span>
             </div>
             <div className="text-xs font-bold text-slate-500 uppercase tracking-wider mb-3">
               {isZh ? '1. 选择付款周期：' : '1. Chọn chu kỳ thanh toán:'}
@@ -173,12 +173,12 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px] font-bold shadow-xs">
-                  {isZh ? '立减 20k' : 'Giảm 20k'}
+                  {isZh ? '立减 40k' : 'Giảm 40k'}
                 </span>
                 <div className="font-bold text-xs text-slate-700">{isZh ? '按月付费' : 'Theo Tháng'}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-xs font-semibold text-slate-400 line-through">119.000₫</span>
-                  <span className="text-lg font-black text-slate-900">99.000₫</span>
+                  <span className="text-xs font-semibold text-slate-400 line-through">159.000₫</span>
+                  <span className="text-lg font-black text-slate-900">119.000₫</span>
                 </div>
                 <div className="text-[11px] text-slate-500 font-medium">{isZh ? '/ 月' : '/ tháng'}</div>
                 <div className="mt-1 text-[11px] text-slate-400">{isZh ? '按月灵活续费' : 'Trả từng tháng'}</div>
@@ -194,16 +194,16 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shadow-xs">
-                  {isZh ? '省 25%' : 'Tiết kiệm 25%'}
+                  {isZh ? '省 31%' : 'Tiết kiệm 31%'}
                 </span>
                 <div className="font-bold text-xs text-slate-700">{isZh ? '按季付费 (3个月)' : 'Theo Quý (3T)'}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-xs font-semibold text-slate-400 line-through">119.000₫</span>
-                  <span className="text-lg font-black text-indigo-700">89.000₫</span>
+                  <span className="text-xs font-semibold text-slate-400 line-through">159.000₫</span>
+                  <span className="text-lg font-black text-indigo-700">109.000₫</span>
                 </div>
                 <div className="text-[11px] text-slate-500 font-medium">{isZh ? '/ 月' : '/ tháng'}</div>
                 <div className="mt-1 text-[11px] font-semibold text-emerald-700">
-                  {isZh ? '267.000₫ / 3 个月' : '267.000₫ / 3 tháng'}
+                  {isZh ? '327.000₫ / 3 个月' : '327.000₫ / 3 tháng'}
                 </div>
               </button>
 
@@ -217,16 +217,16 @@ export function UpgradeModal({ isOpen, onClose, quota }: UpgradeModalProps) {
                   }`}
               >
                 <span className="absolute -top-2.5 right-2 px-2 py-0.5 rounded-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white text-[10px] font-bold shadow-xs">
-                  {isZh ? '省 34%' : 'Tiết kiệm 34%'}
+                  {isZh ? '省 38%' : 'Tiết kiệm 38%'}
                 </span>
                 <div className="font-bold text-xs text-slate-700">{isZh ? '按年付费 (12个月)' : 'Theo Năm (12T)'}</div>
                 <div className="mt-1 flex items-baseline gap-1.5">
-                  <span className="text-xs font-semibold text-slate-400 line-through">119.000₫</span>
-                  <span className="text-lg font-black text-indigo-700">79.000₫</span>
+                  <span className="text-xs font-semibold text-slate-400 line-through">159.000₫</span>
+                  <span className="text-lg font-black text-indigo-700">99.000₫</span>
                 </div>
                 <div className="text-[11px] text-slate-500 font-medium">{isZh ? '/ 月' : '/ tháng'}</div>
                 <div className="mt-1 text-[11px] font-semibold text-purple-700">
-                  {isZh ? '948.000₫ / 12 个月 • 直升 Ultra' : '948.000₫ / 12 tháng • Lên Ultra'}
+                  {isZh ? '1.188.000₫ / 12 个月 • 最划算' : '1.188.000₫ / 12 tháng • Tối ưu nhất'}
                 </div>
               </button>
             </div>

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { payos, SUBSCRIPTION_PLANS, BILLING_CYCLES, ULTRA_BILLING_CYCLES, BillingCycle, generateOrderCode, PlanId } from '@/lib/payos'
+import { payos, BILLING_CYCLES, BillingCycle, generateOrderCode } from '@/lib/payos'
 
 // Use service role for server-side operations
 const supabaseAdmin = createClient(
@@ -46,10 +46,9 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const resolvedPlanId = planId === 'ultra' ? 'ultra' : 'unlimited'
+    const resolvedPlanId = 'unlimited'
     const cycleKey: BillingCycle = (billingCycle in BILLING_CYCLES) ? (billingCycle as BillingCycle) : 'monthly'
-    const cycleMap = resolvedPlanId === 'ultra' ? ULTRA_BILLING_CYCLES : BILLING_CYCLES
-    const cycle = cycleMap[cycleKey]
+    const cycle = BILLING_CYCLES[cycleKey]
     const orderCode = generateOrderCode()
     const amount = cycle.totalPrice
 
@@ -57,25 +56,19 @@ export async function POST(request: NextRequest) {
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL ||
       (request.headers.get('origin') || 'http://localhost:3000')
 
-    const shortPlanPrefix = resolvedPlanId === 'ultra' ? 'Ultra' : 'Goi'
     const shortPlanMap: Record<BillingCycle, string> = {
-      monthly: `${shortPlanPrefix} 1T`,
-      quarterly: `${shortPlanPrefix} 3T`,
-      yearly: `${shortPlanPrefix} 12T`,
+      monthly: 'Goi 1T',
+      quarterly: 'Goi 3T',
+      yearly: 'Goi 12T',
     }
     const emailPrefix = (userEmail.split('@')[0] || '').replace(/[^a-zA-Z0-9]/g, '')
-    const fallbackDesc = resolvedPlanId === 'ultra' ? 'Goi Ultra' : 'Goi Unlimited'
     const paymentDescription = emailPrefix
       ? `${shortPlanMap[cycleKey]} ${emailPrefix}`.slice(0, 25).trim()
-      : `${fallbackDesc} ${cycleKey === 'yearly' ? '12T' : cycleKey === 'quarterly' ? '3T' : '1T'}`
+      : `Goi Unlimited ${cycleKey === 'yearly' ? '12T' : cycleKey === 'quarterly' ? '3T' : '1T'}`
 
     // Create PayOS payment link using SDK v2 (thời hạn 24 giờ để user giữ tab hoặc chuyển khoản sau vài tiếng vẫn nhận webhook & kích hoạt bình thường)
     const expiredAt = Math.floor(Date.now() / 1000) + 24 * 60 * 60 // 24 giờ
-    const itemName = resolvedPlanId === 'ultra'
-      ? `Gói Ultra 1-1 (${cycle.name})`
-      : cycleKey === 'yearly'
-        ? `Gói Unlimited (${cycle.name} - Tặng nâng cấp Ultra 1-1)`
-        : `Gói Unlimited (${cycle.name})`
+    const itemName = `Gói Unlimited (${cycle.name})`
     const paymentLink = await payos.paymentRequests.create({
       orderCode,
       amount,

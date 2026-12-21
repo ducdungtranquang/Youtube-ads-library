@@ -7,11 +7,11 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Header } from "@/components/header"
 import { SiteFooter } from "@/components/site-footer"
-import { Check, CheckCircle, X, Sparkles, ArrowRight, Zap, Shield, Users, Loader2, CreditCard, Clock, Crown, Headphones, PhoneCall, Send } from "lucide-react"
+import { Check, CheckCircle, X, Sparkles, ArrowRight, Zap, Shield, Users, Loader2, CreditCard, Clock, Send } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { toast } from "sonner"
-import { BILLING_CYCLES, ULTRA_BILLING_CYCLES, BillingCycle } from "@/lib/subscription-plans"
+import { BILLING_CYCLES, BillingCycle } from "@/lib/subscription-plans"
 
 export default function PricingPage() {
   const router = useRouter()
@@ -20,7 +20,7 @@ export default function PricingPage() {
   const [hasMounted, setHasMounted] = useState(false)
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('quarterly')
   const [showModal, setShowModal] = useState(false)
-  const [processingPlan, setProcessingPlan] = useState<'unlimited' | 'ultra' | null>(null)
+  const [processingPlan, setProcessingPlan] = useState<'unlimited' | null>(null)
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
@@ -37,16 +37,15 @@ export default function PricingPage() {
   }, [])
 
   const activeCycle = BILLING_CYCLES[billingCycle]
-  const activeUltraCycle = ULTRA_BILLING_CYCLES[billingCycle]
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
   }
 
-  // Handle PayOS payment for Unlimited or Ultra plan
-  const handlePayment = async (planId: 'unlimited' | 'ultra', cycle: BillingCycle = billingCycle) => {
-    const planLabel = planId === 'ultra' ? 'Gói Ultra 1-1' : 'Gói Không Giới Hạn'
+  // Handle PayOS payment for Unlimited plan
+  const handlePayment = async (planId: 'unlimited' = 'unlimited', cycle: BillingCycle = billingCycle) => {
+    const planLabel = 'Gói Không Giới Hạn'
     if (!user) {
       toast.error(`Vui lòng đăng nhập để nâng cấp ${planLabel}`)
       router.push('/login?redirect=/pricing')
@@ -201,11 +200,11 @@ export default function PricingPage() {
                 }`}
             >
               <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold shadow-sm whitespace-nowrap">
-                {isZh ? "立减 119K → 99K" : "GIẢM 119K → 99K"}
+                {isZh ? "立减 159K → 119K" : "GIẢM 159K → 119K"}
               </span>
               <div className="text-xs sm:text-sm">{t.pricing.cycles.monthly}</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'monthly' ? 'text-indigo-600 font-extrabold' : 'text-slate-500 font-medium'}`}>
-                99k • Ultra 329k
+                119k/{isZh ? "月" : "tháng"}
               </div>
             </button>
 
@@ -223,7 +222,7 @@ export default function PricingPage() {
               </span>
               <div className="text-xs sm:text-sm">{t.pricing.cycles.quarterly}</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'quarterly' ? 'text-emerald-600 font-extrabold' : 'text-emerald-700 font-medium'}`}>
-                89k • Ultra 309k
+                109k/{isZh ? "月" : "tháng"}
               </div>
             </button>
 
@@ -241,14 +240,14 @@ export default function PricingPage() {
               </span>
               <div className="text-xs sm:text-sm">{t.pricing.cycles.yearly}</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'yearly' ? 'text-purple-600 font-extrabold' : 'text-purple-700 font-medium'}`}>
-                79k • Ultra 289k
+                99k/{isZh ? "月" : "tháng"}
               </div>
             </button>
           </div>
         </div>
 
-        {/* Pricing Cards Grid (3 Plans: Free, Unlimited, Ultra 1-1) */}
-        <div className="grid gap-6 xl:gap-8 grid-cols-1 lg:grid-cols-3 max-w-7xl mx-auto items-stretch">
+        {/* Pricing Cards Grid (2 Plans: Free, Unlimited) */}
+        <div className="grid gap-6 xl:gap-8 grid-cols-1 lg:grid-cols-2 max-w-5xl mx-auto items-stretch">
           {/* 1. Gói Miễn Phí */}
           <Card className="min-w-0 border border-slate-200/80 bg-white/95 backdrop-blur-xl shadow-xl shadow-slate-200/50 rounded-3xl flex flex-col justify-between hover:border-slate-300 transition-all duration-300">
             <div>
@@ -377,7 +376,7 @@ export default function PricingPage() {
                 {/* Price Display Box */}
                 <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/80 border border-indigo-100">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-sm xl:text-base font-bold text-slate-400 line-through whitespace-nowrap">119.000₫</span>
+                    <span className="text-sm xl:text-base font-bold text-slate-400 line-through whitespace-nowrap">159.000₫</span>
                     <span className="text-3xl sm:text-4xl lg:text-3xl xl:text-4xl font-black text-indigo-600 tracking-tight whitespace-nowrap">
                       {activeCycle.monthlyPriceFormatted}
                     </span>
@@ -526,11 +525,7 @@ export default function PricingPage() {
                   <div className="flex items-center justify-between w-full">
                     <div className="flex items-center gap-2">
                       <CreditCard className="h-5 w-5" />
-                      <span>
-                        {billingCycle === 'yearly'
-                          ? t.pricing.unlimited.ctaYearly
-                          : t.pricing.unlimited.cta}
-                      </span>
+                      <span>{t.pricing.unlimited.cta}</span>
                     </div>
                     <ArrowRight className="h-5 w-5" />
                   </div>
@@ -550,203 +545,10 @@ export default function PricingPage() {
               </div>
             </div>
           </Card>
-
-          {/* 3. Gói Ultra (Hỗ trợ 1-1) */}
-          <Card className="min-w-0 border-2 border-amber-500 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-white shadow-2xl shadow-amber-500/20 rounded-3xl flex flex-col justify-between relative z-10 ring-4 ring-amber-400/15">
-            <div className="absolute -top-4 left-1/2 -translate-x-1/2">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 px-4 py-1.5 text-xs font-black text-slate-950 shadow-lg shadow-amber-500/30 whitespace-nowrap uppercase tracking-wider">
-                <Crown className="h-3.5 w-3.5 text-slate-950 fill-slate-950" />
-                {t.pricing.ultra.topBadge}
-              </div>
-            </div>
-
-            <div>
-              <CardHeader className="pb-6 pt-10 px-6 sm:px-7 border-b border-slate-800 bg-gradient-to-b from-amber-500/10 via-amber-500/5 to-transparent rounded-t-3xl">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-bold uppercase tracking-wider w-fit whitespace-nowrap">
-                    {t.pricing.ultra.badge}
-                  </div>
-                  {activeUltraCycle.savings && (
-                    <span className="text-xs font-extrabold text-emerald-300 bg-emerald-500/15 border border-emerald-400/30 px-2.5 py-0.5 rounded-full shadow-2xs whitespace-nowrap">
-                      {activeUltraCycle.savings}
-                    </span>
-                  )}
-                </div>
-
-                <CardTitle className="text-2xl sm:text-3xl font-black text-white mt-2">{t.pricing.ultra.title}</CardTitle>
-                <CardDescription className="text-sm text-slate-300 mt-1">
-                  {t.pricing.ultra.desc}
-                </CardDescription>
-
-                {/* Price Display Box */}
-                <div className="mt-5 p-4 rounded-2xl bg-slate-900/90 border border-amber-500/30">
-                  <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-sm xl:text-base font-bold text-slate-500 line-through whitespace-nowrap">399.000₫</span>
-                    <span className="text-3xl sm:text-4xl lg:text-3xl xl:text-4xl font-black text-amber-400 tracking-tight whitespace-nowrap">
-                      {activeUltraCycle.monthlyPriceFormatted}
-                    </span>
-                    <span className="text-slate-400 text-sm font-bold whitespace-nowrap">{t.pricing.cycles.slashMonth}</span>
-                  </div>
-
-                  <div className="mt-2 pt-2 border-t border-slate-800 flex items-center justify-between gap-2 text-xs text-slate-300">
-                    <span className="font-medium">
-                      {billingCycle === 'monthly' && t.pricing.cycles.payMonthly}
-                      {billingCycle === 'quarterly' && t.pricing.cycles.payQuarterly}
-                      {billingCycle === 'yearly' && t.pricing.cycles.payYearly}
-                    </span>
-                    <span className="font-black text-amber-300 text-sm shrink-0 whitespace-nowrap">
-                      {activeUltraCycle.totalPriceFormatted}
-                    </span>
-                  </div>
-                </div>
-              </CardHeader>
-
-              <CardContent className="space-y-6 pt-6 px-6 sm:px-8">
-                <div className="p-4 rounded-2xl bg-gradient-to-r from-amber-500/25 via-orange-500/20 to-amber-500/25 border-2 border-amber-400/70 text-xs text-amber-50 font-medium leading-relaxed shadow-lg shadow-amber-500/10">
-                  <div className="flex items-center gap-2 text-amber-300 font-black text-xs sm:text-sm uppercase tracking-wide mb-1">
-                    <Crown className="h-4 w-4 text-amber-300 fill-amber-300 shrink-0" />
-                    <span>{t.pricing.ultra.guaranteeTitle}</span>
-                  </div>
-                  <p className="text-amber-100/95 leading-relaxed">
-                    {t.pricing.ultra.guaranteeDesc}
-                  </p>
-                </div>
-
-                <ul className="space-y-3.5 text-sm text-slate-200">
-                  <li className="flex items-start gap-3 bg-emerald-500/15 p-2.5 rounded-xl border border-emerald-400/30">
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300 mt-0.5 shrink-0">
-                      <PhoneCall className="h-3.5 w-3.5 font-bold" />
-                    </div>
-                    <span className="text-xs sm:text-sm">
-                      {isZh
-                        ? <><strong className="text-emerald-300 font-black">无需亲自登录翻找：</strong>留下电话/Zalo，团队直接通过 Zalo 推送爆品清单</>
-                        : <><strong className="text-emerald-300 font-black">Không cần tự tìm trên app:</strong> Chỉ cần để lại SĐT / Zalo để liên hệ, team gửi hàng Win trực tiếp qua Zalo cho bạn</>}
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 mt-0.5 shrink-0">
-                      <Check className="h-3.5 w-3.5 font-bold" />
-                    </div>
-                    <span>
-                      {isZh
-                        ? <><strong className="text-white font-black">包含无限版全部权益</strong>（无限搜索 ∞、爆品库、AI 评分等）</>
-                        : <><strong className="text-white font-black">Toàn bộ quyền lợi Gói Không Giới Hạn</strong> (Tìm kiếm ∞, Winning Products, AI Score...)</>}
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3 bg-sky-500/15 p-2.5 rounded-xl border border-sky-400/30">
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-sky-400/20 text-sky-300 mt-0.5 shrink-0">
-                      <Send className="h-3.5 w-3.5 font-bold" />
-                    </div>
-                    <span className="text-xs sm:text-sm">
-                      {isZh
-                        ? <><strong className="text-sky-300 font-black">Telegram 无限监控秒推：</strong>不限关键词/主页数量，竞品上新即刻提醒</>
-                        : <><strong className="text-sky-300 font-black">Gửi thông báo Ads mới về Telegram KHÔNG GIỚI HẠN:</strong> Theo dõi không giới hạn từ khóa / Page, báo ngay lập tức khi có ad mới</>}
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3 bg-amber-500/15 p-2.5 rounded-xl border border-amber-400/30">
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-400/20 text-amber-300 mt-0.5 shrink-0">
-                      <Headphones className="h-3.5 w-3.5 font-bold" />
-                    </div>
-                    <span className="text-xs sm:text-sm">
-                      {isZh
-                        ? <><strong className="text-amber-300 font-black">1对1 手把手选品教学：</strong>根据您的类目、市场与商业模式定制指导</>
-                        : <><strong className="text-amber-300 font-black">Được hướng dẫn, cầm tay chỉ việc cách tìm hàng Win 1-1:</strong> Cá nhân hóa trợ giúp riêng theo sản phẩm, thị trường &amp; mô hình kinh doanh</>}
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3 bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-amber-500/15 p-2.5 rounded-xl border border-amber-400/30">
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-400/20 text-amber-300 mt-0.5 shrink-0">
-                      <Sparkles className="h-3.5 w-3.5 font-bold text-amber-300 fill-amber-300" />
-                    </div>
-                    <span className="text-xs sm:text-sm">
-                      {isZh
-                        ? <><strong className="text-amber-300 font-black">按需定制爆品清单：</strong>针对您的细分领域精准筛选推荐</>
-                        : <><strong className="text-amber-300 font-black">Gửi danh sách hàng Win theo yêu cầu cá nhân:</strong> Lọc &amp; đề xuất riêng theo ngách bạn cần</>}
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 mt-0.5 shrink-0">
-                      <Check className="h-3.5 w-3.5 font-bold" />
-                    </div>
-                    <span>
-                      {isZh
-                        ? <><strong className="text-amber-300 font-black">保证找到爆款产品：</strong>全程跟进，协助优化创意素材与竞品落地页直至出爆品</>
-                        : <><strong className="text-amber-300 font-black">Chắc chắn tìm được hàng Win:</strong> Đồng hành sát sao, rà soát creative &amp; landing page đối thủ đến khi ra sản phẩm Win</>}
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-3">
-                    <div className="flex h-5 w-5 items-center justify-center rounded-full bg-amber-500/20 text-amber-400 mt-0.5 shrink-0">
-                      <Check className="h-3.5 w-3.5 font-bold" />
-                    </div>
-                    <span>{isZh ? "最高优先级处理选品需求与数据请求" : "Ưu tiên xử lý yêu cầu tìm sản phẩm & dữ liệu nhanh nhất"}</span>
-                  </li>
-                </ul>
-              </CardContent>
-            </div>
-
-            <div className="p-6 sm:p-8 pt-0 space-y-4">
-              <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 text-xs text-slate-300 flex items-start gap-3">
-                <Clock className="h-4 w-4 text-amber-400 shrink-0 mt-0.5" />
-                <div className="space-y-1">
-                  <p className="font-bold text-white flex items-center gap-1.5">
-                    <span>{t.pricing.ultra.promoBoxTitle}</span>
-                    <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                      329k → 289k/{isZh ? "月" : "th"}
-                    </span>
-                  </p>
-                  <p className="text-slate-400 leading-relaxed text-[11px]">
-                    {t.pricing.ultra.promoBoxDesc}
-                  </p>
-                </div>
-              </div>
-
-              <Button
-                onClick={() => handlePayment('ultra', billingCycle)}
-                disabled={processingPlan !== null}
-                className="w-full h-14 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-amber-500 hover:from-amber-400 hover:via-orange-400 hover:to-amber-400 text-slate-950 font-extrabold text-base shadow-xl shadow-amber-500/25 hover:shadow-2xl hover:scale-[1.02] active:scale-[0.98] transition-all cursor-pointer px-4"
-              >
-                {processingPlan === 'ultra' ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="h-5 w-5 animate-spin" />
-                    Đang kết nối cổng thanh toán...
-                  </span>
-                ) : (
-                  <div className="flex items-center justify-between w-full">
-                    <div className="flex items-center gap-2">
-                      <Crown className="h-5 w-5" />
-                      <span>{t.pricing.ultra.cta}</span>
-                    </div>
-                    <ArrowRight className="h-5 w-5" />
-                  </div>
-                )}
-              </Button>
-
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => openModal('ultra')}
-                className="w-full min-h-[44px] rounded-xl border-amber-400/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 hover:text-amber-200 font-semibold text-xs sm:text-sm cursor-pointer transition-colors"
-              >
-                <PhoneCall className="h-4 w-4 mr-2 shrink-0" />
-                <span>{t.pricing.ultra.consultBtn}</span>
-              </Button>
-
-              <div className="flex items-center justify-center gap-3 text-[11px] text-slate-400">
-                <span className="inline-flex items-center gap-1">
-                  <Shield className="h-3 w-3 text-emerald-400" />
-                  {t.pricing.ultra.footerSecurity}
-                </span>
-                <span>•</span>
-                <span className="inline-flex items-center gap-1">
-                  <Headphones className="h-3 w-3 text-amber-400" />
-                  {t.pricing.ultra.footerSupport}
-                </span>
-              </div>
-            </div>
-          </Card>
         </div>
 
         {/* Feature Comparison Table */}
-        <div className="mt-20 max-w-7xl mx-auto">
+        <div className="mt-20 max-w-5xl mx-auto">
           <div className="text-center mb-8">
             <h2 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">{t.pricing.table.title}</h2>
             <p className="text-slate-500 text-sm mt-1">{t.pricing.table.subtitle}</p>
@@ -759,7 +561,6 @@ export default function PricingPage() {
                   <th className="py-4 px-6">{t.pricing.table.colFeature}</th>
                   <th className="py-4 px-6 text-center">{t.pricing.table.colFree}</th>
                   <th className="py-4 px-6 text-center bg-indigo-50/70 text-indigo-900">{t.pricing.table.colUnlimited}</th>
-                  <th className="py-4 px-6 text-center bg-amber-50/90 text-amber-950">{t.pricing.table.colUltra}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-600">
@@ -767,29 +568,6 @@ export default function PricingPage() {
                   <td className="py-4 px-6 font-semibold text-slate-900">{isZh ? "每日搜索次数" : "Lượt tìm kiếm mỗi ngày"}</td>
                   <td className="py-4 px-6 text-center font-bold text-amber-600">{isZh ? "5 次 / 天" : "5 lượt / ngày"}</td>
                   <td className="py-4 px-6 text-center font-black text-indigo-600 bg-indigo-50/30">{isZh ? "不限次数 (∞)" : "Không giới hạn (∞)"}</td>
-                  <td className="py-4 px-6 text-center font-black text-amber-700 bg-amber-50/40">{isZh ? "不限次数 (∞)" : "Không giới hạn (∞)"}</td>
-                </tr>
-                <tr className="bg-amber-50/30">
-                  <td className="py-4 px-6 font-bold text-amber-950 flex items-center gap-2">
-                    <Crown className="h-4 w-4 text-amber-600 shrink-0" />
-                    <span>{isZh ? "1对1 手把手选品教学与陪跑" : "Hướng dẫn cầm tay chỉ việc 1-1 & đồng hành tìm hàng Win"}</span>
-                  </td>
-                  <td className="py-4 px-6 text-center"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
-                  <td className="py-4 px-6 text-center bg-indigo-50/30"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
-                  <td className="py-4 px-6 text-center bg-amber-100/60 font-black text-amber-900">
-                    {isZh ? "1对1 陪跑直至找到爆品" : "Cầm tay chỉ việc 1-1 đến khi tìm được hàng Win"}
-                  </td>
-                </tr>
-                <tr className="bg-amber-50/20">
-                  <td className="py-4 px-6 font-bold text-amber-950 flex items-center gap-2">
-                    <Headphones className="h-4 w-4 text-amber-600 shrink-0" />
-                    <span>{isZh ? "按个人需求定制发送爆品清单" : "Gửi danh sách hàng Win theo yêu cầu cá nhân"}</span>
-                  </td>
-                  <td className="py-4 px-6 text-center"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
-                  <td className="py-4 px-6 text-center bg-indigo-50/30"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
-                  <td className="py-4 px-6 text-center bg-amber-100/60 font-black text-amber-900">
-                    {isZh ? "按细分品类精准筛选发送" : "Lọc & gửi riêng theo ngách cá nhân"}
-                  </td>
                 </tr>
                 <tr className="bg-sky-50/30">
                   <td className="py-4 px-6 font-bold text-slate-900 flex items-center gap-2">
@@ -800,21 +578,16 @@ export default function PricingPage() {
                   <td className="py-4 px-6 text-center bg-indigo-50/40 font-bold text-indigo-800">
                     {isZh ? "最多 5 条监控（每日汇总 1 次）" : "Tối đa 5 theo dõi (Báo 1 lần/ngày)"}
                   </td>
-                  <td className="py-4 px-6 text-center bg-amber-50/50 font-black text-amber-900">
-                    {isZh ? "不限数量（实时秒推）" : "Không giới hạn (Báo ngay lập tức)"}
-                  </td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "查看完整广告详情（详情、主页、域名、脚本）" : "Xem Full thông tin quảng cáo (Chi tiết, Fanpage, Domain, Kịch bản)"}</td>
                   <td className="py-4 px-6 text-center font-bold text-emerald-600"><Check className="h-4 w-4 text-emerald-600 mx-auto" /></td>
                   <td className="py-4 px-6 text-center bg-indigo-50/30 font-bold text-indigo-700"><Check className="h-4 w-4 text-indigo-600 mx-auto" /></td>
-                  <td className="py-4 px-6 text-center bg-amber-50/40 font-bold text-amber-700"><Check className="h-4 w-4 text-amber-600 mx-auto" /></td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "搜索 YouTube Ads & Facebook Ads" : "Tìm kiếm YouTube Ads & Facebook Ads"}</td>
                   <td className="py-4 px-6 text-center"><Check className="h-4 w-4 text-emerald-600 mx-auto" /></td>
                   <td className="py-4 px-6 text-center bg-indigo-50/30 font-bold text-indigo-700">{isZh ? "不限次数" : "Không giới hạn"}</td>
-                  <td className="py-4 px-6 text-center bg-amber-50/40 font-bold text-amber-700">{isZh ? "不限次数" : "Không giới hạn"}</td>
                 </tr>
                 <tr className="bg-amber-50/20">
                   <td className="py-4 px-6 font-bold text-slate-900 flex items-center gap-2">
@@ -829,9 +602,6 @@ export default function PricingPage() {
                   <td className="py-4 px-6 text-center bg-indigo-50/40 font-black text-amber-700">
                     {isZh ? "全部解锁（检索与月度榜单）" : "Mở khóa toàn bộ (Tra cứu & Bảng vàng tháng)"}
                   </td>
-                  <td className="py-4 px-6 text-center bg-amber-50/50 font-black text-amber-800">
-                    {isZh ? "全部解锁 + 按需定制" : "Mở khóa toàn bộ + Tùy chỉnh theo yêu cầu"}
-                  </td>
                 </tr>
                 <tr className="bg-indigo-50/30">
                   <td className="py-4 px-6 font-bold text-indigo-950 flex items-center gap-2">
@@ -844,57 +614,46 @@ export default function PricingPage() {
                   <td className="py-4 px-6 text-center bg-indigo-100/50 font-black text-indigo-700">
                     {isZh ? "独家精选（每周定期推送）" : "Độc quyền (Tuyển chọn gửi định kỳ mỗi tuần)"}
                   </td>
-                  <td className="py-4 px-6 text-center bg-amber-50/50 font-black text-amber-800">
-                    {isZh ? "包含 + 额外定制爆品清单" : "Bao gồm + Gửi thêm list Win cá nhân hóa"}
-                  </td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "Product Score 评分与店铺热门广告" : "Phân tích Product Score & Top Ads theo Store"}</td>
                   <td className="py-4 px-6 text-center"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
                   <td className="py-4 px-6 text-center bg-indigo-50/30 font-bold text-indigo-700">{isZh ? "完整深度分析" : "Đầy đủ & chuyên sâu"}</td>
-                  <td className="py-4 px-6 text-center bg-amber-50/40 font-bold text-amber-700">{isZh ? "完整深度分析" : "Đầy đủ & chuyên sâu"}</td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "检索 Unlisted 视频与下载 MP4" : "Nghiên cứu video Unlisted & tải MP4"}</td>
                   <td className="py-4 px-6 text-center text-xs text-slate-500">{isZh ? "仅观看" : "Xem video"}</td>
                   <td className="py-4 px-6 text-center bg-indigo-50/30"><Check className="h-4 w-4 text-emerald-600 mx-auto font-bold" /></td>
-                  <td className="py-4 px-6 text-center bg-amber-50/40"><Check className="h-4 w-4 text-amber-600 mx-auto font-bold" /></td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "查看前 3 秒 Hook 与竞品落地页" : "Xem Hook 3s & Landing Page đối thủ"}</td>
                   <td className="py-4 px-6 text-center"><Check className="h-4 w-4 text-emerald-600 mx-auto" /></td>
                   <td className="py-4 px-6 text-center bg-indigo-50/30"><Check className="h-4 w-4 text-emerald-600 mx-auto font-bold" /></td>
-                  <td className="py-4 px-6 text-center bg-amber-50/40"><Check className="h-4 w-4 text-amber-600 mx-auto font-bold" /></td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "预估花费 Spend、触达 Reach & 复制组数" : "Ước tính Spend, Reach & Duplicates"}</td>
                   <td className="py-4 px-6 text-center text-xs font-semibold text-emerald-700">{isZh ? "完整" : "Đầy đủ"}</td>
                   <td className="py-4 px-6 text-center text-xs font-bold text-indigo-700 bg-indigo-50/30">{isZh ? "完整且深度" : "Đầy đủ & chuyên sâu"}</td>
-                  <td className="py-4 px-6 text-center text-xs font-bold text-amber-800 bg-amber-50/40">{isZh ? "完整且深度" : "Đầy đủ & chuyên sâu"}</td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "TOF / MOF / BOF 转化漏斗分析" : "Phân tích phễu TOF / MOF / BOF"}</td>
                   <td className="py-4 px-6 text-center"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
                   <td className="py-4 px-6 text-center bg-indigo-50/30"><Check className="h-4 w-4 text-emerald-600 mx-auto font-bold" /></td>
-                  <td className="py-4 px-6 text-center bg-amber-50/40"><Check className="h-4 w-4 text-amber-600 mx-auto font-bold" /></td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "全球市场分布数据" : "Dữ liệu phân bổ thị trường Quốc tế"}</td>
                   <td className="py-4 px-6 text-center"><X className="h-4 w-4 text-slate-300 mx-auto" /></td>
                   <td className="py-4 px-6 text-center bg-indigo-50/30"><Check className="h-4 w-4 text-emerald-600 mx-auto font-bold" /></td>
-                  <td className="py-4 px-6 text-center bg-amber-50/40"><Check className="h-4 w-4 text-amber-600 mx-auto font-bold" /></td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "收藏夹容量" : "Mục yêu thích lưu trữ"}</td>
                   <td className="py-4 px-6 text-center">{isZh ? "20 条" : "20 mục"}</td>
                   <td className="py-4 px-6 text-center font-bold text-indigo-600 bg-indigo-50/30">{isZh ? "不限数量" : "Không giới hạn"}</td>
-                  <td className="py-4 px-6 text-center font-bold text-amber-700 bg-amber-50/40">{isZh ? "不限数量" : "Không giới hạn"}</td>
                 </tr>
                 <tr>
                   <td className="py-4 px-6 font-medium text-slate-900">{isZh ? "技术支持" : "Hỗ trợ kỹ thuật"}</td>
                   <td className="py-4 px-6 text-center text-xs">{isZh ? "社区支持" : "Cộng đồng"}</td>
                   <td className="py-4 px-6 text-center text-xs font-bold text-indigo-700 bg-indigo-50/30">{isZh ? "7×24 优先" : "Ưu tiên 24/7"}</td>
-                  <td className="py-4 px-6 text-center text-xs font-black text-amber-800 bg-amber-50/40">{isZh ? "1对1 VIP 支持" : "Hỗ trợ 1-1 VIP"}</td>
                 </tr>
               </tbody>
             </table>

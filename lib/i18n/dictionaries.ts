@@ -479,8 +479,8 @@ export interface AppDictionary {
 export const dictionaries: Record<AppLocale, AppDictionary> = {
   vi: {
     header: {
-      promoTextPrefix: "Ưu đãi hết 31/12 (2027 về giá cũ 119k): Unlimited từ",
-      promoTextMiddle: "• Ultra 1-1 từ",
+      promoTextPrefix: "Ưu đãi tháng này (hết tháng về giá cũ 159k): Unlimited chỉ từ",
+      promoTextMiddle: "• Tiết kiệm đến 38%",
       promoCta: "Xem bảng giá →",
       nav: {
         home: "Trang chủ",
@@ -524,17 +524,17 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       heroTitle: "Bảng Giá Dịch Vụ Ads Spy Tool",
       heroSubtitle:
         "Lựa chọn gói dịch vụ tối ưu để Nghiên cứu ngân sách, kịch bản video triệu view và sản phẩm win trên YouTube Ads & Facebook Ads.",
-      flashSaleBadge: "Ưu đãi cuối năm • Chỉ đến hết 31/12",
+      flashSaleBadge: "Ưu đãi trong tháng • Giảm từ 159k xuống 119k",
       flashSaleTitle:
-        "Giảm giá đến hết 31/12: Unlimited từ 79k–99k/th • Ultra 1-1 từ 289k–329k/th (2027 tăng về giá cũ 119k & 399k)",
-      flashSaleDeadline: "⏰ Hết hạn: 23:59 • 31/12",
-      cycleBadge: "Chọn chu kỳ thanh toán linh hoạt (Giá ưu đãi hết 31/12)",
+        "Giảm giá gói Unlimited còn 99k–119k/tháng (Hết tháng tăng lại giá cũ 159k/tháng)",
+      flashSaleDeadline: "⏰ Hết tháng về giá 159k",
+      cycleBadge: "Chọn chu kỳ thanh toán linh hoạt (Giá ưu đãi trong tháng)",
       cycles: {
         monthly: "Hàng tháng",
         quarterly: "Theo Quý (3T)",
         yearly: "Theo Năm (12T)",
-        saveUpTo25: "TIẾT KIỆM ĐẾN 25%",
-        saveUpTo34: "TIẾT KIỆM ĐẾN 34% • BEST",
+        saveUpTo25: "TIẾT KIỆM 31%",
+        saveUpTo34: "TIẾT KIỆM 38% • BEST",
         slashMonth: "/ tháng",
         payMonthly: "Thanh toán hàng tháng:",
         payQuarterly: "Thanh toán 1 lần cho 3 tháng:",
@@ -557,7 +557,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         title: "Unlimited Plan",
         desc: "Tìm kiếm không giới hạn, xem Winning Products & nhận 3–5 sản phẩm tiềm năng mỗi tuần",
         yearlyUpgradeGift:
-          "Ưu đãi Gói Năm: Mua Unlimited Theo Năm (12T) được chuyển thẳng lên Gói Ultra (Hỗ trợ 1-1)!",
+          "Tiết kiệm tối đa 38% (chỉ 99k/tháng) khi đăng ký trọn gói Theo Năm (12 Tháng)!",
         highlight:
           "Tìm kiếm KHÔNG GIỚI HẠN: Thỏa sức phân tích đối thủ, mở khóa Winning Products và nhận 3–5 sản phẩm tiềm năng được chọn lọc mỗi tuần.",
         cta: "Nâng Cấp Gói Không Giới Hạn",
@@ -584,7 +584,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         subtitle: "So sánh chi tiết tính năng giữa 3 gói dịch vụ",
         colFeature: "Tính năng",
         colFree: "Gói Miễn phí (0₫)",
-        colUnlimited: "Gói Không Giới Hạn (Từ 79k/th)",
+        colUnlimited: "Gói Không Giới Hạn (Từ 99k/th)",
         colUltra: "Gói Ultra 1-1 (Từ 289k/th)",
       },
       whyChoose: {
@@ -649,7 +649,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       heroSubtitle:
         "Mỗi đêm sau khi dữ liệu cập nhật, hệ thống tự động quét quảng cáo mới khớp tiêu chí của bạn và gửi về Telegram. Gói Ultra 1-1 báo ngay từng ad mới; gói Không Giới Hạn gửi 1 bản tổng hợp mỗi ngày.",
       searchFbBtn: "Tìm Facebook Ads",
-      upgradeUltraBtn: "Nâng cấp Ultra (Không giới hạn)",
+      upgradeUltraBtn: "Nâng cấp Unlimited",
       botTitle: "Kết nối Bot Telegram",
       botSubtitle: "@ads_spy_tool_bot • Nhận cảnh báo riêng tư",
       connectedLabel: "Đã nối:",
@@ -976,8 +976,8 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
   },
   zh: {
     header: {
-      promoTextPrefix: "优惠截止 31/12（2027 恢复原价 119k）：无限版低至",
-      promoTextMiddle: "• Ultra 1对1 低至",
+      promoTextPrefix: "本月特惠（月底恢复原价 159k）：无限版低至",
+      promoTextMiddle: "• 年付立省 38%",
       promoCta: "查看价格 →",
       nav: {
         home: "首页",
@@ -1021,17 +1021,17 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       heroTitle: "Ads Spy Tool 服务价格表",
       heroSubtitle:
         "选择最适合您的方案，深度分析广告预算、百万播放视频脚本及 YouTube Ads 与 Facebook Ads 爆款产品。",
-      flashSaleBadge: "年末特惠 • 仅限 31/12 前有效",
+      flashSaleBadge: "本月限时特惠 • 159k 立减至 119k",
       flashSaleTitle:
-        "限时特价截止 31/12：无限版 79k–99k/月 • Ultra 1对1 289k–329k/月（2027 年起恢复原价 119k 与 399k）",
-      flashSaleDeadline: "⏰ 截止时间：31/12 23:59",
-      cycleBadge: "选择灵活的付款周期（特惠截止 31/12）",
+        "无限版套餐特价 99k–119k/月（月底结束即恢复原价 159k/月）",
+      flashSaleDeadline: "⏰ 月底恢复 159k",
+      cycleBadge: "选择灵活的付款周期（本月特惠价）",
       cycles: {
         monthly: "按月付",
         quarterly: "按季付 (3个月)",
         yearly: "按年付 (12个月)",
-        saveUpTo25: "最高省 25%",
-        saveUpTo34: "最高省 34% • 推荐",
+        saveUpTo25: "立省 31%",
+        saveUpTo34: "立省 38% • 推荐",
         slashMonth: "/ 月",
         payMonthly: "每月支付：",
         payQuarterly: "一次性支付 3 个月：",
@@ -1054,7 +1054,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         title: "Unlimited 无限版",
         desc: "无限次搜索、解锁爆品库 (Winning Products) & 每周精选 3–5 款潜力产品",
         yearlyUpgradeGift:
-          "年付专属礼遇：购买无限版年付 (12个月) 将自动免费升级至 Ultra 1对1 套餐！",
+          "选择年付 (12个月) 立省 38%，折合仅 99k/月！",
         highlight:
           "无限次搜索：尽情分析竞品广告、解锁全套爆品库，并每周获得精选 3–5 款高潜力产品推荐。",
         cta: "升级无限版套餐",
@@ -1081,7 +1081,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         subtitle: "3 个服务套餐功能详细对比",
         colFeature: "功能特权",
         colFree: "免费版 (0₫)",
-        colUnlimited: "无限版 (低至 79k/月)",
+        colUnlimited: "无限版 (低至 99k/月)",
         colUltra: "Ultra 1对1 (低至 289k/月)",
       },
       whyChoose: {
@@ -1143,7 +1143,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
       heroSubtitle:
         "每晚数据更新后，系统自动扫描符合条件的新广告并推送到您的 Telegram。Ultra 1对1 套餐实时秒推；无限版每日汇总推送一次。",
       searchFbBtn: "搜索 Facebook 广告",
-      upgradeUltraBtn: "升级 Ultra（不限数量）",
+      upgradeUltraBtn: "升级无限版 (Unlimited)",
       botTitle: "绑定 Telegram 机器人",
       botSubtitle: "@ads_spy_tool_bot • 私密接收广告提醒",
       connectedLabel: "已绑定：",

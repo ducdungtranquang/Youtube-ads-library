@@ -545,7 +545,7 @@ function TheoDoiPageContent() {
                   </Link>
                 </Button>
 
-                {plan !== "ultra" && (
+                {plan === "free" && (
                   <Button
                     asChild
                     variant="outline"
@@ -756,22 +756,16 @@ function TheoDoiPageContent() {
                 Tính năng Premium
               </div>
               <CardTitle className="text-xl font-black text-slate-900">
-                Theo dõi tự động chỉ dành cho gói Không Giới Hạn &amp; Ultra
+                Theo dõi tự động chỉ dành cho gói Không Giới Hạn (Unlimited)
               </CardTitle>
               <CardDescription className="text-sm text-slate-600">
                 Không cần vào web canh đối thủ mỗi ngày — hệ thống tự quét và báo về Telegram của bạn.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-6 space-y-5">
-              <div className="grid sm:grid-cols-2 gap-3 text-xs sm:text-sm">
-                <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-1">
-                  <p className="font-bold text-indigo-950">Gói Không Giới Hạn</p>
-                  <p className="text-slate-600">Theo dõi tối đa 5 từ khóa / Page, gửi bản tổng hợp 1 lần/ngày.</p>
-                </div>
-                <div className="rounded-xl border border-amber-300 bg-amber-50/60 p-3.5 space-y-1">
-                  <p className="font-bold text-amber-950">Gói Ultra 1-1</p>
-                  <p className="text-slate-700">Không giới hạn số lượng theo dõi, báo ngay lập tức khi có ad mới.</p>
-                </div>
+              <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 p-3.5 space-y-1 text-xs sm:text-sm">
+                <p className="font-bold text-indigo-950">Gói Không Giới Hạn (Unlimited)</p>
+                <p className="text-slate-600">Theo dõi tối đa 5 từ khóa / Page, gửi bản tổng hợp hằng ngày về Telegram cùng toàn bộ tính năng Bộ quét.</p>
               </div>
               <Button
                 asChild
