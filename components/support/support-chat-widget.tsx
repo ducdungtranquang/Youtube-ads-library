@@ -56,6 +56,7 @@ export function SupportChatWidget() {
   const pathname = usePathname()
 
   const [isOpen, setIsOpen] = useState(false)
+  const [isMinimized, setIsMinimized] = useState(false)
   const [topic, setTopic] = useState<SupportTopic>('bug')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -680,29 +681,62 @@ export function SupportChatWidget() {
       )}
 
       {/* Floating Toggle Button */}
-      <button
-        onClick={handleToggleOpen}
-        className="pointer-events-auto relative group flex items-center gap-2 bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-rose-500 focus:ring-offset-2 cursor-pointer"
-        aria-label={isOpen ? 'Đóng hộp thoại hỗ trợ' : 'Mở hộp thoại hỗ trợ khách hàng'}
-      >
-        {isOpen ? (
-          <X className="w-6 h-6 text-white" />
-        ) : (
-          <>
-            <div className="relative">
-              <MessageSquare className="w-6 h-6 text-white" />
-              {/* Online Green Pulsing Indicator */}
-              <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border border-white" />
-              </span>
-            </div>
-            <span className="hidden sm:inline font-bold text-xs tracking-wide">
-              Hỗ trợ & Góp ý
-            </span>
-          </>
-        )}
-      </button>
+      {!isOpen && isMinimized ? (
+        <button
+          type="button"
+          onClick={() => {
+            setIsMinimized(false)
+            handleToggleOpen()
+          }}
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full border border-slate-700/80 bg-slate-900/90 text-white shadow-lg backdrop-blur-sm transition-all duration-200 hover:scale-105 hover:bg-rose-600 hover:border-rose-500 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 cursor-pointer"
+          aria-label="Mở hộp thoại hỗ trợ khách hàng"
+          title="Hỗ trợ & Góp ý"
+        >
+          <MessageSquare className="h-4 w-4 text-white" />
+        </button>
+      ) : (
+        <div className="pointer-events-auto relative">
+          {!isOpen && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation()
+                setIsMinimized(true)
+                setShowGreetingTooltip(false)
+              }}
+              className="absolute -top-2 -right-2 z-10 flex h-5 w-5 items-center justify-center rounded-full border border-white/90 bg-slate-900 text-white shadow-md transition-transform hover:scale-110 hover:bg-slate-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 cursor-pointer"
+              aria-label="Thu nhỏ nút hỗ trợ"
+              title="Thu nhỏ"
+            >
+              <X className="h-3 w-3" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={handleToggleOpen}
+            className="relative group flex items-center gap-2 bg-gradient-to-r from-red-600 via-rose-600 to-amber-600 text-white p-3.5 sm:px-4 sm:py-3 rounded-full shadow-xl hover:shadow-2xl hover:scale-105 active:scale-95 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2 cursor-pointer"
+            aria-label={isOpen ? 'Đóng hộp thoại hỗ trợ' : 'Mở hộp thoại hỗ trợ khách hàng'}
+          >
+            {isOpen ? (
+              <X className="w-6 h-6 text-white" />
+            ) : (
+              <>
+                <div className="relative">
+                  <MessageSquare className="w-6 h-6 text-white" />
+                  {/* Online Green Pulsing Indicator */}
+                  <span className="absolute -top-1 -right-1 flex h-2.5 w-2.5">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500 border border-white" />
+                  </span>
+                </div>
+                <span className="hidden sm:inline font-bold text-xs tracking-wide">
+                  Hỗ trợ & Góp ý
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
     </div>
   )
 }

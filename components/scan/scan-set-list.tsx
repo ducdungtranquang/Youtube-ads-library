@@ -128,7 +128,9 @@ export function ScanSetList({
             ? "Messenger"
             : c.destination === "landing"
               ? "Landing"
-              : t.boQuet.form.destAll;
+              : c.destination === "unknown"
+                ? t.boQuet.form.destUnknown
+                : t.boQuet.form.destAll;
 
         const lastRunStatusLabel =
           set.last_run_status === "succeeded"
@@ -142,8 +144,10 @@ export function ScanSetList({
         return (
           <div
             key={set.id}
-            className={`rounded-2xl border bg-card text-card-foreground shadow-sm p-4 sm:p-5 space-y-3.5 transition-colors ${
-              isSelected ? "border-indigo-500 ring-1 ring-indigo-500/20" : "border-slate-200"
+            className={`rounded-2xl border bg-white text-slate-900 shadow-xs p-4 sm:p-5 space-y-3.5 transition-colors ${
+              isSelected
+                ? "border-indigo-500 ring-1 ring-indigo-500/20"
+                : "border-slate-200 hover:border-slate-300"
             }`}
           >
             {/* Top row */}
@@ -212,34 +216,32 @@ export function ScanSetList({
             </div>
 
             {/* Criteria pills */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span>{countriesText}</span>
-              <span>·</span>
-              <span>{industriesText}</span>
-              <span>·</span>
-              <span className="font-mono text-foreground">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-700">
+              <span className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1 font-medium">
+                {countriesText}
+              </span>
+              <span className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1 font-medium">
+                {industriesText}
+              </span>
+              <span className="rounded-lg bg-indigo-50/60 border border-indigo-200/70 px-2.5 py-1 font-mono font-semibold text-indigo-900">
                 {t.boQuet.list.dupPrefix} {c.min_duplicate}
               </span>
               {(c.run_days_min !== null || c.run_days_max !== null) && (
-                <>
-                  <span>·</span>
-                  <span className="font-mono">
-                    {t.boQuet.list.daysRange}: {c.run_days_min ?? "—"}–{c.run_days_max ?? "—"}
-                  </span>
-                </>
+                <span className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1 font-mono">
+                  {t.boQuet.list.daysRange}: {c.run_days_min ?? "—"}–{c.run_days_max ?? "—"}
+                </span>
               )}
-              <span>·</span>
-              <span>{statusLabel}</span>
-              <span>·</span>
-              <span>{destLabel}</span>
+              <span className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1">
+                {statusLabel}
+              </span>
+              <span className="rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1">
+                {destLabel}
+              </span>
               {c.exclude_keywords.length > 0 && (
-                <>
-                  <span>·</span>
-                  <span>
-                    {t.boQuet.list.excludePrefix}: {c.exclude_keywords.slice(0, 2).join(", ")}
-                    {c.exclude_keywords.length > 2 ? ` +${c.exclude_keywords.length - 2}` : ""}
-                  </span>
-                </>
+                <span className="rounded-lg bg-rose-50/70 border border-rose-200/70 px-2.5 py-1 text-rose-800">
+                  {t.boQuet.list.excludePrefix}: {c.exclude_keywords.slice(0, 2).join(", ")}
+                  {c.exclude_keywords.length > 2 ? ` +${c.exclude_keywords.length - 2}` : ""}
+                </span>
               )}
             </div>
 
@@ -279,7 +281,7 @@ export function ScanSetList({
                   disabled={isRunning || manualRunsExhausted}
                   title={manualRunsExhausted ? runsExhaustedReason ?? undefined : undefined}
                   onClick={() => onRunNow(set)}
-                  className="h-9 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+                  className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-2xs cursor-pointer"
                 >
                   {isRunning ? (
                     <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />

@@ -76,8 +76,7 @@ export function Header() {
     { href: "/facebook-ads-search", icon: Video, label: t.header.nav.facebookAds },
     { href: "/winning-products", icon: Trophy, label: t.header.nav.winningProducts },
     { href: "/data-scraper", icon: Radar, label: t.header.nav.dataScraper, badge: "Sắp ra mắt" },
-    { href: "/favorites", icon: Heart, label: t.header.nav.favorites },
-    ...(user ? [{ href: "/theo-doi", icon: Bell, label: t.header.nav.theoDoi }] : []),
+    { href: "/theo-doi", icon: Bell, label: t.header.nav.theoDoi },
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
@@ -201,6 +200,25 @@ export function Header() {
                       </div>
                       <div className="text-[11px] text-slate-400 truncate">
                         {locale === "zh" ? "详细视频使用教程" : "Video hướng dẫn sử dụng chi tiết"}
+                      </div>
+                    </div>
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuItem asChild className="focus:bg-rose-600/15 focus:text-rose-300 cursor-pointer rounded-lg p-2.5 transition-colors">
+                  <Link href="/favorites" className="flex items-center gap-3 w-full">
+                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-500/10 text-rose-400 border border-rose-500/20">
+                      <Heart className="h-4 w-4" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-semibold text-white flex items-center gap-1.5">
+                        {t.header.nav.favorites}
+                        {pathname === "/favorites" && (
+                          <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
+                        )}
+                      </div>
+                      <div className="text-[11px] text-slate-400 truncate">
+                        {locale === "zh" ? "已收藏的广告与爆品" : "Quảng cáo & sản phẩm đã lưu"}
                       </div>
                     </div>
                   </Link>

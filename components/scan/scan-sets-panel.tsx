@@ -559,9 +559,9 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
         ) : (
           <>
             {/* Quota & Two Data Timestamps Bar */}
-            <section className="rounded-2xl border border-slate-200 bg-card text-card-foreground shadow-sm p-4 sm:p-5 space-y-3">
+            <section className="rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-xs p-4 sm:p-5 space-y-3.5">
               {metaLoading || quotaLoading ? (
-                <div className="h-14 rounded-xl bg-slate-200/70 animate-pulse" />
+                <div className="h-16 rounded-xl bg-slate-200/70 animate-pulse" />
               ) : metaError || quotaError ? (
                 <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-destructive/30 bg-destructive/10 px-4 py-3 text-xs text-destructive">
                   <span className="inline-flex items-center gap-2">
@@ -599,21 +599,21 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
                       </Badge>
                       {quota && (
                         <>
-                          <span className="text-muted-foreground">
+                          <span className="text-slate-600">
                             {t.boQuet.quota.setsUsed}:{" "}
-                            <strong className="font-mono text-foreground">
+                            <strong className="font-mono text-slate-900">
                               {quota.usage.sets}/{quota.limits.sets}
                             </strong>
                           </span>
-                          <span className="text-muted-foreground">·</span>
-                          <span className="text-muted-foreground">
+                          <span className="text-slate-300">·</span>
+                          <span className="text-slate-600">
                             {t.boQuet.quota.runsToday}:{" "}
-                            <strong className="font-mono text-foreground">
+                            <strong className="font-mono text-slate-900">
                               {quota.usage.manual_runs_today}/{quota.limits.manual_runs_per_day}
                             </strong>
                           </span>
-                          <span className="text-muted-foreground">·</span>
-                          <span className="text-xs text-muted-foreground font-mono">
+                          <span className="text-slate-300">·</span>
+                          <span className="text-xs text-slate-500 font-mono">
                             {t.boQuet.quota.resetDate}: {quota.date}
                           </span>
                         </>
@@ -626,38 +626,37 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
                           asChild
                           variant="outline"
                           size="sm"
-                          className="rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold cursor-pointer"
+                          className="h-9 px-3.5 rounded-xl border-indigo-200 text-indigo-700 hover:bg-indigo-50 text-xs font-semibold cursor-pointer"
                         >
                           <Link href="/pricing">{t.boQuet.quota.upgradeCta}</Link>
                         </Button>
                       )}
                       <Button
                         type="button"
-                        size="sm"
                         disabled={!meta || !activeLimits || setsLimitReached}
                         title={setsLimitReached ? t.boQuet.quota.setsLimitReached : undefined}
                         onClick={() => {
                           setFormServerError(null);
                           setFormState({ open: true, mode: "create", targetSet: null });
                         }}
-                        className="rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold cursor-pointer"
+                        className="h-9 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-2xs cursor-pointer"
                       >
-                        <Plus className="h-3.5 w-3.5 mr-1.5" />
+                        <Plus className="h-4 w-4 mr-1.5" />
                         {t.boQuet.actions.createSet}
                       </Button>
                     </div>
                   </div>
 
                   {/* Two required data freshness timestamps */}
-                  <div className="pt-2 border-t border-border flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                  <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
                     <span className="inline-flex items-center gap-1.5">
                       <Clock className="h-3.5 w-3.5 text-indigo-600" />
                       {t.boQuet.quota.analyzedAt}:{" "}
-                      <strong className="font-mono text-foreground">{analyzedText}</strong>
+                      <strong className="font-mono text-slate-800">{analyzedText}</strong>
                     </span>
                     <span>
                       {t.boQuet.quota.lastSeenMax}:{" "}
-                      <strong className="font-mono text-foreground">{lastSeenText}</strong>
+                      <strong className="font-mono text-slate-800">{lastSeenText}</strong>
                     </span>
                   </div>
 
