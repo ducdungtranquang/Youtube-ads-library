@@ -48,7 +48,7 @@ export function ProductDetailModal({
   open,
   onOpenChange,
   product,
-  isUnlimited = true,
+  isUnlimited = false,
   onUpgrade,
 }: ProductDetailModalProps) {
   const [detail, setDetail] = useState<WinningProduct | null>(null);
@@ -81,6 +81,7 @@ export function ProductDetailModal({
         const titleParam = productTitle ? `?title=${encodeURIComponent(productTitle)}` : "";
         const res = await fetch(`/api/products/detail/${encodeURIComponent(productId)}${titleParam}`, {
           cache: "no-store",
+          credentials: "same-origin",
         });
         const json = await res.json();
         if (isMounted) {
@@ -237,7 +238,7 @@ export function ProductDetailModal({
           <div className="flex items-center gap-2 shrink-0">
             <FavoriteButton
               itemType="winning_product"
-              itemId={getWinningProductFavoriteId(display.title || "", "ads", display.library_url)}
+              itemId={getWinningProductFavoriteId(display.title || "", "ads", display.library_url || undefined)}
               itemData={{ ...display, product_kind: "ads" }}
               size="default"
               className="h-10 w-10 sm:h-11 sm:w-11 rounded-full bg-slate-100 hover:bg-rose-50 border border-slate-200/80 shadow-2xs"
