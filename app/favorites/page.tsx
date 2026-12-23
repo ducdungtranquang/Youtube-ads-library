@@ -45,6 +45,8 @@ import { ProductDetailModal } from "@/components/winning-products/product-detail
 import { ChinaProductDetailModal } from "@/components/winning-products/china-product-detail-modal";
 import type { WinningProduct, ChinaWinningProduct } from "@/types/winning-product";
 import { useAuth } from "@/contexts/auth-context";
+import { useSearchQuota } from "@/hooks/use-search-quota";
+import { supabase } from "@/lib/supabase";
 import { useLanguage } from "@/contexts/language-context";
 import {
   FavoriteType,
@@ -86,6 +88,8 @@ export default function FavoritesPage() {
   } = useFavorites();
 
   const { user, loading: authLoading } = useAuth();
+  const { quota } = useSearchQuota("fb");
+  const isUnlimited = Boolean(quota?.isUnlimited);
 
   // Load favorites and counts
   useEffect(() => {
@@ -106,9 +110,16 @@ export default function FavoritesPage() {
         setFavorites(favoritesData.favorites);
         if (activeTab === "winning_product" && favoritesData.favorites.length > 0) {
           try {
+            const { data: sessionData } = await supabase.auth.getSession();
             const checkRes = await fetch("/api/products/check-win-status", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              credentials: "same-origin",
+              headers: {
+                "Content-Type": "application/json",
+                ...(sessionData.session?.access_token
+                  ? { Authorization: `Bearer ${sessionData.session.access_token}` }
+                  : {}),
+              },
               body: JSON.stringify({
                 items: favoritesData.favorites.map((fav) => ({
                   id: fav.id,
@@ -415,6 +426,10 @@ export default function FavoritesPage() {
                     key={favorite.id}
                     product={prodData as ChinaWinningProduct}
                     winStatus={status}
+                    isLocked={!isUnlimited}
+                    onLockedClick={() => {
+                      window.location.href = "/pricing";
+                    }}
                     onViewDetails={(p) => setSelectedChinaWinProduct(p)}
                   />
                 );
@@ -424,6 +439,10 @@ export default function FavoritesPage() {
                   key={favorite.id}
                   product={prodData as WinningProduct}
                   winStatus={status}
+                  isUnlimited={isUnlimited}
+                  onUpgrade={() => {
+                    window.location.href = "/pricing";
+                  }}
                   onSelect={(p) => setSelectedWinProduct(p)}
                 />
               );
@@ -753,6 +772,10 @@ export default function FavoritesPage() {
             if (!open) setSelectedWinProduct(null);
           }}
           product={selectedWinProduct}
+          isUnlimited={isUnlimited}
+          onUpgrade={() => {
+            window.location.href = "/pricing";
+          }}
         />
 
         <ChinaProductDetailModal
