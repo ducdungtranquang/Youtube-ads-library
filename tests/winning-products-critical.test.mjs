@@ -1,0 +1,156 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+const require = createRequire(import.meta.url);
+const policy = require('../.tmp-winning-tests/lib/winning-products-policy.js');
+const sync = require('../.tmp-winning-tests/lib/services/winning-products-sync.js');
+const china = require('../.tmp-winning-tests/lib/services/china-winning-products-sheet.js');
+const main = require('../.tmp-winning-tests/lib/services/winning-products-sheet.js');
+
+let passed = 0;
+const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
+const acheck = async (name, fn) => { await fn(); passed++; console.log('ok -', name); };
+
+// Paywall redaction / favorites
+check('free main teaser redacts paid links and reason', () => {
+  const out = policy.redactWinningProductForTeaser({ id:'1', title:'A', landing_url:'https://x.test', library_url:'https://facebook.com/ads/library/?id=1', ads_spy_url:'https://spy.test', win_reason:'secret' });
+  assert.equal(out.landing_url, null); assert.equal(out.library_url, null);
+  assert.equal(out.ads_spy_url, null); assert.equal(out.win_reason, null); assert.equal(out.title, 'A');
+});
+check('free china/favorite redacts source, paid keeps it', () => {
+  assert.equal(policy.redactChinaProductForTeaser({source_1688:'https://detail.1688.com/offer/1.html'}).source_1688, null);
+  assert.equal(policy.sanitizeWinningFavoriteData({product_kind:'china',source_1688:'https://x.test'}, false).source_1688, null);
+  assert.equal(policy.sanitizeWinningFavoriteData({product_kind:'ads',landing_url:'https://x.test'}, true).landing_url, 'https://x.test');
+});
+check('private cache headers never public', () => {
+  assert.match(policy.WINNING_PRIVATE_CACHE_HEADERS['Cache-Control'], /private/);
+  assert.match(policy.WINNING_PRIVATE_CACHE_HEADERS['Cache-Control'], /no-store/);
+  assert.doesNotMatch(policy.WINNING_PRIVATE_CACHE_HEADERS['Cache-Control'], /public|s-maxage/);
+});
+
+// China status
+check('Có (ít) is sold=true level=low; unknown explicit', () => {
+  assert.deepEqual(policy.parseSoldInVn('Có (ít)'), {sold_in_vn:true,sold_in_vn_label:'Có (ít)',sold_in_vn_level:'low'});
+  assert.equal(policy.parseSoldInVn('Có').sold_in_vn, true);
+  assert.equal(policy.parseSoldInVn('Không').sold_in_vn, false);
+  assert.deepEqual(policy.parseSoldInVn('Chưa rõ'), {sold_in_vn:null,sold_in_vn_label:'Chưa rõ',sold_in_vn_level:'unknown'});
+});
+
+// Placeholder / href protocol
+check('placeholder landing/price null and unsafe href rejected', () => {
+  assert.equal(policy.safeHttpUrl('Không có landing', {rejectFacebookRoot:true}), null);
+  assert.equal(policy.safeHttpUrl('https://www.facebook.com/', {rejectFacebookRoot:true}), null);
+  assert.equal(policy.safeHttpUrl('javascript:alert(1)'), null);
+  assert.equal(policy.placeholderToNull('không lấy được'), null);
+  assert.equal(policy.safeHttpUrl('https://example.com/a'), 'https://example.com/a');
+});
+
+// CSV row numbers incl blank + XML entities + worksheet gid
+check('CSV preserves original row numbers across blank row', () => {
+  const rows = sync.parseCSVRows('h1,h2\r\nA,1\r\n\r\nB,2');
+  assert.deepEqual(rows.map(r=>[r.rowNumber,r.blank,r.cells[0]]), [[1,false,'h1'],[2,false,'A'],[3,true,''],[4,false,'B']]);
+});
+check('IMAGE formula decodes &amp; and maps by sheet row', () => {
+  const xml = '<c r="E2"><f>IMAGE(&quot;https://img.test/a.jpg?x=1&amp;y=2&quot;)</f></c><c r="E4"><f>IMAGE(&quot;https://img.test/b.jpg&quot;,1)</f></c>';
+  const map = china.extractImageFormulaMapFromXml(xml, 'E');
+  assert.equal(map.get(2), 'https://img.test/a.jpg?x=1&y=2');
+  assert.equal(map.get(4), 'https://img.test/b.jpg');
+  assert.equal(sync.columnLetter(27), 'AB');
+});
+check('worksheet resolved by gid/sheetId, not sheet1 assumption', () => {
+  const wb = '<workbook><sheets><sheet name="A" sheetId="0" r:id="rId1"/><sheet name="B" sheetId="123" r:id="rId2"/></sheets></workbook>';
+  const rels = '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet9.xml"/></Relationships>';
+  assert.deepEqual(china.resolveWorksheetPath(wb, rels, '123'), {path:'xl/worksheets/sheet9.xml',fallback:false});
+});
+
+// Refresh token + rate limiter
+check('refresh token timing-safe compare and rate limit', () => {
+  assert.equal(policy.timingSafeTokenEqual('secret','secret'), true);
+  assert.equal(policy.timingSafeTokenEqual('wrong','secret'), false);
+  const limiter = new policy.FixedWindowRateLimiter(2, 60000);
+  assert.equal(limiter.check('ip', 1000).allowed, true);
+  assert.equal(limiter.check('ip', 1000).allowed, true);
+  assert.equal(limiter.check('ip', 1000).allowed, false);
+});
+
+// Service single-flight + stale fallback + diagnostics (mock fetch)
+const mainCsv = [
+  'Tên Hàng,Link Library,Link Landing,Ảnh Sản Phẩm,Giá Sản Phẩm,Bao Nhiêu ADS Chạy,Tổng Số Ngày Chạy,Ngày quét,Thị trường chạy,Link Đến ADS SPY TOOL (nếu có),Tên PAGE,Lý do WIN,Dạng chạy,Link Ảnh/Video',
+  'Teaser,https://facebook.com/ads/library/?id=1,Không có landing,https://img.test/a.jpg,không lấy được,3,5 ngày,23/12/2026,Việt Nam,https://spy.test,Page,Win,Landing,https://img.test/a.jpg',
+  ',https://facebook.com/ads/library/?id=2,https://landing.test,https://img.test/b.jpg,100k,2,3 ngày,23/12/2026,Việt Nam,,Page,Win,Landing,',
+  'No Image,https://facebook.com/ads/library/?id=3,https://landing2.test,,200k,2,3 ngày,23/12/2026,Việt Nam,,Page,Win,Landing,',
+].join('\r\n');
+let fetchCalls = 0;
+let failFetch = false;
+global.fetch = async (url) => {
+  fetchCalls++;
+  await new Promise(r => setTimeout(r, 20));
+  if (failFetch) throw new Error('google down');
+  return { ok:true, status:200, text: async()=>mainCsv, arrayBuffer: async()=>new ArrayBuffer(0) };
+};
+await acheck('main refresh single-flight, diagnostics, placeholder null, missing image accepted', async () => {
+  const [a,b] = await Promise.all([
+    main.getWinningProductsSnapshot({forceRefresh:true}),
+    main.getWinningProductsSnapshot({forceRefresh:true}),
+  ]);
+  assert.equal(fetchCalls, 1);
+  assert.equal(a.items.length, 2);
+  assert.equal(a.items[0].landing_url, null);
+  assert.equal(a.items[0].price, null);
+  assert.equal(a.items[1].thumbnail, null);
+  assert.equal(a.meta.diagnostics.source_rows, 3);
+  assert.equal(a.meta.diagnostics.accepted_rows, 2);
+  assert.equal(a.meta.diagnostics.rejected_rows, 1);
+  assert.equal(a.meta.diagnostics.missing_thumbnail_rows, 1);
+  assert.ok(a.meta.synced_at && a.meta.source_hash);
+  assert.equal(b.meta.source_hash, a.meta.source_hash);
+});
+await acheck('failed refresh preserves stale fallback', async () => {
+  failFetch = true;
+  const snap = await main.getWinningProductsSnapshot({forceRefresh:true});
+  assert.equal(snap.items.length, 2);
+  assert.equal(snap.meta.stale, true);
+  assert.match(snap.meta.refresh_error, /google down/);
+});
+
+// China service: blank row before product, Có (ít), missing image accepted, diagnostics.
+// XLSX fetch returns invalid zip -> warning, thumbnail null but row accepted.
+const chinaCsv = [
+  'Tên Hàng,Số lượt bán tại TQ,Tỷ lệ mua lại,Tình trạng bán ở Vnam (trả lời Có/Không),Ảnh Sản Phẩm,Giá Sản Phẩm tại TQ,Giá nhập ước tính,Giá bán tại VN ước tính,Ngày quét,Thời điểm bắt đầu bán,Nguồn trên 1688',
+  'SP ít,10.000+,12%,Có (ít),,¥4.66,23.000đ,69.000đ,23/12/2026,2026/01,https://detail.1688.com/offer/123.html | shop',
+  '',
+  ',100,10%,Không,,¥1,10.000đ,20.000đ,23/12/2026,2026/01,note',
+  'SP chưa,100,10%,Không,,¥1,10.000đ,20.000đ,23/12/2026,2026/01,note',
+].join('\r\n');
+global.fetch = async (url) => {
+  if (String(url).includes('format=xlsx')) return { ok:true, status:200, arrayBuffer: async()=>new TextEncoder().encode('not-zip').buffer, text: async()=>'' };
+  return { ok:true, status:200, text: async()=>chinaCsv, arrayBuffer: async()=>new ArrayBuffer(0) };
+};
+await acheck('china Có (ít), blank-row diagnostics, missing image accepted, source parsed', async () => {
+  const snap = await china.getChinaWinningProductsSnapshot({forceRefresh:true});
+  assert.equal(snap.items.length, 2);
+  assert.equal(snap.items[0].sold_in_vn, true);
+  assert.equal(snap.items[0].sold_in_vn_level, 'low');
+  assert.equal(snap.items[0].thumbnail, null);
+  assert.equal(snap.items[0].source_1688, 'https://detail.1688.com/offer/123.html');
+  assert.equal(snap.meta.diagnostics.source_rows, 3);
+  assert.equal(snap.meta.diagnostics.blank_rows, 1);
+  assert.equal(snap.meta.diagnostics.rejected_rows, 1);
+  assert.equal(snap.meta.diagnostics.missing_thumbnail_rows, 2);
+  const list = await china.getChinaWinningProductsList({vnStatus:'NOT_IN_VN'});
+  assert.equal(list.items.length, 1);
+  assert.equal(list.stats.in_vn_count, 1);
+  assert.equal(list.stats.in_vn_low_count, 1);
+  assert.equal(list.stats.not_in_vn_count, 1);
+});
+
+// Timeout helper
+await acheck('fetchWithTimeout aborts slow sheet fetch', async () => {
+  const originalFetch = global.fetch;
+  global.fetch = (_url, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), {name:'AbortError'})));
+  });
+  await assert.rejects(() => sync.fetchWithTimeout('https://example.test', {}, 10), /timed out/);
+  global.fetch = originalFetch;
+});
+
+console.log(`\n${passed} checks passed`);

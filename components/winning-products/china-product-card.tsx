@@ -37,9 +37,6 @@ export function ChinaProductCard({
 }: ChinaProductCardProps) {
   const [imgError, setImgError] = useState(false);
 
-  if (!product.thumbnail || imgError) {
-    return null;
-  }
 
   const handleCardClick = () => {
     if (isLocked && onLockedClick) {
@@ -56,24 +53,39 @@ export function ChinaProductCard({
     >
       {/* Top Visual / Thumbnail */}
       <div className="relative w-full h-44 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 overflow-hidden shrink-0">
-        <img
-          src={product.thumbnail}
-          alt={product.title}
-          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          onError={() => setImgError(true)}
-        />
+        {product.thumbnail && !imgError ? (
+          <img
+            src={product.thumbnail}
+            alt={product.title}
+            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setImgError(true)}
+          />
+        ) : (
+          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
+            <ShoppingBag className="h-9 w-9 text-indigo-300" />
+            <span className="px-4 text-center text-[11px] font-medium">Ảnh đang được cập nhật</span>
+          </div>
+        )}
 
         {/* Top-left Status Badge: Đã bán tại VN hay Chưa */}
         <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
-          {!product.sold_in_vn ? (
+          {product.sold_in_vn === false ? (
             <Badge className="bg-emerald-600/95 hover:bg-emerald-600 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
               ✨ Chưa bán ở VN
             </Badge>
-          ) : (
+          ) : product.sold_in_vn_level === "low" ? (
+            <Badge className="bg-orange-500/95 hover:bg-orange-500 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
+              🟠 Đã có ít ở VN
+            </Badge>
+          ) : product.sold_in_vn === true ? (
             <Badge className="bg-amber-500/95 hover:bg-amber-500 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
               🔥 Đã có ở VN
+            </Badge>
+          ) : (
+            <Badge className="bg-slate-600/95 hover:bg-slate-600 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
+              Chưa rõ tình trạng VN
             </Badge>
           )}
         </div>

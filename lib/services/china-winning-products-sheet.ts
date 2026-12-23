@@ -2,40 +2,70 @@ import { inflateRawSync } from "zlib";
 import {
   ChinaProductSortOption,
   ChinaWinningProduct,
-} from "@/types/winning-product";
+} from "../../types/winning-product";
+import { parsePriceValue, parseScanDate } from "./winning-products-sheet";
+import { parseSoldInVn, placeholderToNull, safeHttpUrl } from "../winning-products-policy";
 import {
-  parseCSV,
-  parsePriceValue,
-  parseScanDate,
-} from "./winning-products-sheet";
+  columnLetter,
+  decodeXmlEntities,
+  emptyDiagnostics,
+  fetchWithTimeout,
+  parseCSVRows,
+  recordRejected,
+  sourceHash,
+  validateSheetConfig,
+  type WinningSyncMeta,
+} from "./winning-products-sync";
 
-const CHINA_SHEET_ID =
-  process.env.CHINA_WINNING_PRODUCTS_SHEET_ID ||
-  "1Cu0CzFxBUR-x7b_WTRtz-vLxxhVkn4jl0_gC9hA5Z94";
-const CHINA_SHEET_GID = process.env.CHINA_WINNING_PRODUCTS_SHEET_GID || "0";
-const CHINA_SHEET_CSV_URL = `https://docs.google.com/spreadsheets/d/${CHINA_SHEET_ID}/export?format=csv&gid=${CHINA_SHEET_GID}`;
-const CHINA_SHEET_XLSX_URL = `https://docs.google.com/spreadsheets/d/${CHINA_SHEET_ID}/export?format=xlsx&gid=${CHINA_SHEET_GID}`;
+export type { WinningSyncMeta } from "./winning-products-sync";
 
 interface ChinaCacheStore {
   items: ChinaWinningProduct[];
   lastFetchedAt: number;
-  isFetching: boolean;
+  sourceHash: string | null;
+  diagnostics: WinningSyncMeta["diagnostics"];
+  refreshError: string | null;
+  inflight: Promise<ChinaWinningProductsSnapshot> | null;
+}
+
+export interface ChinaWinningProductsSnapshot {
+  items: ChinaWinningProduct[];
+  meta: WinningSyncMeta;
 }
 
 const globalForChinaCache = globalThis as unknown as {
-  __chinaWinningProductsCache?: ChinaCacheStore;
+  __chinaWinningProductsCacheV2?: ChinaCacheStore;
 };
 
-if (!globalForChinaCache.__chinaWinningProductsCache) {
-  globalForChinaCache.__chinaWinningProductsCache = {
+const cache: ChinaCacheStore =
+  globalForChinaCache.__chinaWinningProductsCacheV2 ||
+  (globalForChinaCache.__chinaWinningProductsCacheV2 = {
     items: [],
     lastFetchedAt: 0,
-    isFetching: false,
-  };
+    sourceHash: null,
+    diagnostics: emptyDiagnostics(),
+    refreshError: null,
+    inflight: null,
+  });
+
+const CACHE_TTL_MS = 15 * 60 * 1000;
+
+function sheetConfig() {
+  return validateSheetConfig(
+    process.env.CHINA_WINNING_PRODUCTS_SHEET_ID ||
+      "1Cu0CzFxBUR-x7b_WTRtz-vLxxhVkn4jl0_gC9hA5Z94",
+    process.env.CHINA_WINNING_PRODUCTS_SHEET_GID || "0"
+  );
 }
 
-const cache = globalForChinaCache.__chinaWinningProductsCache;
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 phút
+function sheetUrls() {
+  const { id, gid } = sheetConfig();
+  return {
+    gid,
+    csv: `https://docs.google.com/spreadsheets/d/${id}/export?format=csv&gid=${gid}`,
+    xlsx: `https://docs.google.com/spreadsheets/d/${id}/export?format=xlsx&gid=${gid}`,
+  };
+}
 
 function parseSalesCount(raw?: string): number {
   if (!raw) return 0;
@@ -52,16 +82,10 @@ function parseRepurchasePercent(raw?: string): number {
   return isNaN(val) ? 0 : val;
 }
 
-function sanitizeSource1688(raw?: string): string {
-  const trimmed = (raw || "").trim();
-  if (!trimmed) return "1688";
-  if (trimmed.toLowerCase().includes("selected goods")) {
-    return "1688 Selected Goods";
-  }
-  if (trimmed.toLowerCase().includes("global.1688") || trimmed.toLowerCase().includes("air.1688")) {
-    return "1688 Global / Air";
-  }
-  return trimmed;
+function extractSourceUrl(raw?: string): string | null {
+  if (!raw) return null;
+  const match = raw.match(/https?:\/\/[^\s|]+/i);
+  return safeHttpUrl(match?.[0]?.replace(/[),.;]+$/, ""));
 }
 
 function extractZipEntry(buf: Buffer, targetName: string): string | null {
@@ -76,7 +100,6 @@ function extractZipEntry(buf: Buffer, targetName: string): string | null {
     const extraLen = buf.readUInt16LE(offset + 30);
     const commentLen = buf.readUInt16LE(offset + 32);
     const localHeaderOffset = buf.readUInt32LE(offset + 42);
-
     const fileName = buf.toString("utf8", offset + 46, offset + 46 + nameLen);
     if (fileName === targetName) {
       const lfhNameLen = buf.readUInt16LE(localHeaderOffset + 26);
@@ -87,65 +110,132 @@ function extractZipEntry(buf: Buffer, targetName: string): string | null {
         ? inflateRawSync(slice).toString("utf8")
         : slice.toString("utf8");
     }
-
-    offset = buf.indexOf(
-      centralDirSig,
-      offset + 46 + nameLen + extraLen + commentLen
-    );
+    offset = buf.indexOf(centralDirSig, offset + 46 + nameLen + extraLen + commentLen);
   }
   return null;
 }
 
-async function fetchImageFormulaMap(colLetter: string): Promise<Map<number, string>> {
+function attr(xml: string, name: string): string | null {
+  const match = xml.match(new RegExp(`${name}="([^"]*)"`));
+  return match ? decodeXmlEntities(match[1]) : null;
+}
+
+/** Resolve worksheet XML by Google gid (= XLSX sheetId), not by assuming sheet1.xml. */
+export function resolveWorksheetPath(
+  workbookXml: string,
+  workbookRelsXml: string,
+  gid: string
+): { path: string; fallback: boolean } {
+  const relTargets = new Map<string, string>();
+  for (const match of workbookRelsXml.matchAll(/<Relationship\b[^>]*>/g)) {
+    const id = attr(match[0], "Id");
+    const target = attr(match[0], "Target");
+    if (id && target) relTargets.set(id, target.replace(/^\//, ""));
+  }
+
+  const sheets = [...workbookXml.matchAll(/<sheet\b[^>]*>/g)].map((match) => ({
+    sheetId: attr(match[0], "sheetId"),
+    relId: attr(match[0], "r:id"),
+  }));
+  const selected = sheets.find((sheet) => sheet.sheetId === gid) || sheets[0];
+  const target = selected?.relId ? relTargets.get(selected.relId) : null;
+  if (!target) return { path: "xl/worksheets/sheet1.xml", fallback: true };
+  return {
+    path: target.startsWith("xl/") ? target : `xl/${target}`,
+    // Google XLSX export with gid contains only the selected sheet and
+    // renumbers sheetId, so a single-sheet workbook is not a fallback.
+    fallback: sheets.length > 1 && selected?.sheetId !== gid,
+  };
+}
+
+export function extractImageFormulaMapFromXml(
+  xml: string,
+  colLetter: string
+): Map<number, string> {
   const map = new Map<number, string>();
-  try {
-    const res = await fetch(CHINA_SHEET_XLSX_URL, {
-      cache: "no-store",
-      headers: { "User-Agent": "AdsSpyTool/1.0" },
-    });
-    if (!res.ok) return map;
-
-    const arrayBuf = await res.arrayBuffer();
-    const xml = extractZipEntry(Buffer.from(arrayBuf), "xl/worksheets/sheet1.xml");
-    if (!xml) return map;
-
-    const regex = new RegExp(
-      `<c r="${colLetter}(\\d+)"[^>]*>.*?<f>IMAGE\\(&quot;([^&]+)&quot;.*?\\)</f>`,
-      "gs"
-    );
-    for (const match of xml.matchAll(regex)) {
-      const rowNum = parseInt(match[1], 10);
-      const rawUrl = match[2].replace(/&amp;/g, "&").trim();
-      if (!isNaN(rowNum) && rawUrl.startsWith("http")) {
-        map.set(rowNum, rawUrl);
-      }
-    }
-  } catch (err) {
-    console.warn("[ChinaWinningProducts] Could not extract xlsx image formulas:", err);
+  const regex = new RegExp(
+    `<c r="${colLetter}(\\d+)"[^>]*>[\\s\\S]*?<f[^>]*>IMAGE\\((?:&quot;|")([\\s\\S]*?)(?:&quot;|")(?:,|\\))`,
+    "g"
+  );
+  for (const match of xml.matchAll(regex)) {
+    const rowNum = parseInt(match[1], 10);
+    const rawUrl = decodeXmlEntities(match[2]).trim();
+    const safe = safeHttpUrl(rawUrl);
+    if (!isNaN(rowNum) && safe) map.set(rowNum, safe);
   }
   return map;
 }
 
-async function fetchAndParseChinaSheet(): Promise<ChinaWinningProduct[]> {
-  const response = await fetch(CHINA_SHEET_CSV_URL, {
-    cache: "no-store",
-    headers: {
-      "User-Agent": "AdsSpyTool/1.0",
-    },
-  });
+async function fetchImageFormulaMap(
+  xlsxUrl: string,
+  gid: string,
+  colLetter: string,
+  diagnostics: WinningSyncMeta["diagnostics"]
+): Promise<{ map: Map<number, string>; xlsx: Buffer | null }> {
+  try {
+    const res = await fetchWithTimeout(xlsxUrl, {
+      headers: { "User-Agent": "AdsSpyTool/1.0" },
+    });
+    if (!res.ok) {
+      diagnostics.warnings.push(`xlsx_http_${res.status}`);
+      return { map: new Map(), xlsx: null };
+    }
+    const xlsx = Buffer.from(await res.arrayBuffer());
+    const workbookXml = extractZipEntry(xlsx, "xl/workbook.xml") || "";
+    const relsXml = extractZipEntry(xlsx, "xl/_rels/workbook.xml.rels") || "";
+    const worksheet = resolveWorksheetPath(workbookXml, relsXml, gid);
+    if (worksheet.fallback) diagnostics.warnings.push("xlsx_worksheet_gid_fallback");
+    const xml = extractZipEntry(xlsx, worksheet.path);
+    if (!xml) {
+      diagnostics.warnings.push("xlsx_worksheet_missing");
+      return { map: new Map(), xlsx };
+    }
+    return { map: extractImageFormulaMapFromXml(xml, colLetter), xlsx };
+  } catch (error) {
+    diagnostics.warnings.push(
+      `xlsx_image_extract_failed:${error instanceof Error ? error.message : String(error)}`
+    );
+    return { map: new Map(), xlsx: null };
+  }
+}
 
+function snapshotFromCache(stale: boolean): ChinaWinningProductsSnapshot {
+  return {
+    items: cache.items,
+    meta: {
+      synced_at: cache.lastFetchedAt ? new Date(cache.lastFetchedAt).toISOString() : null,
+      source_hash: cache.sourceHash,
+      stale,
+      refresh_error: cache.refreshError,
+      diagnostics: cache.diagnostics,
+    },
+  };
+}
+
+async function fetchAndParseChinaSheet(): Promise<ChinaWinningProductsSnapshot> {
+  const urls = sheetUrls();
+  const response = await fetchWithTimeout(urls.csv, {
+    headers: { "User-Agent": "AdsSpyTool/1.0" },
+  });
   if (!response.ok) {
     throw new Error(`Không thể tải dữ liệu sản phẩm (${response.status})`);
   }
 
   const csvText = await response.text();
-  const rows = parseCSV(csvText);
-
-  if (rows.length < 2) {
-    return [];
+  const rows = parseCSVRows(csvText);
+  const headerRow = rows.find((row) => !row.blank);
+  const diagnostics = emptyDiagnostics();
+  if (!headerRow) {
+    diagnostics.warnings.push("empty_sheet");
+    cache.items = [];
+    cache.lastFetchedAt = Date.now();
+    cache.sourceHash = sourceHash([csvText]);
+    cache.diagnostics = diagnostics;
+    cache.refreshError = null;
+    return snapshotFromCache(false);
   }
 
-  const headers = rows[0].map((h) => h.toLowerCase().trim());
+  const headers = headerRow.cells.map((h) => h.toLowerCase().trim());
   const findCol = (keywords: string[]) =>
     headers.findIndex((h) => keywords.some((kw) => h.includes(kw)));
 
@@ -153,104 +243,116 @@ async function fetchAndParseChinaSheet(): Promise<ChinaWinningProduct[]> {
   const idxSales = findCol(["lượt bán", "luot ban"]);
   const idxRepurchase = findCol(["mua lại", "mua lai"]);
   const idxSoldInVn = findCol(["vnam", "việt nam", "tình trạng bán"]);
-  const idxThumb = findCol(["ảnh", "anh"]);
+  const idxThumb = findCol(["ảnh sản phẩm", "anh san pham", "ảnh", "anh"]);
   const idxPriceCn = findCol(["giá sản phẩm tại tq", "gia san pham tai tq"]);
   const idxImportPrice = findCol(["giá nhập", "gia nhap"]);
   const idxVnPrice = findCol(["giá bán tại vn", "gia ban tai vn"]);
   const idxScanDate = findCol(["ngày quét", "ngay quet"]);
   const idxLaunchTime = findCol(["thời điểm bắt đầu", "thoi diem bat dau"]);
+  const idxSource = findCol(["nguồn trên 1688", "nguon tren 1688", "nguồn", "nguon"]);
 
   const thumbColIndex = idxThumb >= 0 ? idxThumb : 4;
-  const thumbColLetter = String.fromCharCode(65 + thumbColIndex);
-  const imageFormulaMap = await fetchImageFormulaMap(thumbColLetter);
+  const { map: imageFormulaMap, xlsx } = await fetchImageFormulaMap(
+    urls.xlsx,
+    urls.gid,
+    columnLetter(thumbColIndex),
+    diagnostics
+  );
 
   const products: ChinaWinningProduct[] = [];
-
-  for (let i = 1; i < rows.length; i++) {
-    const row = rows[i];
+  for (const csvRow of rows) {
+    if (csvRow.rowNumber <= headerRow.rowNumber) continue;
+    if (csvRow.blank) {
+      diagnostics.blank_rows += 1;
+      continue;
+    }
+    diagnostics.source_rows += 1;
+    const row = csvRow.cells;
     const title = (idxTitle >= 0 ? row[idxTitle] : row[0] || "").trim();
-    if (!title) continue;
+    if (!title) {
+      recordRejected(diagnostics, csvRow.rowNumber, ["missing_title"]);
+      continue;
+    }
 
-    const salesVolumeCn = (idxSales >= 0 ? row[idxSales] : row[1] || "").trim() || "Chưa rõ";
-    const repurchaseRate = (idxRepurchase >= 0 ? row[idxRepurchase] : row[2] || "").trim() || "Chưa rõ";
-    const soldInVnRaw = (idxSoldInVn >= 0 ? row[idxSoldInVn] : row[3] || "").trim().toLowerCase();
-    const soldInVn = soldInVnRaw === "có" || soldInVnRaw === "co" || soldInVnRaw === "yes";
-    const csvThumb = (idxThumb >= 0 ? row[idxThumb] : row[4] || "").trim();
-    const thumbnail = csvThumb.startsWith("http")
-      ? csvThumb
-      : imageFormulaMap.get(i + 1) || "";
-    if (!thumbnail) continue;
-    const priceCn = (idxPriceCn >= 0 ? row[idxPriceCn] : row[5] || "").trim() || "Chưa rõ";
-    const estimatedImportPrice = (idxImportPrice >= 0 ? row[idxImportPrice] : row[6] || "").trim() || "Chưa rõ";
-    const estimatedVnPrice = (idxVnPrice >= 0 ? row[idxVnPrice] : row[7] || "").trim() || "Chưa rõ";
-    const scanDate = (idxScanDate >= 0 ? row[idxScanDate] : row[8] || "").trim();
-    const launchTime = (idxLaunchTime >= 0 ? row[idxLaunchTime] : row[9] || "").trim() || "Chưa rõ";
+    const salesVolumeCn = placeholderToNull(idxSales >= 0 ? row[idxSales] : row[1]) || "Chưa rõ";
+    const repurchaseRate =
+      placeholderToNull(idxRepurchase >= 0 ? row[idxRepurchase] : row[2]) || "Chưa rõ";
+    const sold = parseSoldInVn(idxSoldInVn >= 0 ? row[idxSoldInVn] : row[3]);
+    const csvThumb = safeHttpUrl(idxThumb >= 0 ? row[idxThumb] : row[4]);
+    // Map by original sheet row number: blank rows before this row cannot shift the image.
+    const thumbnail = csvThumb || imageFormulaMap.get(csvRow.rowNumber) || null;
+    if (!thumbnail) diagnostics.missing_thumbnail_rows += 1;
 
     products.push({
-      id: `cn-${i}`,
+      id: `cn-${csvRow.rowNumber}`,
       title,
       sales_volume_cn: salesVolumeCn,
       sales_count: parseSalesCount(salesVolumeCn),
       repurchase_rate: repurchaseRate,
       repurchase_percent: parseRepurchasePercent(repurchaseRate),
-      sold_in_vn: soldInVn,
-      sold_in_vn_label: soldInVn ? "Có" : "Không",
+      sold_in_vn: sold.sold_in_vn,
+      sold_in_vn_label: sold.sold_in_vn_label,
+      sold_in_vn_level: sold.sold_in_vn_level,
       thumbnail,
-      price_cn: priceCn,
-      estimated_import_price: estimatedImportPrice,
-      estimated_vn_price: estimatedVnPrice,
-      scan_date: scanDate,
-      launch_time: launchTime,
-      source_1688: "",
+      price_cn: placeholderToNull(idxPriceCn >= 0 ? row[idxPriceCn] : row[5]) || "Chưa rõ",
+      estimated_import_price:
+        placeholderToNull(idxImportPrice >= 0 ? row[idxImportPrice] : row[6]) || "Chưa rõ",
+      estimated_vn_price:
+        placeholderToNull(idxVnPrice >= 0 ? row[idxVnPrice] : row[7]) || "Chưa rõ",
+      scan_date: (idxScanDate >= 0 ? row[idxScanDate] : row[8] || "").trim(),
+      launch_time:
+        placeholderToNull(idxLaunchTime >= 0 ? row[idxLaunchTime] : row[9]) || "Chưa rõ",
+      source_1688: extractSourceUrl(idxSource >= 0 ? row[idxSource] : row[10]),
     });
   }
 
-  return products;
+  diagnostics.accepted_rows = products.length;
+  cache.items = products;
+  cache.lastFetchedAt = Date.now();
+  cache.sourceHash = sourceHash(xlsx ? [csvText, xlsx] : [csvText]);
+  cache.diagnostics = diagnostics;
+  cache.refreshError = null;
+  return snapshotFromCache(false);
+}
+
+function refreshSingleFlight(): Promise<ChinaWinningProductsSnapshot> {
+  if (cache.inflight) return cache.inflight;
+  const promise = fetchAndParseChinaSheet()
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      cache.refreshError = message;
+      console.error("[ChinaWinningProducts] Refresh failed:", error);
+      if (cache.items.length > 0) return snapshotFromCache(true);
+      throw error;
+    })
+    .finally(() => {
+      if (cache.inflight === promise) cache.inflight = null;
+    });
+  cache.inflight = promise;
+  return promise;
+}
+
+export async function getChinaWinningProductsSnapshot(options?: {
+  forceRefresh?: boolean;
+}): Promise<ChinaWinningProductsSnapshot> {
+  const expired = Date.now() - cache.lastFetchedAt > CACHE_TTL_MS;
+  if (options?.forceRefresh) return refreshSingleFlight();
+  if (cache.items.length > 0 && !expired) return snapshotFromCache(false);
+  if (cache.items.length > 0 && expired) {
+    void refreshSingleFlight().catch(() => undefined);
+    return snapshotFromCache(true);
+  }
+  return refreshSingleFlight();
 }
 
 export async function getAllChinaWinningProducts(options?: {
   forceRefresh?: boolean;
 }): Promise<ChinaWinningProduct[]> {
-  const now = Date.now();
-  const isFresh = cache.items.length > 0 && now - cache.lastFetchedAt < CACHE_TTL_MS;
-
-  if (!options?.forceRefresh && isFresh) {
-    return cache.items;
-  }
-
-  if (!options?.forceRefresh && cache.items.length > 0) {
-    if (!cache.isFetching) {
-      cache.isFetching = true;
-      fetchAndParseChinaSheet()
-        .then((items) => {
-          if (items.length > 0) {
-            cache.items = items;
-            cache.lastFetchedAt = Date.now();
-          }
-        })
-        .catch((err) => {
-          console.error("[ChinaWinningProducts] Background refresh error:", err);
-        })
-        .finally(() => {
-          cache.isFetching = false;
-        });
-    }
-    return cache.items;
-  }
-
-  cache.isFetching = true;
-  try {
-    const items = await fetchAndParseChinaSheet();
-    cache.items = items;
-    cache.lastFetchedAt = Date.now();
-    return items;
-  } finally {
-    cache.isFetching = false;
-  }
+  return (await getChinaWinningProductsSnapshot(options)).items;
 }
 
+/** Mark expired only; stale items remain as fallback if the next refresh fails. */
 export function clearChinaWinningProductsCache() {
-  cache.items = [];
   cache.lastFetchedAt = 0;
 }
 
@@ -261,7 +363,8 @@ export async function getChinaWinningProductsList(params: {
   page?: number;
   limit?: number;
 }) {
-  const allProducts = await getAllChinaWinningProducts();
+  const snapshot = await getChinaWinningProductsSnapshot();
+  const allProducts = snapshot.items;
   const q = (params.q || "").trim().toLowerCase();
   const vnStatus = params.vnStatus || "ALL";
   const sort = params.sort || "sales_desc";
@@ -270,24 +373,23 @@ export async function getChinaWinningProductsList(params: {
 
   const stats = {
     total: allProducts.length,
-    not_in_vn_count: allProducts.filter((p) => !p.sold_in_vn).length,
-    in_vn_count: allProducts.filter((p) => p.sold_in_vn).length,
+    not_in_vn_count: allProducts.filter((p) => p.sold_in_vn === false).length,
+    in_vn_count: allProducts.filter((p) => p.sold_in_vn === true).length,
+    in_vn_low_count: allProducts.filter((p) => p.sold_in_vn_level === "low").length,
+    unknown_vn_count: allProducts.filter((p) => p.sold_in_vn === null).length,
     high_repurchase_count: allProducts.filter((p) => p.repurchase_percent >= 40).length,
   };
 
   let filtered = allProducts;
-
   if (vnStatus === "NOT_IN_VN") {
-    filtered = filtered.filter((p) => !p.sold_in_vn);
+    filtered = filtered.filter((p) => p.sold_in_vn === false);
   } else if (vnStatus === "IN_VN") {
-    filtered = filtered.filter((p) => p.sold_in_vn);
+    filtered = filtered.filter((p) => p.sold_in_vn === true);
   }
 
   if (q) {
     filtered = filtered.filter(
-      (p) =>
-        p.title.toLowerCase().includes(q) ||
-        p.launch_time.toLowerCase().includes(q)
+      (p) => p.title.toLowerCase().includes(q) || p.launch_time.toLowerCase().includes(q)
     );
   }
 
@@ -316,13 +418,8 @@ export async function getChinaWinningProductsList(params: {
 
   return {
     items,
-    pagination: {
-      total,
-      page: safePage,
-      limit,
-      pages,
-    },
+    pagination: { total, page: safePage, limit, pages },
     stats,
+    meta: snapshot.meta,
   };
 }
-

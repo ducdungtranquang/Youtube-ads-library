@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { FavoritesService } from '@/lib/favorites'
+import { getWinningAccess } from '@/lib/winning-products-access'
+import { sanitizeWinningFavoriteData, WINNING_PRIVATE_CACHE_HEADERS } from '@/lib/winning-products-policy'
+
+export const dynamic = 'force-dynamic'
 
 // POST /api/favorites/toggle - Toggle favorite status
 export async function POST(request: NextRequest) {
@@ -25,20 +29,28 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
+    const access = await getWinningAccess(request)
+    const safeItemData =
+      item_type === 'winning_product'
+        ? sanitizeWinningFavoriteData(item_data || {}, access.paid)
+        : item_data
     const result = await FavoritesService.toggleFavorite(
       user.id,
       item_type,
       item_id,
-      item_data
+      safeItemData
     )
 
-    return NextResponse.json({
-      success: true,
-      isFavorited: result.isFavorited,
-      message: result.isFavorited 
-        ? 'Đã thêm vào danh sách yêu thích' 
-        : 'Đã xóa khỏi danh sách yêu thích'
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        isFavorited: result.isFavorited,
+        message: result.isFavorited
+          ? 'Đã thêm vào danh sách yêu thích'
+          : 'Đã xóa khỏi danh sách yêu thích',
+      },
+      { headers: WINNING_PRIVATE_CACHE_HEADERS }
+    )
 
   } catch (error: any) {
     console.error('Error toggling favorite:', error)

@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { facebookAdsCache } from "@/lib/cache/facebook-ads-cache";
 import { serverRateLimiter } from "@/lib/server-rate-limiter";
+import { getWinningAccess } from "@/lib/winning-products-access";
+import { WINNING_PRIVATE_CACHE_HEADERS } from "@/lib/winning-products-policy";
+
+export const dynamic = "force-dynamic";
 
 const SEARCH_API_URL = (process.env.SEARCH_API_URL || "http://192.168.0.125:80").replace(/\/+$/, "");
 const INTERNAL_SECRET_HEADER = "x-fb-internal-token";
-const INTERNAL_SECRET_VALUE = process.env.INTERNAL_API_TOKEN || "fb-analyzer-secret-2026";
+const INTERNAL_SECRET_VALUE = process.env.INTERNAL_API_TOKEN?.trim() || "";
 
 export async function GET(request: NextRequest) {
   try {
@@ -16,6 +20,20 @@ export async function GET(request: NextRequest) {
     });
     if (!rateLimitResult.allowed) {
       return serverRateLimiter.createTooManyRequestsResponse(rateLimitResult);
+    }
+
+    const access = await getWinningAccess(request);
+    if (!access.paid) {
+      return NextResponse.json(
+        { success: false, code: "UPGRADE_REQUIRED", message: "Monthly Winners dành cho gói Unlimited/Ultra.", data: [] },
+        { status: 403, headers: WINNING_PRIVATE_CACHE_HEADERS }
+      );
+    }
+    if (!INTERNAL_SECRET_VALUE) {
+      return NextResponse.json(
+        { success: false, message: "INTERNAL_API_TOKEN chưa được cấu hình.", data: [] },
+        { status: 503, headers: WINNING_PRIVATE_CACHE_HEADERS }
+      );
     }
 
     const searchParams = request.nextUrl.searchParams;
@@ -42,6 +60,7 @@ export async function GET(request: NextRequest) {
         {
           status: 200,
           headers: {
+            ...WINNING_PRIVATE_CACHE_HEADERS,
             "X-Cache": "HIT",
             "X-Cache-Expires-At": new Date(cachedEntry.expiresAt).toISOString(),
           },
@@ -73,6 +92,7 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.json(data, {
       status: res.status,
       headers: {
+        ...WINNING_PRIVATE_CACHE_HEADERS,
         "X-Cache": "MISS",
       },
     });
@@ -87,7 +107,7 @@ export async function GET(request: NextRequest) {
     console.error("Facebook monthly winners proxy error:", error);
     return NextResponse.json(
       { success: false, message: errorMessage, error: errorMessage },
-      { status: 500 }
+      { status: 500, headers: WINNING_PRIVATE_CACHE_HEADERS }
     );
   }
 }

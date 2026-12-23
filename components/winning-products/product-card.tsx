@@ -34,7 +34,7 @@ interface ProductCardProps {
 export function ProductCard({
   product,
   onSelect,
-  isUnlimited = true,
+  isUnlimited = false,
   onUpgrade,
   winStatus,
   onCreateLanding,
@@ -47,10 +47,10 @@ export function ProductCard({
     ? rawThumbnail
     : null;
 
-  // Nếu sản phẩm không có ảnh hoặc ảnh bị lỗi, tạm ẩn khỏi danh sách theo yêu cầu
-  if (!thumbnail || imageError) {
-    return null;
-  }
+  const safeLandingUrl =
+    product.landing_url && /^https?:\/\//i.test(product.landing_url)
+      ? product.landing_url
+      : null;
 
   // Xử lý icon cờ quốc gia: CHỈ hiển thị nếu xác định được mã quốc gia rõ ràng (country_code)
   // Các trường hợp ghi chung chung "Nước ngoài" / chưa rõ nước -> KHÔNG hiện icon cờ
@@ -242,10 +242,10 @@ export function ProductCard({
       {/* Footer CTA: Landing Page Link, Detail Modal & Create Landing */}
       <div className="pt-2.5 mt-auto border-t border-slate-100 space-y-2">
         <div className="flex items-center justify-between gap-2">
-        {product.landing_url ? (
+        {safeLandingUrl ? (
           isUnlimited ? (
             <a
-              href={product.landing_url}
+              href={safeLandingUrl}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(e) => e.stopPropagation()}
@@ -304,7 +304,7 @@ export function ProductCard({
         <div className="flex items-center gap-1 shrink-0">
           <FavoriteButton
             itemType="winning_product"
-            itemId={getWinningProductFavoriteId(product.title, "ads", product.library_url)}
+            itemId={getWinningProductFavoriteId(product.title, "ads", product.library_url || undefined)}
             itemData={{ ...product, product_kind: "ads" }}
             size="sm"
             className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-rose-50"
