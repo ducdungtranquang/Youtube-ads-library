@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 
+// Winning data is entitlement-dependent; never serve a long-lived prerendered shell/stats.
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Winning Products - Sản phẩm Win & Bán chạy | Ads Spy Tool",
   description:

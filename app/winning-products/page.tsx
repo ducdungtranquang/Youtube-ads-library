@@ -84,6 +84,8 @@ function WinningProductsContent() {
     total: 0,
     not_in_vn_count: 0,
     in_vn_count: 0,
+    in_vn_low_count: 0,
+    unknown_vn_count: 0,
     high_repurchase_count: 0,
   });
   const [chinaTotal, setChinaTotal] = useState(0);
@@ -169,7 +171,7 @@ function WinningProductsContent() {
       if (pageVal > 1) params.set("page", String(pageVal));
       params.set("limit", "24");
 
-      const res = await fetch(`/api/products/search?${params.toString()}`);
+      const res = await fetch(`/api/products/search?${params.toString()}`, { cache: "no-store", credentials: "same-origin" });
       const json = await res.json();
 
       if (json?.success && Array.isArray(json?.data)) {
@@ -210,7 +212,7 @@ function WinningProductsContent() {
       if (pageVal > 1) params.set("page", String(pageVal));
       params.set("limit", "24");
 
-      const res = await fetch(`/api/products/china?${params.toString()}`);
+      const res = await fetch(`/api/products/china?${params.toString()}`, { cache: "no-store", credentials: "same-origin" });
       const json = await res.json();
 
       if (json?.success && Array.isArray(json?.data)) {
@@ -386,7 +388,7 @@ function WinningProductsContent() {
               <div className="flex flex-wrap items-center gap-2.5 sm:gap-3 bg-white/5 border border-white/10 p-3 sm:p-4 rounded-3xl backdrop-blur-md">
                 <button
                   type="button"
-                  onClick={!isUnlimited ? () => handleLockedAction("Mở khóa toàn bộ 88+ sản phẩm chiến thắng với gói Unlimited!") : undefined}
+                  onClick={!isUnlimited ? () => handleLockedAction("Mở khóa toàn bộ sản phẩm chiến thắng với gói Unlimited!") : undefined}
                   className={`px-3 py-2 rounded-2xl bg-white/5 border border-white/10 text-center transition-all ${
                     !isUnlimited ? "hover:bg-white/10 cursor-pointer group" : ""
                   }`}
@@ -397,7 +399,7 @@ function WinningProductsContent() {
                     {!isUnlimited && <Lock className="h-2.5 w-2.5 text-amber-400 group-hover:scale-110 transition-transform" />}
                   </div>
                   <div className="flex items-center justify-center gap-1">
-                    <p className="text-xl font-black text-amber-300">{stats.total || "88"}</p>
+                    <p className="text-xl font-black text-amber-300">{stats.total || "—"}</p>
                     {!isUnlimited && <Lock className="h-3.5 w-3.5 text-amber-400" />}
                   </div>
                 </button>
@@ -518,7 +520,7 @@ function WinningProductsContent() {
                   <Trophy className="h-4 w-4 text-amber-500" />
                   <span>Hàng Win Facebook Ads</span>
                   <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                    {stats.total || 88}
+                    {stats.total || "—"}
                   </span>
                 </button>
 
@@ -1215,7 +1217,7 @@ function WinningProductsContent() {
                     <div className="space-y-2 max-w-xl">
                       <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-400/20 border border-amber-400/30 text-amber-300 text-xs font-bold">
                         <Lock className="h-3.5 w-3.5" />
-                        <span>Mở khóa toàn bộ {stats.total || "88"}+ Sản Phẩm Chiến Thắng</span>
+                        <span>Mở khóa toàn bộ {stats.total || "—"} Sản Phẩm Chiến Thắng</span>
                       </div>
                       <h3 className="text-xl sm:text-2xl font-black text-white">
                         Bạn đang xem bản dùng thử (1 sản phẩm)
