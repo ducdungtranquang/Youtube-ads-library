@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Flame,
   Clock,
@@ -40,6 +40,18 @@ export function ProductCard({
   onCreateLanding,
 }: ProductCardProps) {
   const [flagError, setFlagError] = useState(false);
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageKey = [
+    product.thumbnail,
+    product.thumbnail_r2,
+    ...(product.thumbnail_candidates || []),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  useEffect(() => setImageFailed(false), [product.id, imageKey]);
+  // User rule: broken/no-image products do not appear in lists at all.
+  // Returning null removes the grid item so remaining cards reflow.
+  if (imageFailed || !imageKey) return null;
 
   const safeLandingUrl =
     product.landing_url && /^https?:\/\//i.test(product.landing_url)
@@ -66,6 +78,7 @@ export function ProductCard({
             ]}
             alt={product.title || "Winning Product Thumbnail"}
             className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+            onAllCandidatesFailed={() => setImageFailed(true)}
             placeholder={(
             <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 to-slate-950 text-slate-400">
               <div className="h-10 w-10 rounded-full bg-slate-800 shadow-inner flex items-center justify-center border border-slate-700">

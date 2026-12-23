@@ -35,6 +35,12 @@ export interface WinningSyncMeta {
     failed: number;
     reasons: Record<string, number>;
   };
+  image_filter?: {
+    hidden_no_image: number;
+    total_before_image_filter: number;
+    total_visible: number;
+    reasons: Record<string, number>;
+  };
 }
 
 export function emptyDiagnostics(): WinningSyncDiagnostics {

@@ -7,6 +7,8 @@ const china = require('../.tmp-winning-tests/lib/services/china-winning-products
 const main = require('../.tmp-winning-tests/lib/services/winning-products-sheet.js');
 const image = require('../.tmp-winning-tests/lib/winning-product-image.js');
 const recovery = require('../.tmp-winning-tests/lib/services/winning-image-recovery.js');
+const favoritesTypes = require('../.tmp-winning-tests/lib/favorites/types.js');
+const fs = require('node:fs');
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
@@ -157,6 +159,66 @@ await acheck('main refresh single-flight, diagnostics, placeholder null, missing
   assert.ok(a.meta.synced_at && a.meta.source_hash);
   assert.equal(b.meta.source_hash, a.meta.source_hash);
 });
+
+await acheck('main list hides no-image product; stats/pagination/teaser after image filter', async () => {
+  delete process.env.INTERNAL_API_TOKEN;
+  const list = await main.getWinningProductsList({page:1, limit:24});
+  assert.deepEqual(list.items.map(i=>i.title), ['Teaser']);
+  assert.equal(list.pagination.total, 1);
+  assert.equal(list.stats.total, 1);
+  assert.equal(list.stats.vn_count, 1);
+  assert.equal(list.meta.image_filter.hidden_no_image, 1);
+  assert.equal(list.meta.image_filter.total_before_image_filter, 2);
+  assert.equal(list.meta.image_filter.total_visible, 1);
+  assert.match(Object.keys(list.meta.image_filter.reasons)[0], /image_recovery_failed/);
+  const teaser = await main.getWinningProductsList({page:1, limit:1});
+  assert.equal(teaser.items[0].title, 'Teaser');
+  assert.ok(teaser.items[0].thumbnail);
+  const searchHidden = await main.getWinningProductsList({q:'No Image'});
+  assert.equal(searchHidden.items.length, 0);
+  assert.equal(searchHidden.pagination.total, 0);
+});
+await acheck('main recovered image is included; unrecovered detail is hidden', async () => {
+  recovery.clearWinningImageRecoveryCacheForTests();
+  process.env.INTERNAL_API_TOKEN = 'test-token';
+  process.env.SEARCH_API_URL = 'https://api.test';
+  const sheetFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    if (String(url).includes('/api/ads/search')) {
+      return { status:200, json: async()=>({success:true,data:[{page_name:'Page',headline:'No Image',thumbnail_r2:'https://r2.test/no-image.jpg'}]}) };
+    }
+    return sheetFetch(url, init);
+  };
+  const list = await main.getWinningProductsList({page:1, limit:24});
+  assert.deepEqual(list.items.map(i=>i.title).sort(), ['No Image','Teaser']);
+  assert.equal(list.stats.total, 2);
+  assert.equal(list.meta.image_filter.hidden_no_image, 0);
+  delete process.env.INTERNAL_API_TOKEN;
+  recovery.clearWinningImageRecoveryCacheForTests();
+  assert.equal(await main.getWinningProductDetail('x', 'No Image'), null);
+});
+check('image filter: dead Bing excluded, recovered/Pancake included; favorites require image', () => {
+  const out = image.filterWinningProductsWithImages([
+    {title:'Áo dài Tết mẹ và bé gấm Thọ', thumbnail:'https://th.bing.com/th/id/R.a62c298f93142fd5cf3e31f0a237286d?pid=ImgRaw&r=0', image_recovery_status:'failed', image_recovery_reason:'backend_search_not_found'},
+    {title:'Bộ len lông thỏ cho bé', thumbnail_r2:'https://r2.test/bo-len.jpg', image_recovery_status:'recovered'},
+    {title:'Pancake', thumbnail:'https://content.pancake.vn/web-media-264//a-w:750-h:750.jpg'},
+  ]);
+  assert.deepEqual(out.items.map(i=>i.title), ['Bộ len lông thỏ cho bé','Pancake']);
+  assert.equal(out.summary.hidden_no_image, 1);
+  assert.equal(favoritesTypes.validateFavoriteData('winning_product', {title:'Dead', thumbnail:'https://th.bing.com/th/id/R.dead?pid=ImgRaw'}), false);
+  assert.equal(favoritesTypes.validateFavoriteData('winning_product', {title:'Ok', thumbnail:'https://img.test/a.jpg'}), true);
+});
+check('client cards hide entirely when all image candidates fail', () => {
+  const productCard = fs.readFileSync('components/winning-products/product-card.tsx','utf8');
+  const chinaCard = fs.readFileSync('components/winning-products/china-product-card.tsx','utf8');
+  const productImage = fs.readFileSync('components/winning-products/product-image.tsx','utf8');
+  assert.match(productImage, /onAllCandidatesFailed/);
+  assert.match(productCard, /onAllCandidatesFailed=\{\(\) => setImageFailed\(true\)\}/);
+  assert.match(chinaCard, /onAllCandidatesFailed=\{\(\) => setImageFailed\(true\)\}/);
+  assert.match(productCard, /if \(imageFailed \|\| !imageKey\) return null/);
+  assert.match(chinaCard, /if \(imageFailed \|\| !imageKey\) return null/);
+});
+
 await acheck('failed refresh preserves stale fallback', async () => {
   failFetch = true;
   const snap = await main.getWinningProductsSnapshot({forceRefresh:true});
@@ -169,7 +231,7 @@ await acheck('failed refresh preserves stale fallback', async () => {
 // XLSX fetch returns invalid zip -> warning, thumbnail null but row accepted.
 const chinaCsv = [
   'Tên Hàng,Số lượt bán tại TQ,Tỷ lệ mua lại,Tình trạng bán ở Vnam (trả lời Có/Không),Ảnh Sản Phẩm,Giá Sản Phẩm tại TQ,Giá nhập ước tính,Giá bán tại VN ước tính,Ngày quét,Thời điểm bắt đầu bán,Nguồn trên 1688',
-  'SP ít,10.000+,12%,Có (ít),,¥4.66,23.000đ,69.000đ,23/12/2026,2026/01,https://detail.1688.com/offer/123.html | shop',
+  'SP ít,10.000+,12%,Có (ít),https://content.pancake.vn/web-media-264//a-w:750-h:750.jpg,¥4.66,23.000đ,69.000đ,23/12/2026,2026/01,https://detail.1688.com/offer/123.html | shop',
   '',
   ',100,10%,Không,,¥1,10.000đ,20.000đ,23/12/2026,2026/01,note',
   'SP chưa,100,10%,Không,,¥1,10.000đ,20.000đ,23/12/2026,2026/01,note',
@@ -178,22 +240,32 @@ global.fetch = async (url) => {
   if (String(url).includes('format=xlsx')) return { ok:true, status:200, arrayBuffer: async()=>new TextEncoder().encode('not-zip').buffer, text: async()=>'' };
   return { ok:true, status:200, text: async()=>chinaCsv, arrayBuffer: async()=>new ArrayBuffer(0) };
 };
-await acheck('china Có (ít), blank-row diagnostics, missing image accepted, source parsed', async () => {
+await acheck('china Có (ít), blank-row diagnostics, missing image hidden from list, source parsed', async () => {
   const snap = await china.getChinaWinningProductsSnapshot({forceRefresh:true});
   assert.equal(snap.items.length, 2);
   assert.equal(snap.items[0].sold_in_vn, true);
   assert.equal(snap.items[0].sold_in_vn_level, 'low');
-  assert.equal(snap.items[0].thumbnail, null);
+  assert.match(snap.items[0].thumbnail, /content\.pancake\.vn/);
   assert.equal(snap.items[0].source_1688, 'https://detail.1688.com/offer/123.html');
   assert.equal(snap.meta.diagnostics.source_rows, 3);
   assert.equal(snap.meta.diagnostics.blank_rows, 1);
   assert.equal(snap.meta.diagnostics.rejected_rows, 1);
-  assert.equal(snap.meta.diagnostics.missing_thumbnail_rows, 2);
+  assert.equal(snap.meta.diagnostics.missing_thumbnail_rows, 1);
   const list = await china.getChinaWinningProductsList({vnStatus:'NOT_IN_VN'});
-  assert.equal(list.items.length, 1);
+  assert.equal(list.items.length, 0); // SP chưa has no image: hidden entirely
+  assert.equal(list.pagination.total, 0);
+  assert.equal(list.stats.total, 1);
   assert.equal(list.stats.in_vn_count, 1);
   assert.equal(list.stats.in_vn_low_count, 1);
-  assert.equal(list.stats.not_in_vn_count, 1);
+  assert.equal(list.stats.not_in_vn_count, 0);
+  assert.deepEqual(list.meta.image_filter, {
+    hidden_no_image: 1,
+    total_before_image_filter: 2,
+    total_visible: 1,
+    reasons: { no_usable_image_candidate: 1 },
+  });
+  const teaser = await china.getChinaWinningProductsList({page:1, limit:1});
+  assert.equal(teaser.items[0].title, 'SP ít');
 });
 
 // Timeout helper

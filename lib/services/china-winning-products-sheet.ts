@@ -5,7 +5,10 @@ import {
 } from "../../types/winning-product";
 import { parsePriceValue, parseScanDate } from "./winning-products-sheet";
 import { parseSoldInVn, placeholderToNull, safeHttpUrl } from "../winning-products-policy";
-import { winningImageCandidates } from "../winning-product-image";
+import {
+  filterWinningProductsWithImages,
+  winningImageCandidates,
+} from "../winning-product-image";
 import {
   columnLetter,
   decodeXmlEntities,
@@ -387,6 +390,17 @@ export function clearChinaWinningProductsCache() {
   cache.lastFetchedAt = 0;
 }
 
+export async function getVisibleChinaWinningProducts(options?: {
+  forceRefresh?: boolean;
+}): Promise<ChinaWinningProductsSnapshot> {
+  const snapshot = await getChinaWinningProductsSnapshot(options);
+  const filtered = filterWinningProductsWithImages(snapshot.items);
+  return {
+    items: filtered.items,
+    meta: { ...snapshot.meta, image_filter: filtered.summary },
+  };
+}
+
 export async function getChinaWinningProductsList(params: {
   q?: string;
   vnStatus?: "ALL" | "NOT_IN_VN" | "IN_VN";
@@ -394,7 +408,7 @@ export async function getChinaWinningProductsList(params: {
   page?: number;
   limit?: number;
 }) {
-  const snapshot = await getChinaWinningProductsSnapshot();
+  const snapshot = await getVisibleChinaWinningProducts();
   const allProducts = snapshot.items;
   const q = (params.q || "").trim().toLowerCase();
   const vnStatus = params.vnStatus || "ALL";

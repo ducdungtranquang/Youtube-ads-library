@@ -1,7 +1,11 @@
 import { WinningProductSortOption } from "../../types/winning-product";
 import { withAllCountryAdsLibraryUrl } from "../utils";
 import { placeholderToNull, safeHttpUrl } from "../winning-products-policy";
-import { winningImageCandidates } from "../winning-product-image";
+import {
+  filterWinningProductsWithImages,
+  hasUsableWinningImage,
+  winningImageCandidates,
+} from "../winning-product-image";
 import {
   parseAdArchiveId,
   recoverWinningProductImages,
@@ -462,6 +466,31 @@ export async function getAllSheetWinningProducts(options?: {
   return (await getWinningProductsSnapshot(options)).items;
 }
 
+/**
+ * Catalog visible to users: backend image recovery first, then products
+ * still without a usable image are removed entirely.
+ */
+export async function getVisibleSheetWinningProducts(options?: {
+  forceRefresh?: boolean;
+}): Promise<{
+  items: SheetWinningProduct[];
+  meta: WinningSyncMeta;
+}> {
+  const snapshot = await getWinningProductsSnapshot(options);
+  const recovered = await recoverWinningProductImages(
+    snapshot.items.map((item) => ({ ...item }))
+  );
+  const filtered = filterWinningProductsWithImages(recovered.items);
+  return {
+    items: filtered.items,
+    meta: {
+      ...snapshot.meta,
+      image_recovery: recovered.summary,
+      image_filter: filtered.summary,
+    },
+  };
+}
+
 export async function revalidateWinningProductsCache(): Promise<{
   success: boolean;
   total: number;
@@ -501,8 +530,9 @@ export async function getWinningProductsList(params: {
   };
   meta: WinningSyncMeta;
 }> {
-  const snapshot = await getWinningProductsSnapshot();
-  const allItems = snapshot.items;
+  const visibleSnapshot = await getVisibleSheetWinningProducts();
+  const snapshot = { meta: visibleSnapshot.meta };
+  const allItems = visibleSnapshot.items;
 
   // Đếm thống kê tổng
   const totalAll = allItems.length;
@@ -592,9 +622,9 @@ export async function getWinningProductsList(params: {
   });
 
   const total = sorted.length;
-  const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 24, 1), 100);
   const pages = Math.ceil(total / limit) || 1;
+  const page = Math.min(Math.max(Number(params.page) || 1, 1), pages);
   const startIndex = (page - 1) * limit;
   const paginated = sorted.slice(startIndex, startIndex + limit);
 
@@ -603,7 +633,11 @@ export async function getWinningProductsList(params: {
     id: item.id,
     title: item.title,
     thumbnail: item.thumbnail,
+    thumbnail_r2: item.thumbnail_r2 || null,
     thumbnail_candidates: item.thumbnail_candidates,
+    image_recovery_status: item.image_recovery_status,
+    image_recovery_source: item.image_recovery_source,
+    image_recovery_reason: item.image_recovery_reason,
     price: item.price,
     ads_running_count: item.ads_running_count,
     duration_days: item.duration_days,
@@ -623,8 +657,7 @@ export async function getWinningProductsList(params: {
     platform_label: item.platform_label,
   }));
 
-  const recovered = await recoverWinningProductImages(basicItems);
-  const publicItems = recovered.items.map(({ image_recovery_ad_id, ads_spy_url, ...item }) => item);
+  const publicItems = basicItems.map(({ image_recovery_ad_id, ads_spy_url, ...item }) => item);
 
   return {
     items: publicItems,
@@ -644,7 +677,7 @@ export async function getWinningProductsList(params: {
       messenger_count: messengerCount,
       whatsapp_count: whatsappCount,
     },
-    meta: { ...snapshot.meta, image_recovery: recovered.summary },
+    meta: snapshot.meta,
   };
 }
 
@@ -666,7 +699,11 @@ export async function getWinningProductDetail(idOrSlug: string, titleHint?: stri
     allItems.find((item) => item.title.toLowerCase() === lowerSlug) ||
     null;
   if (!found) return null;
-  const recovered = await recoverWinningProductImages([found]);
-  const { image_recovery_ad_id, ...publicProduct } = recovered.items[0];
+  const recovered = await recoverWinningProductImages([{ ...found }]);
+  const product = recovered.items[0];
+  // Direct detail follows the same rule as the list: no usable image after
+  // recovery means the product is not user-visible (route returns 404).
+  if (!hasUsableWinningImage(product)) return null;
+  const { image_recovery_ad_id, ...publicProduct } = product;
   return publicProduct;
 }

@@ -1,5 +1,7 @@
 // Favorites system types and utilities
 
+import { hasUsableWinningImage } from '../winning-product-image'
+
 export type FavoriteType = 'video' | 'offer' | 'affiliate' | 'brand' | 'company' | 'facebook_ad' | 'winning_product'
 
 export interface FavoriteItem {
@@ -175,7 +177,7 @@ export const validateFavoriteData = (type: FavoriteType, data: any): boolean => 
       const facebookAdPageName = data.page_name || data.pageName || data.page || data.title || data.text || data.description
       return !!(facebookAdId && facebookAdPageName)
     case 'winning_product':
-      return !!(data?.title)
+      return !!(data?.title && hasUsableWinningImage(data))
     default:
       return false
   }
