@@ -21,26 +21,27 @@ export interface ChinaWinningProduct {
   sales_count: number;
   repurchase_rate: string;
   repurchase_percent: number;
-  sold_in_vn: boolean;
-  sold_in_vn_label: "Có" | "Không";
-  thumbnail: string;
+  sold_in_vn: boolean | null;
+  sold_in_vn_label: "Có" | "Có (ít)" | "Không" | "Chưa rõ";
+  sold_in_vn_level?: "normal" | "low" | "none" | "unknown";
+  thumbnail: string | null;
   price_cn: string;
   estimated_import_price: string;
   estimated_vn_price: string;
   scan_date: string;
   launch_time: string;
-  source_1688: string;
+  source_1688: string | null;
 }
 
 export interface WinningProduct {
   id: string;
   _id?: string;
   title: string;              // Tên Hàng
-  library_url?: string;       // Link Library
-  landing_url?: string;       // Link Landing
-  thumbnail?: string;         // Ảnh Sản Phẩm
-  thumbnail_r2?: string;
-  price?: string;             // Giá Sản Phẩm
+  library_url?: string | null; // Link Library (paid only)
+  landing_url?: string | null; // Link Landing (paid only)
+  thumbnail?: string | null;   // Ảnh Sản Phẩm
+  thumbnail_r2?: string | null;
+  price?: string | null;       // Giá Sản Phẩm
   ads_running_count?: number; // Bao Nhiêu ADS Chạy
   duration_days?: string;     // Tổng Số Ngày Chạy
   scan_date?: string;         // Ngày quét
@@ -49,9 +50,9 @@ export interface WinningProduct {
   country_code?: string | null; // Mã cờ ISO 2 chữ số (vd: 'vn', 'us', 'de') hoặc null nếu không rõ nước
   country_name?: string;
   country_flag?: string | null; // Emoji cờ hoặc null nếu không rõ nước
-  ads_spy_url?: string;       // Link Đến ADS SPY TOOL (nếu có)
+  ads_spy_url?: string | null; // Link Đến ADS SPY TOOL (paid only)
   page_name?: string;         // Tên PAGE
-  win_reason?: string;        // Lý do WIN
+  win_reason?: string | null; // Lý do WIN (paid only)
   platform_raw?: string;      // Dạng chạy gốc từ Sheet (vd: "Mess tin nhắn", "Landing", "Mess tin nhắn (WhatsApp)")
   platform_type?: ProductPlatformType; // Chuẩn hóa phân loại nền tảng
   platform_label?: string;    // Nhãn hiển thị giao diện ("Landing Page", "Messenger", "WhatsApp")
