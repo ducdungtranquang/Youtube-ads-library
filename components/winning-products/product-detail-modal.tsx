@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { toast } from "sonner";
 import {
@@ -35,6 +34,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import type { WinningProduct } from "@/types/winning-product";
+import { ProductImage } from "./product-image";
 
 interface ProductDetailModalProps {
   open: boolean;
@@ -56,14 +56,12 @@ export function ProductDetailModal({
   const [error, setError] = useState<string | null>(null);
   const [copiedTitle, setCopiedTitle] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
-  const [imageError, setImageError] = useState(false);
   const [flagError, setFlagError] = useState(false);
 
   const productId = product?.id || "";
   const productTitle = product?.title || "";
 
   useEffect(() => {
-    setImageError(false);
     setFlagError(false);
     setDetail(null);
     setError(null);
@@ -122,13 +120,17 @@ export function ProductDetailModal({
     library_url: normalizedLibraryUrl,
     landing_url: product?.landing_url || detail?.landing_url || "",
     thumbnail: product?.thumbnail || detail?.thumbnail || product?.thumbnail_r2 || detail?.thumbnail_r2 || "",
+    thumbnail_candidates: [
+      product?.thumbnail,
+      detail?.thumbnail,
+      product?.thumbnail_r2,
+      detail?.thumbnail_r2,
+      ...(product?.thumbnail_candidates || []),
+      ...(detail?.thumbnail_candidates || []),
+    ].filter(Boolean) as string[],
   };
   if (!display || (!display.title && !display.id)) return null;
 
-  const rawThumbnail = display.thumbnail;
-  const thumbnail = rawThumbnail && !imageError && !rawThumbnail.toLowerCase().includes("không lấy được")
-    ? rawThumbnail
-    : null;
 
   const countryCode = display.country_code;
   const hasCountryFlag = Boolean(countryCode && !flagError);
@@ -261,23 +263,18 @@ export function ProductDetailModal({
             {/* Cột trái (5 cột): Ảnh Sản Phẩm */}
             <div className="md:col-span-5 space-y-3">
               <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 shadow-inner">
-                {thumbnail ? (
-                  <Image
-                    src={thumbnail}
-                    alt={display.title || "Winning Product Thumbnail"}
-                    fill
-                    sizes="(max-width: 768px) 100vw, 400px"
-                    className="object-contain"
-                    onError={() => setImageError(true)}
-                    referrerPolicy="no-referrer"
-                    unoptimized
-                  />
-                ) : (
+                <ProductImage
+                  candidates={display.thumbnail_candidates || [display.thumbnail]}
+                  alt={display.title || "Winning Product Thumbnail"}
+                  className="absolute inset-0 h-full w-full object-contain"
+                  loading="eager"
+                  placeholder={(
                   <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-slate-900">
                     <ShoppingBag className="h-10 w-10 text-indigo-400 mb-2" />
                     <span className="text-xs font-semibold">Ảnh sản phẩm đang cập nhật</span>
                   </div>
-                )}
+                  )}
+                />
 
                 {/* Country Flag Overlay */}
                 {hasCountryFlag && (

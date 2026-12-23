@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import Image from "next/image";
 import {
   Flame,
   Clock,
@@ -21,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { FavoriteButton } from "@/components/favorite-button";
 import { getWinningProductFavoriteId } from "@/lib/favorites";
 import type { WinningProduct } from "@/types/winning-product";
+import { ProductImage } from "./product-image";
 
 interface ProductCardProps {
   product: WinningProduct;
@@ -39,13 +39,7 @@ export function ProductCard({
   winStatus,
   onCreateLanding,
 }: ProductCardProps) {
-  const [imageError, setImageError] = useState(false);
   const [flagError, setFlagError] = useState(false);
-
-  const rawThumbnail = product.thumbnail || product.thumbnail_r2;
-  const thumbnail = rawThumbnail && !imageError && !rawThumbnail.toLowerCase().includes("không lấy được")
-    ? rawThumbnail
-    : null;
 
   const safeLandingUrl =
     product.landing_url && /^https?:\/\//i.test(product.landing_url)
@@ -64,18 +58,15 @@ export function ProductCard({
       <div className="space-y-3">
         {/* Product Media Thumbnail Container */}
         <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl bg-slate-950 border border-slate-200/80">
-          {thumbnail ? (
-            <Image
-              src={thumbnail}
-              alt={product.title || "Winning Product Thumbnail"}
-              fill
-              sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-              className="object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
-              onError={() => setImageError(true)}
-              referrerPolicy="no-referrer"
-              unoptimized
-            />
-          ) : (
+          <ProductImage
+            candidates={[
+              product.thumbnail,
+              product.thumbnail_r2,
+              ...(product.thumbnail_candidates || []),
+            ]}
+            alt={product.title || "Winning Product Thumbnail"}
+            className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+            placeholder={(
             <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 to-slate-950 text-slate-400">
               <div className="h-10 w-10 rounded-full bg-slate-800 shadow-inner flex items-center justify-center border border-slate-700">
                 <ShoppingBag className="h-5 w-5 text-indigo-400" />
@@ -84,7 +75,8 @@ export function ProductCard({
                 {product.title || "Winning Product"}
               </span>
             </div>
-          )}
+            )}
+          />
 
           {/* 🚩 Country Flag Badge: Chỉ hiện khi có country_code rõ ràng, không rõ nước thì không hiện */}
           {hasCountryFlag && (

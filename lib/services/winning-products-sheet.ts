@@ -1,6 +1,7 @@
 import { WinningProductSortOption } from "../../types/winning-product";
 import { withAllCountryAdsLibraryUrl } from "../utils";
 import { placeholderToNull, safeHttpUrl } from "../winning-products-policy";
+import { winningImageCandidates } from "../winning-product-image";
 import {
   emptyDiagnostics,
   fetchWithTimeout,
@@ -34,6 +35,7 @@ export interface SheetWinningProduct {
   library_url: string | null; // Link Library
   landing_url: string | null; // Link Landing
   thumbnail: string | null;   // Ảnh Sản Phẩm
+  thumbnail_candidates: string[];
   price: string | null;       // Giá Sản Phẩm
   ads_running_count: number;  // Bao Nhiêu ADS Chạy
   duration_days: string;      // Tổng Số Ngày Chạy
@@ -364,7 +366,14 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
       : null;
     const pageName = (raw["Tên PAGE"] || "").trim();
     const scanDate = (raw["Ngày quét"] || "").trim();
-    const thumbnail = safeHttpUrl(raw["Ảnh Sản Phẩm"]);
+    // "Link Ảnh/Video" is usually a Facebook Library page (rejected by the
+    // image normalizer), but when a row contains a direct image/poster URL
+    // it becomes a useful fallback instead of being discarded.
+    const thumbnailCandidates = winningImageCandidates(
+      raw["Ảnh Sản Phẩm"],
+      raw["Link Ảnh/Video"]
+    );
+    const thumbnail = thumbnailCandidates[0] || null;
     if (!thumbnail) diagnostics.missing_thumbnail_rows += 1;
 
     items.push({
@@ -379,6 +388,7 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
       library_url: libraryUrl,
       landing_url: landingUrl,
       thumbnail,
+      thumbnail_candidates: thumbnailCandidates,
       price: placeholderToNull(raw["Giá Sản Phẩm"]),
       ads_running_count: adsCount,
       duration_days: (raw["Tổng Số Ngày Chạy"] || "").trim(),
@@ -583,6 +593,7 @@ export async function getWinningProductsList(params: {
     id: item.id,
     title: item.title,
     thumbnail: item.thumbnail,
+    thumbnail_candidates: item.thumbnail_candidates,
     price: item.price,
     ads_running_count: item.ads_running_count,
     duration_days: item.duration_days,

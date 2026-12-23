@@ -5,6 +5,7 @@ import {
 } from "../../types/winning-product";
 import { parsePriceValue, parseScanDate } from "./winning-products-sheet";
 import { parseSoldInVn, placeholderToNull, safeHttpUrl } from "../winning-products-policy";
+import { winningImageCandidates } from "../winning-product-image";
 import {
   columnLetter,
   decodeXmlEntities,
@@ -153,15 +154,40 @@ export function extractImageFormulaMapFromXml(
   colLetter: string
 ): Map<number, string> {
   const map = new Map<number, string>();
-  const regex = new RegExp(
-    `<c r="${colLetter}(\\d+)"[^>]*>[\\s\\S]*?<f[^>]*>IMAGE\\((?:&quot;|")([\\s\\S]*?)(?:&quot;|")(?:,|\\))`,
+  // Match one complete cell at a time. The previous lazy regex could start
+  // at the header cell and consume the first product row, and it could not
+  // expand array formulas at all.
+  const cellRegex = new RegExp(
+    `<c r="${colLetter}(\\d+)"[^>]*(?<!/)>([\\s\\S]*?)</c>`,
     "g"
   );
-  for (const match of xml.matchAll(regex)) {
-    const rowNum = parseInt(match[1], 10);
-    const rawUrl = decodeXmlEntities(match[2]).trim();
-    const safe = safeHttpUrl(rawUrl);
-    if (!isNaN(rowNum) && safe) map.set(rowNum, safe);
+  for (const cell of xml.matchAll(cellRegex)) {
+    const rowNum = parseInt(cell[1], 10);
+    const body = cell[2];
+    const formula = body.match(/<f\b([^>]*)>([\s\S]*?)<\/f>/);
+    if (!formula || isNaN(rowNum)) continue;
+
+    const urls = [...formula[2].matchAll(/IMAGE\((?:&quot;|")([\s\S]*?)(?:&quot;|")(?:,|\))/g)]
+      .map((match) => safeHttpUrl(decodeXmlEntities(match[1]).trim()))
+      .filter((url): url is string => Boolean(url));
+    if (urls.length === 0) continue;
+
+    // Google Sheets exports a filled range such as
+    // E503:E552 = VSTACK(IMAGE(...), IMAGE(...), ...) as ONE array formula
+    // in E503; E504:E552 are empty cells. Expand it row-by-row. This was
+    // hiding 50 China thumbnails.
+    const ref = attr(formula[1], "ref");
+    const refMatch = ref?.match(new RegExp(`^${colLetter}(\\d+):${colLetter}(\\d+)$`));
+    if (refMatch) {
+      const startRow = parseInt(refMatch[1], 10);
+      const endRow = parseInt(refMatch[2], 10);
+      urls.forEach((url, index) => {
+        const targetRow = startRow + index;
+        if (targetRow <= endRow) map.set(targetRow, url);
+      });
+    } else {
+      map.set(rowNum, urls[0]);
+    }
   }
   return map;
 }
@@ -280,7 +306,11 @@ async function fetchAndParseChinaSheet(): Promise<ChinaWinningProductsSnapshot> 
     const sold = parseSoldInVn(idxSoldInVn >= 0 ? row[idxSoldInVn] : row[3]);
     const csvThumb = safeHttpUrl(idxThumb >= 0 ? row[idxThumb] : row[4]);
     // Map by original sheet row number: blank rows before this row cannot shift the image.
-    const thumbnail = csvThumb || imageFormulaMap.get(csvRow.rowNumber) || null;
+    const thumbnailCandidates = winningImageCandidates(
+      csvThumb,
+      imageFormulaMap.get(csvRow.rowNumber)
+    );
+    const thumbnail = thumbnailCandidates[0] || null;
     if (!thumbnail) diagnostics.missing_thumbnail_rows += 1;
 
     products.push({
@@ -294,6 +324,7 @@ async function fetchAndParseChinaSheet(): Promise<ChinaWinningProductsSnapshot> 
       sold_in_vn_label: sold.sold_in_vn_label,
       sold_in_vn_level: sold.sold_in_vn_level,
       thumbnail,
+      thumbnail_candidates: thumbnailCandidates,
       price_cn: placeholderToNull(idxPriceCn >= 0 ? row[idxPriceCn] : row[5]) || "Chưa rõ",
       estimated_import_price:
         placeholderToNull(idxImportPrice >= 0 ? row[idxImportPrice] : row[6]) || "Chưa rõ",

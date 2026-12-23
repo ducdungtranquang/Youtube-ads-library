@@ -25,6 +25,7 @@ export interface ChinaWinningProduct {
   sold_in_vn_label: "Có" | "Có (ít)" | "Không" | "Chưa rõ";
   sold_in_vn_level?: "normal" | "low" | "none" | "unknown";
   thumbnail: string | null;
+  thumbnail_candidates?: string[];
   price_cn: string;
   estimated_import_price: string;
   estimated_vn_price: string;
@@ -41,6 +42,7 @@ export interface WinningProduct {
   landing_url?: string | null; // Link Landing (paid only)
   thumbnail?: string | null;   // Ảnh Sản Phẩm
   thumbnail_r2?: string | null;
+  thumbnail_candidates?: string[];
   price?: string | null;       // Giá Sản Phẩm
   ads_running_count?: number; // Bao Nhiêu ADS Chạy
   duration_days?: string;     // Tổng Số Ngày Chạy
