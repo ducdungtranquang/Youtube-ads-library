@@ -102,7 +102,7 @@ export function ChinaProductDetailModal({
               loading="eager"
               placeholder={(
             <div className="flex h-40 w-full items-center justify-center text-sm font-medium text-slate-500">
-              Ảnh đang được cập nhật
+              {product.title || "Ảnh đang được cập nhật"}
             </div>
               )}
             />

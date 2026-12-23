@@ -42,6 +42,21 @@ export function normalizeWinningImageUrl(value: unknown): string | null {
   if ((host === "facebook.com" || host.endsWith(".facebook.com")) && (path === "/" || path === "")) {
     return null;
   }
+  // Known empty/non-image endpoints observed in the Sheet. Bing's
+  // R.* ?pid=ImgRaw URLs return HTTP 200 with a zero-byte text/plain body,
+  // which may not fire <img> error in every browser. Other Bing OIP/OIF
+  // thumbnails are valid and must be preserved. Lookaside crawler media
+  // returns an HTML interstitial, not image bytes.
+  if (
+    host === "th.bing.com" &&
+    /^\/th\/id\/R\./i.test(url.pathname) &&
+    (url.searchParams.get("pid") || "").toLowerCase() === "imgraw"
+  ) {
+    return null;
+  }
+  if (host === "lookaside.fbsbx.com" && path.startsWith("/lookaside/crawler/media")) {
+    return null;
+  }
   // Direct video files cannot be rendered by <img>; a poster candidate, when
   // present, is handled by the caller.
   if (/\.(mp4|mov|webm|m4v)$/i.test(path)) return null;
@@ -106,4 +121,13 @@ export function firstWinningImageUrl(
   ...values: Array<string | null | undefined>
 ): string | null {
   return winningImageCandidates(...values)[0] || null;
+}
+
+/** Empty HTTP 200 responses can decode as a 0x0 image instead of erroring. */
+export function hasUsableWinningImageDimensions(
+  naturalWidth: number,
+  naturalHeight: number
+): boolean {
+  return Number.isFinite(naturalWidth) && Number.isFinite(naturalHeight) &&
+    naturalWidth > 0 && naturalHeight > 0;
 }

@@ -81,6 +81,25 @@ check('image candidates reject Library HTML, upgrade http fallback, dedupe', () 
   assert.equal(image.normalizeWinningImageUrl('https://hn.bephoa.vn/assets/mon-an/thumbs/a.jpg'), 'https://hn.bephoa.vn/assets/mon-an/thumbs/a.jpg');
   assert.equal(policy.safeHttpUrl('https://pdpgenerator-cdn.amorepacific.com/gen/assets/a.png'), 'https://pdpgenerator-cdn.amorepacific.com/gen/assets/a.png');
 });
+check('empty Bing ImgRaw and Lookaside HTML are rejected, valid Bing kept', () => {
+  assert.equal(image.normalizeWinningImageUrl('https://th.bing.com/th/id/R.a62c298f93142fd5cf3e31f0a237286d?pid=ImgRaw&r=0'), null);
+  assert.equal(image.normalizeWinningImageUrl('https://lookaside.fbsbx.com/lookaside/crawler/media/?media_id=1'), null);
+  assert.equal(
+    image.normalizeWinningImageUrl('https://th.bing.com/th/id/OIP.abc?w=223&h=229&pid=1.7'),
+    'https://th.bing.com/th/id/OIP.abc?w=223&h=229&pid=1.7'
+  );
+  assert.deepEqual(
+    image.winningImageCandidates(
+      'https://th.bing.com/th/id/R.dead?pid=ImgRaw&r=0',
+      'https://content.pancake.vn/web-media-264//a-w:750-h:750.jpg'
+    ),
+    ['https://content.pancake.vn/web-media-264//a-w:750-h:750.jpg',
+     'https://content.pancake.vn/web-media-264/a-w:750-h:750.jpg']
+  );
+  assert.equal(image.hasUsableWinningImageDimensions(0, 0), false);
+  assert.equal(image.hasUsableWinningImageDimensions(750, 0), false);
+  assert.equal(image.hasUsableWinningImageDimensions(750, 750), true);
+});
 check('China VSTACK array IMAGE formula expands to every row', () => {
   const xml = [
     '<c r="E1" t="s"><v>0</v></c>',
