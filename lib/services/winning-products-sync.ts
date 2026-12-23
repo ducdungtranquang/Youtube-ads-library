@@ -29,6 +29,12 @@ export interface WinningSyncMeta {
   stale: boolean;
   refresh_error: string | null;
   diagnostics: WinningSyncDiagnostics;
+  image_recovery?: {
+    attempted: number;
+    recovered: number;
+    failed: number;
+    reasons: Record<string, number>;
+  };
 }
 
 export function emptyDiagnostics(): WinningSyncDiagnostics {

@@ -6,6 +6,7 @@ const sync = require('../.tmp-winning-tests/lib/services/winning-products-sync.j
 const china = require('../.tmp-winning-tests/lib/services/china-winning-products-sheet.js');
 const main = require('../.tmp-winning-tests/lib/services/winning-products-sheet.js');
 const image = require('../.tmp-winning-tests/lib/winning-product-image.js');
+const recovery = require('../.tmp-winning-tests/lib/services/winning-image-recovery.js');
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
@@ -203,6 +204,59 @@ await acheck('fetchWithTimeout aborts slow sheet fetch', async () => {
   });
   await assert.rejects(() => sync.fetchWithTimeout('https://example.test', {}, 10), /timed out/);
   global.fetch = originalFetch;
+});
+
+
+// Image recovery: dead Bing rows from Bryan screenshot.
+await acheck('dead Bing thumbnail recovers backend R2 by ad ID; backend miss stays placeholder', async () => {
+  recovery.clearWinningImageRecoveryCacheForTests();
+  const calls = [];
+  const mockFetch = async (url, init) => {
+    calls.push(String(url));
+    assert.equal(init.headers['x-fb-internal-token'], 'test-token');
+    if (String(url).includes('/api/ads/detail/1721470405985570')) {
+      return { status:200, json: async()=>({success:true,data:{ad_archive_id:'1721470405985570',page_name:'Nhím Xinh Shop',thumbnail_r2:'https://pub-0a8bd04b515a4259b608a0d2478ee892.r2.dev/thumbnails/6796a2465b675be2a0aba1800503db7e.jpg'}}) };
+    }
+    if (String(url).includes('/api/ads/detail/1489994902462624')) {
+      return { status:404, json: async()=>({success:false}) };
+    }
+    if (String(url).includes('/api/ads/search')) {
+      return { status:200, json: async()=>({success:true,data:[]}) };
+    }
+    throw new Error('unexpected '+url);
+  };
+  const items = [
+    { title:'Áo dài Tết mẹ và bé gấm Thọ', page_name:'Váy đầm công chúa giá xưởng Thơ Lê', library_url:'https://www.facebook.com/ads/library/?id=1489994902462624', thumbnail:null, thumbnail_candidates:[] },
+    { title:'Bộ len lông thỏ cho bé', page_name:'Nhím Xinh Shop', library_url:'https://www.facebook.com/ads/library/?id=1721470405985570', thumbnail:null, thumbnail_candidates:[] },
+  ];
+  const out = await recovery.recoverWinningProductImages(items, {fetchFn:mockFetch, baseUrl:'https://api.test', token:'test-token'});
+  assert.equal(out.items[0].thumbnail, null);
+  assert.equal(out.items[0].image_recovery_status, 'failed');
+  assert.equal(out.items[0].image_recovery_reason, 'backend_search_not_found');
+  assert.match(out.items[1].thumbnail_r2, /r2\.dev\/thumbnails\//);
+  assert.equal(out.items[1].image_recovery_status, 'recovered');
+  assert.equal(out.items[1].image_recovery_source, 'backend_detail');
+  assert.deepEqual(out.summary, {attempted:2,recovered:1,failed:1,reasons:{backend_search_not_found:1}});
+  const callCount = calls.length;
+  const cached = await recovery.recoverWinningProductImages(items, {fetchFn:mockFetch, baseUrl:'https://api.test', token:'test-token'});
+  assert.equal(calls.length, callCount);
+  assert.equal(cached.summary.recovered, 1);
+  const teaser = policy.redactWinningProductForTeaser({...out.items[1], landing_url:'https://landing.test', ads_spy_url:'https://spy.test', win_reason:'secret'});
+  assert.equal(teaser.library_url, null);
+  assert.equal(teaser.landing_url, null);
+  assert.match(teaser.thumbnail_r2, /r2\.dev/);
+});
+await acheck('image recovery timeout is diagnostics, not thrown; parse ID from media link', async () => {
+  recovery.clearWinningImageRecoveryCacheForTests();
+  assert.equal(recovery.parseAdArchiveId('https://www.facebook.com/ads/library/?id=1489994902462624'), '1489994902462624');
+  const slowFetch = (_url, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), {name:'AbortError'})));
+  });
+  const out = await recovery.recoverWinningProductImages([
+    {title:'Slow', page_name:'Page', image_recovery_ad_id:'12345678', thumbnail:null, thumbnail_candidates:[]},
+  ], {fetchFn:slowFetch, baseUrl:'https://api.test', token:'test-token', timeoutMs:10});
+  assert.equal(out.items[0].image_recovery_status, 'failed');
+  assert.match(out.items[0].image_recovery_reason, /timeout/);
 });
 
 console.log(`\n${passed} checks passed`);

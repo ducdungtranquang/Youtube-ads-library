@@ -3,6 +3,11 @@ import { withAllCountryAdsLibraryUrl } from "../utils";
 import { placeholderToNull, safeHttpUrl } from "../winning-products-policy";
 import { winningImageCandidates } from "../winning-product-image";
 import {
+  parseAdArchiveId,
+  recoverWinningProductImages,
+  type WinningImageRecoveryFields,
+} from "./winning-image-recovery";
+import {
   emptyDiagnostics,
   fetchWithTimeout,
   parseCSVRows,
@@ -29,8 +34,10 @@ function buildStableProductId(parts: Array<string | undefined>): string {
  * URL: https://docs.google.com/spreadsheets/d/1caTdmpu0CdJ6xVMJjDq3WtRrFDCzBp4MwvluayokQhM/edit
  */
 
-export interface SheetWinningProduct {
+export interface SheetWinningProduct extends WinningImageRecoveryFields {
   id: string;
+  /** Internal only: parsed from Link Library / Link Ảnh/Video for image recovery. Stripped before API responses. */
+  image_recovery_ad_id?: string | null;
   title: string;              // Tên Hàng
   library_url: string | null; // Link Library
   landing_url: string | null; // Link Landing
@@ -369,6 +376,7 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
     // "Link Ảnh/Video" is usually a Facebook Library page (rejected by the
     // image normalizer), but when a row contains a direct image/poster URL
     // it becomes a useful fallback instead of being discarded.
+    const mediaUrl = safeHttpUrl(raw["Link Ảnh/Video"]);
     const thumbnailCandidates = winningImageCandidates(
       raw["Ảnh Sản Phẩm"],
       raw["Link Ảnh/Video"]
@@ -388,7 +396,9 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
       library_url: libraryUrl,
       landing_url: landingUrl,
       thumbnail,
+      thumbnail_r2: null,
       thumbnail_candidates: thumbnailCandidates,
+      image_recovery_ad_id: parseAdArchiveId(rawLibraryUrl, mediaUrl),
       price: placeholderToNull(raw["Giá Sản Phẩm"]),
       ads_running_count: adsCount,
       duration_days: (raw["Tổng Số Ngày Chạy"] || "").trim(),
@@ -606,13 +616,18 @@ export async function getWinningProductsList(params: {
     page_name: item.page_name,
     landing_url: item.landing_url,
     library_url: item.library_url,
+    ads_spy_url: item.ads_spy_url,
+    image_recovery_ad_id: item.image_recovery_ad_id || null,
     platform_raw: item.platform_raw,
     platform_type: item.platform_type,
     platform_label: item.platform_label,
   }));
 
+  const recovered = await recoverWinningProductImages(basicItems);
+  const publicItems = recovered.items.map(({ image_recovery_ad_id, ads_spy_url, ...item }) => item);
+
   return {
-    items: basicItems,
+    items: publicItems,
     pagination: {
       total,
       page,
@@ -629,7 +644,7 @@ export async function getWinningProductsList(params: {
       messenger_count: messengerCount,
       whatsapp_count: whatsappCount,
     },
-    meta: snapshot.meta,
+    meta: { ...snapshot.meta, image_recovery: recovered.summary },
   };
 }
 
@@ -643,11 +658,15 @@ export async function getWinningProductDetail(idOrSlug: string, titleHint?: stri
   const lowerSlug = cleanId.toLowerCase();
   const cleanTitle = (titleHint || "").trim().toLowerCase();
 
-  const foundById = allItems.find((item) => item.id === cleanId);
-  if (foundById) return foundById;
-  if (cleanTitle) {
-    const foundByTitle = allItems.find((item) => item.title.toLowerCase() === cleanTitle);
-    if (foundByTitle) return foundByTitle;
-  }
-  return allItems.find((item) => item.title.toLowerCase() === lowerSlug) || null;
+  const found =
+    allItems.find((item) => item.id === cleanId) ||
+    (cleanTitle
+      ? allItems.find((item) => item.title.toLowerCase() === cleanTitle)
+      : undefined) ||
+    allItems.find((item) => item.title.toLowerCase() === lowerSlug) ||
+    null;
+  if (!found) return null;
+  const recovered = await recoverWinningProductImages([found]);
+  const { image_recovery_ad_id, ...publicProduct } = recovered.items[0];
+  return publicProduct;
 }

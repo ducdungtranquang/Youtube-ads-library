@@ -43,6 +43,9 @@ export interface WinningProduct {
   thumbnail?: string | null;   // Ảnh Sản Phẩm
   thumbnail_r2?: string | null;
   thumbnail_candidates?: string[];
+  image_recovery_status?: "not_needed" | "recovered" | "failed";
+  image_recovery_source?: "backend_detail" | "backend_search" | null;
+  image_recovery_reason?: string | null;
   price?: string | null;       // Giá Sản Phẩm
   ads_running_count?: number; // Bao Nhiêu ADS Chạy
   duration_days?: string;     // Tổng Số Ngày Chạy
