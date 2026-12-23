@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { supabase } from '@/lib/supabase'
 import { FavoritesService, AddFavoriteRequest } from '@/lib/favorites'
+import { getWinningAccess } from '@/lib/winning-products-access'
+import { sanitizeWinningFavoriteData, WINNING_PRIVATE_CACHE_HEADERS } from '@/lib/winning-products-policy'
+
+export const dynamic = 'force-dynamic'
 
 // GET /api/favorites - Get user's favorites
 export async function GET(request: NextRequest) {
@@ -23,14 +27,21 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const result = await FavoritesService.getFavorites(
-      user.id,
-      type as any,
-      page,
-      limit
+    const [result, access] = await Promise.all([
+      FavoritesService.getFavorites(user.id, type as any, page, limit),
+      getWinningAccess(request),
+    ])
+    // Stored item_data may contain paid links from when the user was Unlimited.
+    // Re-redact on every read according to the current plan.
+    const favorites = result.favorites.map((favorite: any) =>
+      favorite.item_type === 'winning_product'
+        ? { ...favorite, item_data: sanitizeWinningFavoriteData(favorite.item_data || {}, access.paid) }
+        : favorite
     )
-
-    return NextResponse.json(result)
+    return NextResponse.json(
+      { ...result, favorites },
+      { headers: WINNING_PRIVATE_CACHE_HEADERS }
+    )
 
   } catch (error) {
     console.error('Error fetching favorites:', error)
@@ -59,13 +70,21 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const favorite = await FavoritesService.addFavorite(user.id, body)
+    const access = await getWinningAccess(request)
+    const safeBody =
+      body.item_type === 'winning_product'
+        ? { ...body, item_data: sanitizeWinningFavoriteData(body.item_data || {}, access.paid) }
+        : body
+    const favorite = await FavoritesService.addFavorite(user.id, safeBody)
 
-    return NextResponse.json({ 
-      success: true, 
-      favorite,
-      message: 'Đã thêm vào danh sách yêu thích' 
-    })
+    return NextResponse.json(
+      {
+        success: true,
+        favorite,
+        message: 'Đã thêm vào danh sách yêu thích',
+      },
+      { headers: WINNING_PRIVATE_CACHE_HEADERS }
+    )
 
   } catch (error: any) {
     console.error('Error adding favorite:', error)
