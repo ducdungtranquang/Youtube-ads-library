@@ -33,7 +33,7 @@ import {
   MessageCircle,
   MessageSquare,
 } from "lucide-react";
-import type { WinningProduct } from "@/types/winning-product";
+import type { ProductDetail, WinningProduct } from "@/types/winning-product";
 import { ProductImage } from "./product-image";
 
 interface ProductDetailModalProps {
@@ -51,7 +51,7 @@ export function ProductDetailModal({
   isUnlimited = false,
   onUpgrade,
 }: ProductDetailModalProps) {
-  const [detail, setDetail] = useState<WinningProduct | null>(null);
+  const [detail, setDetail] = useState<ProductDetail | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copiedTitle, setCopiedTitle] = useState(false);
@@ -127,6 +127,14 @@ export function ProductDetailModal({
       detail?.thumbnail_r2,
       ...(product?.thumbnail_candidates || []),
       ...(detail?.thumbnail_candidates || []),
+      ...((detail?.top_ads || []).flatMap((ad) => [
+        ad.thumbnail_r2,
+        ...(ad.images || []).flatMap((image) => [
+          image.resized_image_url,
+          image.original_image_url,
+        ]),
+        ...(ad.videos || []).map((video) => video.thumbnail_url),
+      ])),
     ].filter(Boolean) as string[],
   };
   if (!display || (!display.title && !display.id)) return null;
@@ -271,7 +279,7 @@ export function ProductDetailModal({
                   placeholder={(
                   <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-slate-900">
                     <ShoppingBag className="h-10 w-10 text-indigo-400 mb-2" />
-                    <span className="text-xs font-semibold">Ảnh sản phẩm đang cập nhật</span>
+                    <span className="text-xs font-semibold">{display.title || "Ảnh sản phẩm đang cập nhật"}</span>
                   </div>
                   )}
                 />
