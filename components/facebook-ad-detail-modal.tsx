@@ -53,6 +53,7 @@ import { getIndustryLabel } from "@/lib/constants/industries";
 import { isFacebookAdActive } from "@/lib/facebook-ad-status";
 import { withAllCountryAdsLibraryUrl } from "@/lib/utils";
 import { useLanguage } from "@/contexts/language-context";
+import { AdsReferenceNote } from "@/components/ads-spy/ads-reference-note";
 
 // Helper map scaling level sang nhãn chuẩn
 const formatScalingLevel = (level: string | null | undefined, isZh: boolean): string => {
@@ -1198,6 +1199,8 @@ export function FacebookAdDetailModal({
                         </div>
                       </div>
                     )}
+
+                    <AdsReferenceNote variant="compact" />
                   </div>
 
                   {/* THÔNG SỐ KỸ THUẬT & CHIẾN DỊCH */}

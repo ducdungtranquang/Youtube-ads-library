@@ -14,6 +14,7 @@ import {
   Globe, FileText, ChevronDown, ChevronUp, Link2, Loader2
 } from "lucide-react"
 import { useVideoDetails } from "@/hooks/use-video-details"
+import { AdsReferenceNote } from "@/components/ads-spy/ads-reference-note"
 import { toast } from "sonner"
 import { VideoFavoriteData } from "@/lib/favorites"
 
@@ -839,6 +840,8 @@ export function VideoDetailModal({ open, onOpenChange, video, onCompanyClick, on
                     <p className="text-[10px] text-purple-700 font-medium mt-0.5">Lượt tiếp cận video</p>
                   </div>
                 </div>
+
+                <AdsReferenceNote variant="compact" />
 
                 {/* Timeline Card */}
                 <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3.5 shadow-2xs">

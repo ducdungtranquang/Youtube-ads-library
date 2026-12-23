@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { AdsSpyFilterPanel } from "@/components/ads-spy/ads-spy-filter-panel";
 import { AdsSpyResultsToolbar } from "@/components/ads-spy/ads-spy-results-toolbar";
+import { AdsReferenceNote } from "@/components/ads-spy/ads-reference-note";
 import { FacebookAdsFilters } from "@/components/ads-spy/facebook-ads-filters";
 import { PresetTabs } from "@/components/ads-spy/preset-tabs";
 import { useSearchQuota } from "@/hooks/use-search-quota";
@@ -1657,6 +1658,8 @@ function FacebookAdsSearchContent({
                   </Button>
                 </div>
               </AdsSpyResultsToolbar>
+
+              <AdsReferenceNote />
 
               {loading ? (
                 <div className="mt-4">

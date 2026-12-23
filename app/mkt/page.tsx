@@ -53,6 +53,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { AdsSpyFilterPanel } from "@/components/ads-spy/ads-spy-filter-panel";
 import { AdsSpyResultsToolbar } from "@/components/ads-spy/ads-spy-results-toolbar";
 import { AdsSpyHero } from "@/components/ads-spy/ads-spy-hero";
+import { AdsReferenceNote } from "@/components/ads-spy/ads-reference-note";
 import { YoutubeAdsFilters } from "@/components/ads-spy/youtube-ads-filters";
 import { useSearchQuota } from "@/hooks/use-search-quota";
 import { SearchQuotaBadge } from "@/components/search-quota-badge";
@@ -819,6 +820,8 @@ function MKTPageContent() {
                   </div>
                 </div>
               </AdsSpyResultsToolbar>
+
+              <AdsReferenceNote className="mb-4" />
 
               <Tabs
                 value={activeTab}
