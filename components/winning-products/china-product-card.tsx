@@ -57,7 +57,7 @@ export function ChinaProductCard({
           placeholder={(
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
             <ShoppingBag className="h-9 w-9 text-indigo-300" />
-            <span className="px-4 text-center text-[11px] font-medium">Ảnh đang được cập nhật</span>
+            <span className="px-4 text-center text-[11px] font-medium">{product.title || "Ảnh đang được cập nhật"}</span>
           </div>
           )}
         />
