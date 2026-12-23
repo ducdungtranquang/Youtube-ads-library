@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import type { ChinaWinningProduct } from "@/types/winning-product";
+import { ProductImage } from "./product-image";
 
 interface ChinaProductDetailModalProps {
   product: ChinaWinningProduct | null;
@@ -93,20 +94,19 @@ export function ChinaProductDetailModal({
 
         {/* Scrollable Body */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5">
-          {product.thumbnail ? (
-            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 max-h-72 flex items-center justify-center">
-              <img
-                src={product.thumbnail}
-                alt={product.title}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain max-h-72"
-              />
-            </div>
-          ) : (
-            <div className="flex h-40 items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-sm font-medium text-slate-500">
+          <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 max-h-72 flex items-center justify-center">
+            <ProductImage
+              candidates={[product.thumbnail, ...(product.thumbnail_candidates || [])]}
+              alt={product.title}
+              className="w-full h-full object-contain max-h-72"
+              loading="eager"
+              placeholder={(
+            <div className="flex h-40 w-full items-center justify-center text-sm font-medium text-slate-500">
               Ảnh đang được cập nhật
             </div>
-          )}
+              )}
+            />
+          </div>
 
           {/* Sales & Repurchase Metrics */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">

@@ -5,6 +5,7 @@ const policy = require('../.tmp-winning-tests/lib/winning-products-policy.js');
 const sync = require('../.tmp-winning-tests/lib/services/winning-products-sync.js');
 const china = require('../.tmp-winning-tests/lib/services/china-winning-products-sheet.js');
 const main = require('../.tmp-winning-tests/lib/services/winning-products-sheet.js');
+const image = require('../.tmp-winning-tests/lib/winning-product-image.js');
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
@@ -60,6 +61,38 @@ check('worksheet resolved by gid/sheetId, not sheet1 assumption', () => {
   const wb = '<workbook><sheets><sheet name="A" sheetId="0" r:id="rId1"/><sheet name="B" sheetId="123" r:id="rId2"/></sheets></workbook>';
   const rels = '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="worksheets/sheet9.xml"/></Relationships>';
   assert.deepEqual(china.resolveWorksheetPath(wb, rels, '123'), {path:'xl/worksheets/sheet9.xml',fallback:false});
+});
+
+// Product image URL normalization / fallback candidates
+check('Pancake double-slash colon URL preserved, single-slash is fallback', () => {
+  const url = 'https://content.pancake.vn/web-media-264//14/00/b9/ea/758d156c315a050a744ee786242f42df6ad8dedad5bc10bdeb373e57-w:750-h:750-l:62265-t:image/jpeg.jpg';
+  const candidates = image.winningImageCandidates(url);
+  assert.equal(candidates[0], url);
+  assert.equal(candidates[1], url.replace('/web-media-264//','/web-media-264/'));
+});
+check('image candidates reject Library HTML, upgrade http fallback, dedupe', () => {
+  assert.deepEqual(image.winningImageCandidates('https://www.facebook.com/ads/library/?id=1'), []);
+  assert.deepEqual(
+    image.winningImageCandidates('http://img.test/a.jpg?x=1&amp;y=2','http://img.test/a.jpg?x=1&y=2'),
+    ['http://img.test/a.jpg?x=1&y=2','https://img.test/a.jpg?x=1&y=2']
+  );
+  assert.equal(image.normalizeWinningImageUrl('//cdn.test/a.jpg'), 'https://cdn.test/a.jpg');
+  assert.equal(image.normalizeWinningImageUrl('https://cdn.test/a.mp4'), null);
+  assert.equal(image.normalizeWinningImageUrl('https://hn.bephoa.vn/assets/mon-an/thumbs/a.jpg'), 'https://hn.bephoa.vn/assets/mon-an/thumbs/a.jpg');
+  assert.equal(policy.safeHttpUrl('https://pdpgenerator-cdn.amorepacific.com/gen/assets/a.png'), 'https://pdpgenerator-cdn.amorepacific.com/gen/assets/a.png');
+});
+check('China VSTACK array IMAGE formula expands to every row', () => {
+  const xml = [
+    '<c r="E1" t="s"><v>0</v></c>',
+    '<c r="E2"><f>IMAGE(&quot;https://img.test/first.jpg&quot;)</f></c>',
+    '<c r="E3"><f t="array" ref="E3:E5">VSTACK(IMAGE(&quot;https://img.test/a.jpg&quot;),IMAGE(&quot;https://img.test/b.jpg&quot;),IMAGE(&quot;https://img.test/c.jpg&quot;))</f></c>',
+    '<c r="E4"/><c r="E5"/>',
+  ].join('');
+  const map = china.extractImageFormulaMapFromXml(xml, 'E');
+  assert.equal(map.get(2), 'https://img.test/first.jpg');
+  assert.equal(map.get(3), 'https://img.test/a.jpg');
+  assert.equal(map.get(4), 'https://img.test/b.jpg');
+  assert.equal(map.get(5), 'https://img.test/c.jpg');
 });
 
 // Refresh token + rate limiter
