@@ -65,13 +65,21 @@ export function ChinaProductDetailModal({
             <Badge className="bg-white/15 text-white border border-white/20 text-xs font-bold">
               🇨🇳 Hàng Win Trung Quốc
             </Badge>
-            {!product.sold_in_vn ? (
+            {product.sold_in_vn === false ? (
               <Badge className="bg-emerald-500 text-white border-0 text-xs font-bold">
                 ✨ Chưa bán tại Việt Nam
               </Badge>
-            ) : (
+            ) : product.sold_in_vn_level === "low" ? (
+              <Badge className="bg-orange-500 text-white border-0 text-xs font-bold">
+                🟠 Đã có ít tại Việt Nam
+              </Badge>
+            ) : product.sold_in_vn === true ? (
               <Badge className="bg-amber-500 text-white border-0 text-xs font-bold">
                 🔥 Đã có mặt tại Việt Nam
+              </Badge>
+            ) : (
+              <Badge className="bg-slate-500 text-white border-0 text-xs font-bold">
+                Chưa rõ tình trạng Việt Nam
               </Badge>
             )}
           </div>
@@ -85,7 +93,7 @@ export function ChinaProductDetailModal({
 
         {/* Scrollable Body */}
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6 space-y-5">
-          {product.thumbnail && (
+          {product.thumbnail ? (
             <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 max-h-72 flex items-center justify-center">
               <img
                 src={product.thumbnail}
@@ -93,6 +101,10 @@ export function ChinaProductDetailModal({
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain max-h-72"
               />
+            </div>
+          ) : (
+            <div className="flex h-40 items-center justify-center rounded-2xl border border-dashed border-slate-200 bg-slate-50 text-sm font-medium text-slate-500">
+              Ảnh đang được cập nhật
             </div>
           )}
 
@@ -166,7 +178,7 @@ export function ChinaProductDetailModal({
 
           {/* Market Status Note */}
           <div className="rounded-2xl bg-slate-50 border border-slate-200 p-4 flex items-start gap-3 text-xs text-slate-600">
-            {!product.sold_in_vn ? (
+            {product.sold_in_vn === false ? (
               <Sparkles className="h-4 w-4 text-emerald-600 shrink-0 mt-0.5" />
             ) : (
               <CheckCircle2 className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
@@ -176,9 +188,13 @@ export function ChinaProductDetailModal({
                 Tình trạng thị trường Việt Nam: {product.sold_in_vn_label}
               </p>
               <p className="leading-relaxed">
-                {!product.sold_in_vn
+                {product.sold_in_vn === false
                   ? "Sản phẩm này hiện chưa phổ biến tại Việt Nam nhưng đang có lượt bán tốt tại Trung Quốc — cơ hội rất tốt để test sớm và chiếm lĩnh thị trường."
-                  : "Sản phẩm đã có người bán tại Việt Nam và có nhu cầu thực tế. Bạn có thể kiểm tra quảng cáo của đối thủ trên Facebook Ads để tối ưu creative."}
+                  : product.sold_in_vn_level === "low"
+                    ? "Sản phẩm đã xuất hiện ít tại Việt Nam; thị trường còn mới nhưng cần kiểm tra thêm đối thủ trước khi test."
+                    : product.sold_in_vn === true
+                      ? "Sản phẩm đã có người bán tại Việt Nam và có nhu cầu thực tế. Bạn có thể kiểm tra quảng cáo của đối thủ trên Facebook Ads để tối ưu creative."
+                      : "Chưa xác định được tình trạng bán tại Việt Nam từ dữ liệu nguồn."}
               </p>
               {product.scan_date && (
                 <p className="text-[11px] text-slate-400">

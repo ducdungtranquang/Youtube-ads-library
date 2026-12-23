@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAllSheetWinningProducts } from "@/lib/services/winning-products-sheet";
 import { getAllChinaWinningProducts } from "@/lib/services/china-winning-products-sheet";
+import { getWinningAccess } from "@/lib/winning-products-access";
+import { WINNING_PRIVATE_CACHE_HEADERS } from "@/lib/winning-products-policy";
+
+export const dynamic = "force-dynamic";
 
 interface CheckWinItem {
   id: string;
@@ -11,11 +15,21 @@ interface CheckWinItem {
 
 export async function POST(request: NextRequest) {
   try {
+    const access = await getWinningAccess(request);
+    if (!access.authenticated) {
+      return NextResponse.json(
+        { success: false, code: "UNAUTHORIZED", message: "Vui lòng đăng nhập.", statuses: {} },
+        { status: 401, headers: WINNING_PRIVATE_CACHE_HEADERS }
+      );
+    }
     const body = await request.json();
-    const items: CheckWinItem[] = Array.isArray(body?.items) ? body.items : [];
+    const items: CheckWinItem[] = (Array.isArray(body?.items) ? body.items : []).slice(0, 100);
 
     if (items.length === 0) {
-      return NextResponse.json({ success: true, statuses: {} });
+      return NextResponse.json(
+        { success: true, statuses: {} },
+        { headers: WINNING_PRIVATE_CACHE_HEADERS }
+      );
     }
 
     const needAds = items.some((it) => it.product_kind !== "china");
@@ -62,12 +76,15 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, statuses });
+    return NextResponse.json(
+      { success: true, statuses },
+      { headers: WINNING_PRIVATE_CACHE_HEADERS }
+    );
   } catch (error) {
     console.error("[CheckWinStatusAPI] Error:", error);
     return NextResponse.json(
       { success: false, statuses: {} },
-      { status: 500 }
+      { status: 500, headers: WINNING_PRIVATE_CACHE_HEADERS }
     );
   }
 }

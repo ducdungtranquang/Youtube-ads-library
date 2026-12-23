@@ -7,7 +7,8 @@
     "dev": "next dev -p 3001",
     "lint": "next lint",
     "start": "next start",
-    "postbuild": "next-sitemap"
+    "postbuild": "next-sitemap",
+    "test:winning-critical": "rm -rf .tmp-winning-tests && npx tsc lib/winning-products-policy.ts lib/services/winning-products-sync.ts lib/services/winning-products-sheet.ts lib/services/china-winning-products-sheet.ts --outDir .tmp-winning-tests --module commonjs --target es2022 --moduleResolution node --esModuleInterop --skipLibCheck && node tests/winning-products-critical.test.mjs; code=$?; rm -rf .tmp-winning-tests; exit $code"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

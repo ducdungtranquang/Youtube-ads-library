@@ -1,5 +1,17 @@
-import { WinningProductSortOption } from "@/types/winning-product";
-import { withAllCountryAdsLibraryUrl } from "@/lib/utils";
+import { WinningProductSortOption } from "../../types/winning-product";
+import { withAllCountryAdsLibraryUrl } from "../utils";
+import { placeholderToNull, safeHttpUrl } from "../winning-products-policy";
+import {
+  emptyDiagnostics,
+  fetchWithTimeout,
+  parseCSVRows,
+  recordRejected,
+  sourceHash,
+  validateSheetConfig,
+  type WinningSyncMeta,
+} from "./winning-products-sync";
+
+export type { WinningSyncMeta } from "./winning-products-sync";
 
 function buildStableProductId(parts: Array<string | undefined>): string {
   const raw = parts.map((p) => (p || "").trim().toLowerCase()).join("|");
@@ -19,10 +31,10 @@ function buildStableProductId(parts: Array<string | undefined>): string {
 export interface SheetWinningProduct {
   id: string;
   title: string;              // Tên Hàng
-  library_url: string;        // Link Library
-  landing_url: string;        // Link Landing
-  thumbnail: string;          // Ảnh Sản Phẩm
-  price: string;              // Giá Sản Phẩm
+  library_url: string | null; // Link Library
+  landing_url: string | null; // Link Landing
+  thumbnail: string | null;   // Ảnh Sản Phẩm
+  price: string | null;       // Giá Sản Phẩm
   ads_running_count: number;  // Bao Nhiêu ADS Chạy
   duration_days: string;      // Tổng Số Ngày Chạy
   scan_date: string;          // Ngày quét
@@ -31,9 +43,9 @@ export interface SheetWinningProduct {
   country_code: string | null; // e.g. 'vn', 'us', 'de' hoặc null nếu không rõ nước
   country_name: string;
   country_flag: string | null; // emoji cờ hoặc null nếu không rõ nước
-  ads_spy_url: string;        // Link Đến ADS SPY TOOL (nếu có)
+  ads_spy_url: string | null; // Link Đến ADS SPY TOOL (nếu có)
   page_name: string;          // Tên PAGE
-  win_reason: string;         // Lý do WIN
+  win_reason: string | null; // Lý do WIN
   platform_raw: string;       // Dạng chạy gốc từ Sheet (vd: "Mess tin nhắn", "Landing", "Mess tin nhắn (WhatsApp)")
   platform_type: "LANDING" | "MESSENGER" | "WHATSAPP" | "OTHER";
   platform_label: string;     // "Landing Page", "Messenger", "WhatsApp", "Chưa rõ"
@@ -223,243 +235,220 @@ export function parsePriceValue(priceStr?: string): number {
   return 0;
 }
 
-// Hàm parse CSV chuẩn RFC 4180 xử lý chuỗi nhiều dòng và dấu ngoặc kép
+// Hàm parse CSV chuẩn RFC 4180. Bản nội bộ giữ số dòng gốc để diagnostics/map ảnh.
 export function parseCSV(text: string): string[][] {
-  const rows: string[][] = [];
-  let currentRow: string[] = [];
-  let currentCell = "";
-  let insideQuotes = false;
-
-  for (let i = 0; i < text.length; i++) {
-    const char = text[i];
-    const nextChar = text[i + 1];
-
-    if (char === '"') {
-      if (insideQuotes && nextChar === '"') {
-        currentCell += '"';
-        i++;
-      } else {
-        insideQuotes = !insideQuotes;
-      }
-    } else if (char === "," && !insideQuotes) {
-      currentRow.push(currentCell.trim());
-      currentCell = "";
-    } else if ((char === "\r" || char === "\n") && !insideQuotes) {
-      if (char === "\r" && nextChar === "\n") i++;
-      currentRow.push(currentCell.trim());
-      if (currentRow.some((c) => c.length > 0)) {
-        rows.push(currentRow);
-      }
-      currentRow = [];
-      currentCell = "";
-    } else {
-      currentCell += char;
-    }
-  }
-
-  if (currentCell || currentRow.length > 0) {
-    currentRow.push(currentCell.trim());
-    if (currentRow.some((c) => c.length > 0)) {
-      rows.push(currentRow);
-    }
-  }
-
-  return rows;
+  return parseCSVRows(text)
+    .filter((row) => !row.blank)
+    .map((row) => row.cells);
 }
 
-// Bộ nhớ đệm In-Memory cấp máy chủ (Server Cache) với cơ chế Stale-While-Revalidate
+export { parseCSVRows };
+
+// Bộ nhớ đệm in-memory một lớp. Response API là private/no-store; không chồng
+// thêm Next Data Cache/CDN public cho payload có dữ liệu trả phí.
 interface CacheStore {
   items: SheetWinningProduct[];
   lastFetchedAt: number;
-  isFetching: boolean;
+  sourceHash: string | null;
+  diagnostics: WinningSyncMeta["diagnostics"];
+  refreshError: string | null;
+  inflight: Promise<WinningProductsSnapshot> | null;
+}
+
+export interface WinningProductsSnapshot {
+  items: SheetWinningProduct[];
+  meta: WinningSyncMeta;
 }
 
 const globalForSheet = globalThis as unknown as {
-  winningProductsSheetCache?: CacheStore;
+  winningProductsSheetCacheV2?: CacheStore;
 };
 
 const cache: CacheStore =
-  globalForSheet.winningProductsSheetCache ||
-  (globalForSheet.winningProductsSheetCache = {
+  globalForSheet.winningProductsSheetCacheV2 ||
+  (globalForSheet.winningProductsSheetCacheV2 = {
     items: [],
     lastFetchedAt: 0,
-    isFetching: false,
+    sourceHash: null,
+    diagnostics: emptyDiagnostics(),
+    refreshError: null,
+    inflight: null,
   });
 
-const GOOGLE_SHEET_CSV_URL =
-  "https://docs.google.com/spreadsheets/d/1caTdmpu0CdJ6xVMJjDq3WtRrFDCzBp4MwvluayokQhM/export?format=csv";
-const CACHE_TTL_MS = 15 * 60 * 1000; // 15 phút (theo yêu cầu của user, Google Sheet cập nhật liên tục)
+const CACHE_TTL_MS = 15 * 60 * 1000;
+
+function sheetCsvUrl(): string {
+  const { id, gid } = validateSheetConfig(
+    process.env.WINNING_PRODUCTS_SHEET_ID || "1caTdmpu0CdJ6xVMJjDq3WtRrFDCzBp4MwvluayokQhM",
+    process.env.WINNING_PRODUCTS_SHEET_GID || "0"
+  );
+  return "https://docs.google.com/spreadsheets/d/" + id + "/export?format=csv&gid=" + gid;
+}
+
+function snapshotFromCache(stale: boolean): WinningProductsSnapshot {
+  return {
+    items: cache.items,
+    meta: {
+      synced_at: cache.lastFetchedAt ? new Date(cache.lastFetchedAt).toISOString() : null,
+      source_hash: cache.sourceHash,
+      stale,
+      refresh_error: cache.refreshError,
+      diagnostics: cache.diagnostics,
+    },
+  };
+}
 
 /**
- * Xóa toàn bộ bộ nhớ cache Winning Products ngay lập tức
+ * Đánh dấu cache hết hạn nhưng KHÔNG xóa dữ liệu cũ. Nếu refresh lỗi,
+ * stale fallback vẫn còn để phục vụ thay vì làm sập trang.
  */
 export function clearWinningProductsCache(): void {
-  cache.items = [];
   cache.lastFetchedAt = 0;
-  cache.isFetching = false;
 }
 
-async function fetchAndParseSheet(): Promise<SheetWinningProduct[]> {
-  try {
-    const res = await fetch(GOOGLE_SHEET_CSV_URL, {
-      method: "GET",
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AdsSpyTool/1.0",
-      },
-      next: { revalidate: 900 }, // Next.js ISR cache 15 phút (900s)
+async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
+  const res = await fetchWithTimeout(sheetCsvUrl(), {
+    method: "GET",
+    headers: {
+      "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AdsSpyTool/1.0",
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error("Google Sheets export returned status " + res.status);
+  }
+
+  const csvText = await res.text();
+  const rows = parseCSVRows(csvText);
+  const headerRow = rows.find((r) => r.cells.some((c) => c.includes("Tên Hàng")));
+  if (!headerRow) {
+    throw new Error("Không tìm thấy dòng tiêu đề 'Tên Hàng' trong Google Sheet");
+  }
+
+  const headers = headerRow.cells;
+  const diagnostics = emptyDiagnostics();
+  const items: SheetWinningProduct[] = [];
+
+  for (const row of rows) {
+    if (row.rowNumber <= headerRow.rowNumber) continue;
+    if (row.blank) {
+      diagnostics.blank_rows += 1;
+      continue;
+    }
+    diagnostics.source_rows += 1;
+    const raw: Record<string, string> = {};
+    headers.forEach((h, hIdx) => {
+      raw[h] = row.cells[hIdx] || "";
     });
 
-    if (!res.ok) {
-      throw new Error(`Google Sheets export returned status ${res.status}`);
+    const title = (raw["Tên Hàng"] || "").trim();
+    if (!title) {
+      recordRejected(diagnostics, row.rowNumber, ["missing_title"]);
+      continue;
     }
 
-    const csvText = await res.text();
-    const rows = parseCSV(csvText);
+    const country = resolveCountry(raw["Thị trường chạy"] || "");
+    const rawAds = raw["Bao Nhiêu ADS Chạy"] || "0";
+    const adsCount = parseInt(rawAds.replace(/\D/g, "") || "0", 10);
+    const rawPlatform =
+      raw["Dạng chạy"] ||
+      raw["Dạng Chạy"] ||
+      raw["Dạng chạy (Landing / Mess)"] ||
+      raw["Nền tảng"] ||
+      "";
+    const landingUrl = safeHttpUrl(raw["Link Landing"], { rejectFacebookRoot: true });
+    const platform = resolvePlatformType(rawPlatform, landingUrl || "");
+    const rawLibraryUrl = safeHttpUrl(raw["Link Library"]);
+    const libraryUrl = rawLibraryUrl
+      ? withAllCountryAdsLibraryUrl(rawLibraryUrl) || rawLibraryUrl
+      : null;
+    const pageName = (raw["Tên PAGE"] || "").trim();
+    const scanDate = (raw["Ngày quét"] || "").trim();
+    const thumbnail = safeHttpUrl(raw["Ảnh Sản Phẩm"]);
+    if (!thumbnail) diagnostics.missing_thumbnail_rows += 1;
 
-    // Tìm dòng tiêu đề chứa 'Tên Hàng'
-    const headerIndex = rows.findIndex((r) => r.some((c) => c.includes("Tên Hàng")));
-    if (headerIndex === -1) {
-      throw new Error("Không tìm thấy dòng tiêu đề 'Tên Hàng' trong Google Sheet");
-    }
-
-    const headers = rows[headerIndex];
-    const dataRows = rows.slice(headerIndex + 1);
-
-    const items: SheetWinningProduct[] = dataRows
-      .map((r, idx) => {
-        const raw: Record<string, string> = {};
-        headers.forEach((h, hIdx) => {
-          raw[h] = r[hIdx] || "";
-        });
-
-        const country = resolveCountry(raw["Thị trường chạy"] || "");
-        const rawAds = raw["Bao Nhiêu ADS Chạy"] || "0";
-        const adsCount = parseInt(rawAds.replace(/\D/g, "") || "0", 10);
-        const rawPlatform =
-          raw["Dạng chạy"] ||
-          raw["Dạng Chạy"] ||
-          raw["Dạng chạy (Landing / Mess)"] ||
-          raw["Nền tảng"] ||
-          "";
-        const platform = resolvePlatformType(rawPlatform, raw["Link Landing"] || "");
-
-        const title = (raw["Tên Hàng"] || "").trim();
-        const rawLibraryUrl = (raw["Link Library"] || "").trim();
-        const libraryUrl = withAllCountryAdsLibraryUrl(rawLibraryUrl) || rawLibraryUrl;
-        const landingUrl = (raw["Link Landing"] || "").trim();
-        const pageName = (raw["Tên PAGE"] || "").trim();
-        const scanDate = (raw["Ngày quét"] || "").trim();
-        const stableId = buildStableProductId([
-          rawLibraryUrl || landingUrl,
-          title,
-          pageName,
-          scanDate,
-          String(idx + 1),
-        ]);
-
-        return {
-          id: stableId,
-          title,
-          library_url: libraryUrl,
-          landing_url: landingUrl,
-          thumbnail: (raw["Ảnh Sản Phẩm"] || "").trim(),
-          price: (raw["Giá Sản Phẩm"] || "").trim(),
-          ads_running_count: adsCount,
-          duration_days: (raw["Tổng Số Ngày Chạy"] || "").trim(),
-          scan_date: scanDate,
-          market: (raw["Thị trường chạy"] || "").trim(),
-          market_type: (country.isVN ? "VN" : "GLOBAL") as "VN" | "GLOBAL",
-          country_code: country.code,
-          country_name: country.name,
-          country_flag: country.flag,
-          ads_spy_url: (raw["Link Đến ADS SPY TOOL (nếu có)"] || "").trim(),
-          page_name: pageName,
-          win_reason: (raw["Lý do WIN"] || "").trim(),
-          platform_raw: platform.raw,
-          platform_type: platform.type,
-          platform_label: platform.label,
-        };
-      })
-      .filter((item) => item.title.length > 0 && isValidThumbnailUrl(item.thumbnail));
-
-    return items;
-  } catch (error) {
-    console.error("[WinningProductsSheet] Error fetching sheet:", error);
-    // Nếu có cache cũ thì trả về cache cũ thay vì làm sập trang
-    if (cache.items.length > 0) {
-      return cache.items;
-    }
-    throw error;
+    items.push({
+      id: buildStableProductId([
+        rawLibraryUrl || landingUrl || undefined,
+        title,
+        pageName,
+        scanDate,
+        String(row.rowNumber),
+      ]),
+      title,
+      library_url: libraryUrl,
+      landing_url: landingUrl,
+      thumbnail,
+      price: placeholderToNull(raw["Giá Sản Phẩm"]),
+      ads_running_count: adsCount,
+      duration_days: (raw["Tổng Số Ngày Chạy"] || "").trim(),
+      scan_date: scanDate,
+      market: (raw["Thị trường chạy"] || "").trim(),
+      market_type: country.isVN ? "VN" : "GLOBAL",
+      country_code: country.code,
+      country_name: country.name,
+      country_flag: country.flag,
+      ads_spy_url: safeHttpUrl(raw["Link Đến ADS SPY TOOL (nếu có)"]),
+      page_name: pageName,
+      win_reason: placeholderToNull(raw["Lý do WIN"]),
+      platform_raw: platform.raw,
+      platform_type: platform.type,
+      platform_label: platform.label,
+    });
   }
+
+  diagnostics.accepted_rows = items.length;
+  cache.items = items;
+  cache.lastFetchedAt = Date.now();
+  cache.sourceHash = sourceHash([csvText]);
+  cache.diagnostics = diagnostics;
+  cache.refreshError = null;
+  return snapshotFromCache(false);
 }
 
-/**
- * Lấy toàn bộ danh sách sản phẩm với cơ chế Cache hiệu năng cao Stale-While-Revalidate
- */
-export async function getAllSheetWinningProducts(options?: { forceRefresh?: boolean }): Promise<SheetWinningProduct[]> {
-  const now = Date.now();
-  const isExpired = now - cache.lastFetchedAt > CACHE_TTL_MS;
-
-  // 1. Nếu yêu cầu forceRefresh: Bắt buộc gọi mới
-  if (options?.forceRefresh) {
-    cache.isFetching = true;
-    try {
-      const items = await fetchAndParseSheet();
-      cache.items = items;
-      cache.lastFetchedAt = Date.now();
-      return items;
-    } finally {
-      cache.isFetching = false;
-    }
-  }
-
-  // 2. Nếu đã có cache và chưa hết hạn: Trả về tức thì (< 1ms)
-  if (cache.items.length > 0 && !isExpired) {
-    return cache.items;
-  }
-
-  // 3. Stale-While-Revalidate: Nếu đã có cache cũ nhưng đã hết hạn:
-  // Trả về cache cũ NGAY LẬP TỨC để người dùng không phải chờ, đồng thời re-fetch ngầm trong background
-  if (cache.items.length > 0 && isExpired) {
-    if (!cache.isFetching) {
-      cache.isFetching = true;
-      fetchAndParseSheet()
-        .then((items) => {
-          cache.items = items;
-          cache.lastFetchedAt = Date.now();
-        })
-        .catch((err) => {
-          console.warn("[WinningProductsSheet] Background refresh failed, keeping existing cache:", err);
-        })
-        .finally(() => {
-          cache.isFetching = false;
-        });
-    }
-    return cache.items;
-  }
-
-  // 4. Lần đầu khởi động chưa có cache: Bắt buộc đợi fetch lần đầu
-  if (cache.isFetching && cache.items.length > 0) {
-    return cache.items;
-  }
-
-  cache.isFetching = true;
-  try {
-    const items = await fetchAndParseSheet();
-    cache.items = items;
-    cache.lastFetchedAt = Date.now();
-    return items;
-  } finally {
-    cache.isFetching = false;
-  }
+function refreshSingleFlight(): Promise<WinningProductsSnapshot> {
+  if (cache.inflight) return cache.inflight;
+  const promise = fetchAndParseSheet()
+    .catch((error: unknown) => {
+      const message = error instanceof Error ? error.message : String(error);
+      cache.refreshError = message;
+      console.error("[WinningProductsSheet] Refresh failed:", error);
+      if (cache.items.length > 0) return snapshotFromCache(true);
+      throw error;
+    })
+    .finally(() => {
+      if (cache.inflight === promise) cache.inflight = null;
+    });
+  cache.inflight = promise;
+  return promise;
 }
 
-/**
- * Cho phép kích hoạt xóa cache thủ công khi admin cập nhật Google Sheet mới
- */
-export async function revalidateWinningProductsCache(): Promise<{ success: boolean; total: number }> {
-  const items = await getAllSheetWinningProducts({ forceRefresh: true });
-  return { success: true, total: items.length };
+export async function getWinningProductsSnapshot(options?: {
+  forceRefresh?: boolean;
+}): Promise<WinningProductsSnapshot> {
+  const expired = Date.now() - cache.lastFetchedAt > CACHE_TTL_MS;
+  if (options?.forceRefresh) return refreshSingleFlight();
+  if (cache.items.length > 0 && !expired) return snapshotFromCache(false);
+  if (cache.items.length > 0 && expired) {
+    void refreshSingleFlight().catch(() => undefined);
+    return snapshotFromCache(true);
+  }
+  return refreshSingleFlight();
+}
+
+export async function getAllSheetWinningProducts(options?: {
+  forceRefresh?: boolean;
+}): Promise<SheetWinningProduct[]> {
+  return (await getWinningProductsSnapshot(options)).items;
+}
+
+export async function revalidateWinningProductsCache(): Promise<{
+  success: boolean;
+  total: number;
+  meta: WinningSyncMeta;
+}> {
+  const snapshot = await getWinningProductsSnapshot({ forceRefresh: true });
+  return { success: !snapshot.meta.refresh_error, total: snapshot.items.length, meta: snapshot.meta };
 }
 
 /**
@@ -490,9 +479,10 @@ export async function getWinningProductsList(params: {
     messenger_count: number;
     whatsapp_count: number;
   };
+  meta: WinningSyncMeta;
 }> {
-  const allRawItems = await getAllSheetWinningProducts();
-  const allItems = allRawItems.filter((i) => isValidThumbnailUrl(i.thumbnail));
+  const snapshot = await getWinningProductsSnapshot();
+  const allItems = snapshot.items;
 
   // Đếm thống kê tổng
   const totalAll = allItems.length;
@@ -563,13 +553,13 @@ export async function getWinningProductsList(params: {
       return (Number(a.id) || 0) - (Number(b.id) || 0);
     }
     if (sort === "price_desc") {
-      const priceB = parsePriceValue(b.price);
-      const priceA = parsePriceValue(a.price);
+      const priceB = parsePriceValue(b.price || undefined);
+      const priceA = parsePriceValue(a.price || undefined);
       return priceB - priceA;
     }
     if (sort === "price_asc") {
-      const priceA = parsePriceValue(a.price);
-      const priceB = parsePriceValue(b.price);
+      const priceA = parsePriceValue(a.price || undefined);
+      const priceB = parsePriceValue(b.price || undefined);
       if (priceA > 0 && priceB > 0) return priceA - priceB;
       if (priceA > 0 && priceB === 0) return -1;
       if (priceA === 0 && priceB > 0) return 1;
@@ -628,6 +618,7 @@ export async function getWinningProductsList(params: {
       messenger_count: messengerCount,
       whatsapp_count: whatsappCount,
     },
+    meta: snapshot.meta,
   };
 }
 
@@ -636,19 +627,16 @@ export async function getWinningProductsList(params: {
  * Hỗ trợ đối chiếu cả theo id hoặc titleHint để không bao giờ bị lệch sản phẩm
  */
 export async function getWinningProductDetail(idOrSlug: string, titleHint?: string): Promise<SheetWinningProduct | null> {
-  const allRawItems = await getAllSheetWinningProducts();
-  const allItems = allRawItems.filter((i) => isValidThumbnailUrl(i.thumbnail));
+  const allItems = await getAllSheetWinningProducts();
   const cleanId = (idOrSlug || "").trim();
   const lowerSlug = cleanId.toLowerCase();
   const cleanTitle = (titleHint || "").trim().toLowerCase();
 
-  // 1. Ưu tiên đối chiếu theo tên sản phẩm chính xác nếu có titleHint
+  const foundById = allItems.find((item) => item.id === cleanId);
+  if (foundById) return foundById;
   if (cleanTitle) {
     const foundByTitle = allItems.find((item) => item.title.toLowerCase() === cleanTitle);
     if (foundByTitle) return foundByTitle;
   }
-
-  // 2. Tìm theo id hoặc tên sản phẩm slug
-  const found = allItems.find((item) => item.id === cleanId || item.title.toLowerCase() === lowerSlug);
-  return found || null;
+  return allItems.find((item) => item.title.toLowerCase() === lowerSlug) || null;
 }
