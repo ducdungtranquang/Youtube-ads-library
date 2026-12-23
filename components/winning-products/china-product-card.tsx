@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,6 +16,7 @@ import {
   LayoutTemplate,
 } from "lucide-react";
 import type { ChinaWinningProduct } from "@/types/winning-product";
+import { ProductImage } from "./product-image";
 
 interface ChinaProductCardProps {
   product: ChinaWinningProduct;
@@ -35,9 +35,6 @@ export function ChinaProductCard({
   onLockedClick,
   winStatus,
 }: ChinaProductCardProps) {
-  const [imgError, setImgError] = useState(false);
-
-
   const handleCardClick = () => {
     if (isLocked && onLockedClick) {
       onLockedClick();
@@ -53,21 +50,17 @@ export function ChinaProductCard({
     >
       {/* Top Visual / Thumbnail */}
       <div className="relative w-full h-44 bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 overflow-hidden shrink-0">
-        {product.thumbnail && !imgError ? (
-          <img
-            src={product.thumbnail}
-            alt={product.title}
-            className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
-            loading="lazy"
-            referrerPolicy="no-referrer"
-            onError={() => setImgError(true)}
-          />
-        ) : (
+        <ProductImage
+          candidates={[product.thumbnail, ...(product.thumbnail_candidates || [])]}
+          alt={product.title}
+          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+          placeholder={(
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
             <ShoppingBag className="h-9 w-9 text-indigo-300" />
             <span className="px-4 text-center text-[11px] font-medium">Ảnh đang được cập nhật</span>
           </div>
-        )}
+          )}
+        />
 
         {/* Top-left Status Badge: Đã bán tại VN hay Chưa */}
         <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">

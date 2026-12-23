@@ -35,7 +35,16 @@ export function isPlaceholderText(value: unknown): boolean {
   if (typeof value !== "string") return value == null;
   const normalized = value.trim().toLowerCase();
   if (!normalized) return true;
-  return PLACEHOLDER_PATTERNS.some((pattern) => normalized === pattern || normalized.includes(pattern));
+  // A URL is data, not a placeholder phrase. Substring matching "n/a" used
+  // to reject real image URLs containing ".../mon-an/..." or
+  // ".../gen/assets/...".
+  if (/^https?:\/\//i.test(normalized)) return false;
+  return PLACEHOLDER_PATTERNS.some(
+    (pattern) =>
+      normalized === pattern ||
+      normalized.startsWith(pattern + " ") ||
+      normalized.startsWith(pattern + "(")
+  );
 }
 
 export function placeholderToNull(value: unknown): string | null {
