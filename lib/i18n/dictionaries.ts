@@ -490,7 +490,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         dataScraper: "Quét dữ liệu",
         tutorials: "Hướng dẫn",
         favorites: "Yêu thích",
-        theoDoi: "Theo dõi",
+        theoDoi: "Tự động hóa",
         pricing: "Bảng giá",
       },
       logoMenu: {
@@ -987,7 +987,7 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         dataScraper: "数据采集",
         tutorials: "使用教程",
         favorites: "我的收藏",
-        theoDoi: "广告监控",
+        theoDoi: "自动化",
         pricing: "价格方案",
       },
       logoMenu: {

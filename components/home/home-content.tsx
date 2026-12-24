@@ -251,7 +251,7 @@ export function HomeContent() {
                   variant="outline"
                   className="min-h-[44px] px-5 rounded-xl border-slate-300 bg-white hover:bg-slate-50 text-slate-800 font-semibold text-sm cursor-pointer transition-colors"
                 >
-                  <Link href="/theo-doi">
+                  <Link href="/theo-doi?tab=follows">
                     <Bell className="h-4 w-4 mr-2 text-indigo-600" />
                     <span>{isZh ? "关键词与主页监控" : "Theo dõi từ khóa & Page"}</span>
                   </Link>

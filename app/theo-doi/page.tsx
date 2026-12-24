@@ -143,14 +143,10 @@ function TheoDoiPageContent() {
   const tabParam = searchParams.get("tab");
   const hasScanParams = Boolean(searchParams.get("set") || searchParams.get("run"));
   const activeMainTab: "follows" | "bo-quet" =
-    hasScanParams || tabParam === "bo-quet" ? "bo-quet" : "follows";
+    !hasScanParams && tabParam === "follows" ? "follows" : "bo-quet";
 
   const handleMainTabChange = (next: "follows" | "bo-quet") => {
-    if (next === "bo-quet") {
-      router.replace("/theo-doi?tab=bo-quet", { scroll: false });
-    } else {
-      router.replace("/theo-doi", { scroll: false });
-    }
+    router.replace(next === "follows" ? "/theo-doi?tab=follows" : "/theo-doi", { scroll: false });
   };
   const [status, setStatus] = useState<TelegramStatus | null>(null);
   const [follows, setFollows] = useState<Follow[]>([]);
@@ -665,12 +661,41 @@ function TheoDoiPageContent() {
       </section>
 
       <main className="container mx-auto max-w-7xl px-4 md:px-6 lg:px-8 py-8 relative z-20 space-y-6">
-        {/* Main Tab Switcher: Follows vs One-Click Scan Sets */}
-        <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3">
+        {/* Main Tab Switcher: One-Click Scan Sets (highlighted) vs Follows */}
+        <div
+          role="tablist"
+          aria-label={isZh ? "自动化功能" : "Chức năng tự động hóa"}
+          className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-3"
+        >
           <button
             type="button"
+            role="tab"
+            aria-selected={activeMainTab === "bo-quet"}
+            onClick={() => handleMainTabChange("bo-quet")}
+            className={`group relative inline-flex items-center gap-2 h-11 px-5 rounded-xl text-sm font-bold border transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 ${
+              activeMainTab === "bo-quet"
+                ? "bg-gradient-to-r from-indigo-600 via-violet-600 to-fuchsia-600 text-white border-transparent shadow-lg shadow-indigo-500/30"
+                : "bg-white text-indigo-700 border-indigo-300 ring-1 ring-indigo-100 hover:border-indigo-500 hover:shadow-md hover:shadow-indigo-100"
+            }`}
+          >
+            <Radar className="h-4 w-4 shrink-0" />
+            <span>{isZh ? "一键广告扫描器" : "Bộ quét Ads (1 nút bấm)"}</span>
+            <span
+              className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide ${
+                activeMainTab === "bo-quet" ? "bg-amber-300 text-slate-900" : "bg-amber-100 text-amber-700"
+              }`}
+            >
+              <Sparkles className="h-3 w-3" />
+              {isZh ? "推荐" : "Nổi bật"}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeMainTab === "follows"}
             onClick={() => handleMainTabChange("follows")}
-            className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
+            className={`inline-flex items-center gap-2 h-11 px-4 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-50 ${
               activeMainTab === "follows"
                 ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
                 : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-900"
@@ -690,20 +715,39 @@ function TheoDoiPageContent() {
               </span>
             )}
           </button>
-
-          <button
-            type="button"
-            onClick={() => handleMainTabChange("bo-quet")}
-            className={`inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-sm font-bold border transition-colors cursor-pointer ${
-              activeMainTab === "bo-quet"
-                ? "bg-indigo-600 text-white border-indigo-600 shadow-xs"
-                : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100 hover:text-slate-900"
-            }`}
-          >
-            <Radar className="h-4 w-4 shrink-0" />
-            <span>{isZh ? "一键广告扫描器" : "Bộ quét ads (1 nút bấm)"}</span>
-          </button>
         </div>
+
+        {/* Mini guide: 3 bước theo tab đang chọn để user mới biết bắt đầu từ đâu */}
+        <ol
+          aria-label={isZh ? "快速指南" : "Hướng dẫn nhanh"}
+          className="grid gap-3 sm:grid-cols-3 rounded-2xl border border-indigo-100 bg-gradient-to-r from-indigo-50/80 via-white to-amber-50/60 p-4"
+        >
+          {(activeMainTab === "bo-quet"
+            ? [
+                { icon: Plus, title: isZh ? "创建扫描器" : "Tạo bộ quét", desc: isZh ? "输入关键词与筛选条件" : "Nhập cụm từ khóa & tiêu chí lọc" },
+                { icon: Zap, title: isZh ? "一键扫描" : "Bấm quét 1 nút", desc: isZh ? "直接在数据库中筛选广告" : "Lọc ngay trên kho dữ liệu, không cần cài app" },
+                { icon: Send, title: isZh ? "查看与接收结果" : "Xem & nhận kết quả", desc: isZh ? "查看历史或推送到 Telegram" : "Xem lịch sử chạy hoặc báo về Telegram" },
+              ]
+            : [
+                { icon: Link2, title: isZh ? "绑定 Telegram" : "Kết nối Telegram", desc: isZh ? "在上方卡片中绑定机器人" : "Bấm nút kết nối bot ở khung phía trên" },
+                { icon: Tag, title: isZh ? "添加关键词/主页" : "Thêm từ khóa / Page", desc: isZh ? "选择需要监控的目标" : "Chọn mục tiêu cần theo dõi" },
+                { icon: Bell, title: isZh ? "自动接收提醒" : "Nhận báo tự động", desc: isZh ? "每晚扫描新广告并推送" : "Hệ thống quét mỗi đêm & gửi về Telegram" },
+              ]
+          ).map((step, index) => (
+            <li key={step.title} className="flex items-start gap-3">
+              <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white border border-indigo-200 text-indigo-600 shadow-xs">
+                <step.icon className="h-4 w-4" aria-hidden="true" />
+                <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
+                  {index + 1}
+                </span>
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-slate-900">{step.title}</p>
+                <p className="text-xs text-slate-600 leading-relaxed">{step.desc}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
 
         {activeMainTab === "bo-quet" ? (
           <Suspense
