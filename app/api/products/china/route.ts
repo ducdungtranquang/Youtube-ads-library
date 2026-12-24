@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getChinaWinningProductsList,
-  getChinaWinningProductsSnapshot,
+  getVisibleChinaWinningProducts,
 } from "@/lib/services/china-winning-products-sheet";
 import { ChinaProductSortOption } from "@/types/winning-product";
 import { authorizeWinningRefresh, getWinningAccess } from "@/lib/winning-products-access";
@@ -35,7 +35,10 @@ export async function GET(request: NextRequest) {
           }
         );
       }
-      await getChinaWinningProductsSnapshot({ forceRefresh: true });
+      await getVisibleChinaWinningProducts({
+        forceRefresh: true,
+        imageValidationMode: "refresh",
+      });
     }
 
     const access = await getWinningAccess(request);

@@ -138,6 +138,9 @@ export interface WinningImageFields {
   thumbnail_candidates?: string[] | null;
   image_recovery_status?: string | null;
   image_recovery_reason?: string | null;
+  image_validation_status?: string | null;
+  image_validation_reason?: string | null;
+  image_validation_checked_at?: string | null;
 }
 
 export interface WinningImageFilterSummary {
@@ -181,9 +184,11 @@ export function filterWinningProductsWithImages<T extends WinningImageFields>(
       continue;
     }
     const reason =
-      item.image_recovery_status === "failed"
-        ? `image_recovery_failed:${item.image_recovery_reason || "unknown"}`
-        : "no_usable_image_candidate";
+      item.image_validation_status === "dead"
+        ? `image_validation_dead:${item.image_validation_reason || "all_candidates_dead"}`
+        : item.image_recovery_status === "failed"
+          ? `image_recovery_failed:${item.image_recovery_reason || "unknown"}`
+          : "no_usable_image_candidate";
     reasons[reason] = (reasons[reason] || 0) + 1;
   }
   return {

@@ -7,6 +7,11 @@ import {
   winningImageCandidates,
 } from "../winning-product-image";
 import {
+  applyWinningImageValidation,
+  mergeWinningImageValidationSummaries,
+  type WinningImageValidationMode,
+} from "./winning-image-validation";
+import {
   parseAdArchiveId,
   recoverWinningProductImages,
   type WinningImageRecoveryFields,
@@ -427,6 +432,12 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
   cache.sourceHash = sourceHash([csvText]);
   cache.diagnostics = diagnostics;
   cache.refreshError = null;
+  // Populate the URL validation cache in the background. A normal request
+  // never waits for the whole catalog; admin refresh waits explicitly.
+  void applyWinningImageValidation(items, {
+    mode: "cached",
+    backgroundKey: `main:${cache.sourceHash || items.length}`,
+  }).catch(() => undefined);
   return snapshotFromCache(false);
 }
 
@@ -472,19 +483,36 @@ export async function getAllSheetWinningProducts(options?: {
  */
 export async function getVisibleSheetWinningProducts(options?: {
   forceRefresh?: boolean;
+  imageValidationMode?: WinningImageValidationMode;
 }): Promise<{
   items: SheetWinningProduct[];
   meta: WinningSyncMeta;
 }> {
   const snapshot = await getWinningProductsSnapshot(options);
-  const recovered = await recoverWinningProductImages(
-    snapshot.items.map((item) => ({ ...item }))
+  const mode = options?.imageValidationMode || (options?.forceRefresh ? "refresh" : "cached");
+  // 1) Prune candidates already known dead (or validate all on admin refresh).
+  // 2) Backend recovery now also covers dead candidates, because validation
+  //    clears them. 3) Validate recovered candidates before filtering.
+  const validated = await applyWinningImageValidation(
+    snapshot.items.map((item) => ({ ...item })),
+    { mode, backgroundKey: `main:${snapshot.meta.source_hash || snapshot.items.length}` }
   );
-  const filtered = filterWinningProductsWithImages(recovered.items);
+  const recovered = await recoverWinningProductImages(validated.items);
+  const recoveredValidated = await applyWinningImageValidation(recovered.items, {
+    mode: mode === "cached" ? "bounded" : mode,
+    maxUrls: 128,
+    validateItem: (item) => item.image_recovery_status === "recovered",
+    backgroundKey: `main-recovered:${snapshot.meta.source_hash || snapshot.items.length}`,
+  });
+  const filtered = filterWinningProductsWithImages(recoveredValidated.items);
   return {
     items: filtered.items,
     meta: {
       ...snapshot.meta,
+      image_validation: mergeWinningImageValidationSummaries(
+        validated.summary,
+        recoveredValidated.summary
+      ),
       image_recovery: recovered.summary,
       image_filter: filtered.summary,
     },
@@ -496,8 +524,15 @@ export async function revalidateWinningProductsCache(): Promise<{
   total: number;
   meta: WinningSyncMeta;
 }> {
-  const snapshot = await getWinningProductsSnapshot({ forceRefresh: true });
-  return { success: !snapshot.meta.refresh_error, total: snapshot.items.length, meta: snapshot.meta };
+  const visible = await getVisibleSheetWinningProducts({
+    forceRefresh: true,
+    imageValidationMode: "refresh",
+  });
+  return {
+    success: !visible.meta.refresh_error,
+    total: visible.items.length,
+    meta: visible.meta,
+  };
 }
 
 /**
@@ -510,6 +545,7 @@ export async function getWinningProductsList(params: {
   sort?: WinningProductSortOption;
   page?: number;
   limit?: number;
+  imageValidationMode?: WinningImageValidationMode;
 }): Promise<{
   items: Omit<SheetWinningProduct, "win_reason" | "ads_spy_url">[];
   pagination: {
@@ -530,7 +566,9 @@ export async function getWinningProductsList(params: {
   };
   meta: WinningSyncMeta;
 }> {
-  const visibleSnapshot = await getVisibleSheetWinningProducts();
+  const visibleSnapshot = await getVisibleSheetWinningProducts({
+    imageValidationMode: params.imageValidationMode,
+  });
   const snapshot = { meta: visibleSnapshot.meta };
   const allItems = visibleSnapshot.items;
 
@@ -638,6 +676,9 @@ export async function getWinningProductsList(params: {
     image_recovery_status: item.image_recovery_status,
     image_recovery_source: item.image_recovery_source,
     image_recovery_reason: item.image_recovery_reason,
+    image_validation_status: item.image_validation_status,
+    image_validation_reason: item.image_validation_reason,
+    image_validation_checked_at: item.image_validation_checked_at,
     price: item.price,
     ads_running_count: item.ads_running_count,
     duration_days: item.duration_days,
@@ -699,8 +740,21 @@ export async function getWinningProductDetail(idOrSlug: string, titleHint?: stri
     allItems.find((item) => item.title.toLowerCase() === lowerSlug) ||
     null;
   if (!found) return null;
-  const recovered = await recoverWinningProductImages([{ ...found }]);
-  const product = recovered.items[0];
+  const validated = await applyWinningImageValidation([{ ...found }], {
+    mode: "bounded",
+    maxUrls: 8,
+    budgetMs: 2_500,
+    scheduleBackground: false,
+  });
+  const recovered = await recoverWinningProductImages(validated.items);
+  const recoveredValidated = await applyWinningImageValidation(recovered.items, {
+    mode: "bounded",
+    maxUrls: 8,
+    budgetMs: 2_500,
+    scheduleBackground: false,
+    validateItem: (item) => item.image_recovery_status === "recovered",
+  });
+  const product = recoveredValidated.items[0];
   // Direct detail follows the same rule as the list: no usable image after
   // recovery means the product is not user-visible (route returns 404).
   if (!hasUsableWinningImage(product)) return null;

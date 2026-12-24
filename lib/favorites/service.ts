@@ -83,7 +83,8 @@ export class FavoritesService {
     userId: string, 
     itemType?: FavoriteType,
     page: number = 1,
-    limit: number = 20
+    limit: number = 20,
+    validateWinningImages?: (items: any[]) => Promise<any[]>
   ): Promise<FavoritesResponse> {
     // Winning Products without a usable image are hidden everywhere in
     // user lists, including favorites saved before this rule existed.
@@ -98,8 +99,12 @@ export class FavoritesService {
       if (error) {
         throw new Error(`Không thể tải danh sách yêu thích: ${error.message}`)
       }
-      const visible = (data || []).filter((favorite: any) =>
-        hasUsableWinningImage(favorite.item_data || {})
+      const itemData = (data || []).map((favorite: any) => ({ ...(favorite.item_data || {}) }))
+      const validatedItems = validateWinningImages
+        ? await validateWinningImages(itemData)
+        : itemData
+      const visible = (data || []).filter((favorite: any, index: number) =>
+        hasUsableWinningImage(validatedItems[index] || {})
       )
       const offset = (page - 1) * limit
       return {

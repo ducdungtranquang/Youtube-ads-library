@@ -10,6 +10,9 @@ export interface WinningImageRecoveryFields {
   image_recovery_status?: WinningImageRecoveryStatus;
   image_recovery_source?: WinningImageRecoverySource;
   image_recovery_reason?: string | null;
+  image_validation_status?: "valid" | "dead" | "unknown" | "no_candidate";
+  image_validation_reason?: string | null;
+  image_validation_checked_at?: string | null;
 }
 
 export interface WinningImageRecoveryInput extends WinningImageRecoveryFields {
@@ -246,7 +249,7 @@ async function lookupBackend(
           const overlap = title ? titleOverlap(title, ad) : 0;
           // Avoid attaching another shop/product image: exact ID, same page,
           // or strong title overlap are the only accepted matches.
-          if (!exactId && !samePage && overlap < 0.6) return null;
+          if (!exactId && !samePage && overlap < 0.8) return null;
           return { candidates, score: (exactId ? 100 : 0) + (samePage ? 10 : 0) + overlap };
         })
         .filter(Boolean)
