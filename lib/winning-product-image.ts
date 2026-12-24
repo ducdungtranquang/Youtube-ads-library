@@ -131,3 +131,73 @@ export function hasUsableWinningImageDimensions(
   return Number.isFinite(naturalWidth) && Number.isFinite(naturalHeight) &&
     naturalWidth > 0 && naturalHeight > 0;
 }
+
+export interface WinningImageFields {
+  thumbnail?: string | null;
+  thumbnail_r2?: string | null;
+  thumbnail_candidates?: string[] | null;
+  image_recovery_status?: string | null;
+  image_recovery_reason?: string | null;
+  image_validation_status?: string | null;
+  image_validation_reason?: string | null;
+  image_validation_checked_at?: string | null;
+}
+
+export interface WinningImageFilterSummary {
+  hidden_no_image: number;
+  total_before_image_filter: number;
+  total_visible: number;
+  reasons: Record<string, number>;
+}
+
+/** Normalized, renderable candidates only; known dead patterns are removed. */
+export function usableWinningImageCandidates(
+  item: WinningImageFields | null | undefined
+): string[] {
+  if (!item) return [];
+  return winningImageCandidates(
+    item.thumbnail,
+    item.thumbnail_r2,
+    ...(Array.isArray(item.thumbnail_candidates) ? item.thumbnail_candidates : [])
+  );
+}
+
+export function hasUsableWinningImage(
+  item: WinningImageFields | null | undefined
+): boolean {
+  return usableWinningImageCandidates(item).length > 0;
+}
+
+/**
+ * Bryan's rule: a Winning Product without a usable image is not shown in
+ * user lists at all. Call this after normalization and backend recovery so
+ * pagination/stats/teaser counts only include visible products.
+ */
+export function filterWinningProductsWithImages<T extends WinningImageFields>(
+  items: T[]
+): { items: T[]; summary: WinningImageFilterSummary } {
+  const visible: T[] = [];
+  const reasons: Record<string, number> = {};
+  for (const item of items) {
+    if (hasUsableWinningImage(item)) {
+      visible.push(item);
+      continue;
+    }
+    const reason =
+      item.image_validation_status === "dead"
+        ? `image_validation_dead:${item.image_validation_reason || "all_candidates_dead"}`
+        : item.image_recovery_status === "failed"
+          ? `image_recovery_failed:${item.image_recovery_reason || "unknown"}`
+          : "no_usable_image_candidate";
+    reasons[reason] = (reasons[reason] || 0) + 1;
+  }
+  return {
+    items: visible,
+    summary: {
+      hidden_no_image: items.length - visible.length,
+      total_before_image_filter: items.length,
+      total_visible: visible.length,
+      reasons,
+    },
+  };
+}

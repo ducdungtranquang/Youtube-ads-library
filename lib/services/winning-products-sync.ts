@@ -29,6 +29,33 @@ export interface WinningSyncMeta {
   stale: boolean;
   refresh_error: string | null;
   diagnostics: WinningSyncDiagnostics;
+  image_recovery?: {
+    attempted: number;
+    recovered: number;
+    failed: number;
+    reasons: Record<string, number>;
+  };
+  image_validation?: {
+    mode: "cached" | "bounded" | "refresh";
+    urls_total: number;
+    urls_cached: number;
+    urls_attempted: number;
+    urls_valid: number;
+    urls_dead: number;
+    urls_unknown: number;
+    products_valid: number;
+    products_dead: number;
+    products_unknown: number;
+    products_no_candidate: number;
+    background_scheduled: boolean;
+    reasons: Record<string, number>;
+  };
+  image_filter?: {
+    hidden_no_image: number;
+    total_before_image_filter: number;
+    total_visible: number;
+    reasons: Record<string, number>;
+  };
 }
 
 export function emptyDiagnostics(): WinningSyncDiagnostics {

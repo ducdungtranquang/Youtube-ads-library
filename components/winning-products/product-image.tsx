@@ -12,6 +12,8 @@ interface ProductImageProps {
   className?: string;
   placeholder: ReactNode;
   loading?: "eager" | "lazy";
+  /** List cards hide themselves when every candidate fails in the browser. */
+  onAllCandidatesFailed?: () => void;
 }
 
 /**
@@ -27,6 +29,7 @@ export function ProductImage({
   className,
   placeholder,
   loading = "lazy",
+  onAllCandidatesFailed,
 }: ProductImageProps) {
   const urls = useMemo(() => winningImageCandidates(...candidates), [candidates]);
   return (
@@ -37,6 +40,7 @@ export function ProductImage({
       className={className}
       placeholder={placeholder}
       loading={loading}
+      onAllCandidatesFailed={onAllCandidatesFailed}
     />
   );
 }
@@ -47,12 +51,14 @@ function ProductImageInner({
   className,
   placeholder,
   loading,
+  onAllCandidatesFailed,
 }: {
   urls: string[];
   alt: string;
   className?: string;
   placeholder: ReactNode;
   loading: "eager" | "lazy";
+  onAllCandidatesFailed?: () => void;
 }) {
   const [index, setIndex] = useState(0);
   const [loadedIndex, setLoadedIndex] = useState(-1);
@@ -60,8 +66,15 @@ function ProductImageInner({
   const src = urls[index];
 
   const advanceFrom = (failedIndex: number) => {
+    if (failedIndex >= urls.length - 1) onAllCandidatesFailed?.();
     setIndex((current) => (current === failedIndex ? current + 1 : current));
   };
+
+  useEffect(() => {
+    if (urls.length === 0) onAllCandidatesFailed?.();
+    // Only the initial empty-candidate state matters; parent hides the card.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [urls.length]);
 
   // Some dead CDNs return HTTP 200 with an empty body. That can produce a
   // 0x0 "loaded" image rather than an error event, and slow hosts may hang

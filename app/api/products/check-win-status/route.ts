@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAllSheetWinningProducts } from "@/lib/services/winning-products-sheet";
-import { getAllChinaWinningProducts } from "@/lib/services/china-winning-products-sheet";
+import { getVisibleSheetWinningProducts } from "@/lib/services/winning-products-sheet";
+import { getVisibleChinaWinningProducts } from "@/lib/services/china-winning-products-sheet";
 import { getWinningAccess } from "@/lib/winning-products-access";
 import { WINNING_PRIVATE_CACHE_HEADERS } from "@/lib/winning-products-policy";
 
@@ -36,8 +36,12 @@ export async function POST(request: NextRequest) {
     const needChina = items.some((it) => it.product_kind === "china");
 
     const [adsList, chinaList] = await Promise.all([
-      needAds ? getAllSheetWinningProducts().catch(() => []) : Promise.resolve([]),
-      needChina ? getAllChinaWinningProducts().catch(() => []) : Promise.resolve([]),
+      needAds
+        ? getVisibleSheetWinningProducts().then((r) => r.items).catch(() => [])
+        : Promise.resolve([]),
+      needChina
+        ? getVisibleChinaWinningProducts().then((r) => r.items).catch(() => [])
+        : Promise.resolve([]),
     ]);
 
     const activeAdsTitles = new Set(

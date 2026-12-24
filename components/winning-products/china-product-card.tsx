@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -35,6 +37,13 @@ export function ChinaProductCard({
   onLockedClick,
   winStatus,
 }: ChinaProductCardProps) {
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageKey = [product.thumbnail, ...(product.thumbnail_candidates || [])]
+    .filter(Boolean)
+    .join("\n");
+  useEffect(() => setImageFailed(false), [product.id, imageKey]);
+  if (imageFailed || !imageKey) return null;
+
   const handleCardClick = () => {
     if (isLocked && onLockedClick) {
       onLockedClick();
@@ -54,6 +63,7 @@ export function ChinaProductCard({
           candidates={[product.thumbnail, ...(product.thumbnail_candidates || [])]}
           alt={product.title}
           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+          onAllCandidatesFailed={() => setImageFailed(true)}
           placeholder={(
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
             <ShoppingBag className="h-9 w-9 text-indigo-300" />

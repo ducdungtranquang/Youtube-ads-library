@@ -1,7 +1,21 @@
 import { WinningProductSortOption } from "../../types/winning-product";
 import { withAllCountryAdsLibraryUrl } from "../utils";
 import { placeholderToNull, safeHttpUrl } from "../winning-products-policy";
-import { winningImageCandidates } from "../winning-product-image";
+import {
+  filterWinningProductsWithImages,
+  hasUsableWinningImage,
+  winningImageCandidates,
+} from "../winning-product-image";
+import {
+  applyWinningImageValidation,
+  mergeWinningImageValidationSummaries,
+  type WinningImageValidationMode,
+} from "./winning-image-validation";
+import {
+  parseAdArchiveId,
+  recoverWinningProductImages,
+  type WinningImageRecoveryFields,
+} from "./winning-image-recovery";
 import {
   emptyDiagnostics,
   fetchWithTimeout,
@@ -29,8 +43,10 @@ function buildStableProductId(parts: Array<string | undefined>): string {
  * URL: https://docs.google.com/spreadsheets/d/1caTdmpu0CdJ6xVMJjDq3WtRrFDCzBp4MwvluayokQhM/edit
  */
 
-export interface SheetWinningProduct {
+export interface SheetWinningProduct extends WinningImageRecoveryFields {
   id: string;
+  /** Internal only: parsed from Link Library / Link Ảnh/Video for image recovery. Stripped before API responses. */
+  image_recovery_ad_id?: string | null;
   title: string;              // Tên Hàng
   library_url: string | null; // Link Library
   landing_url: string | null; // Link Landing
@@ -369,6 +385,7 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
     // "Link Ảnh/Video" is usually a Facebook Library page (rejected by the
     // image normalizer), but when a row contains a direct image/poster URL
     // it becomes a useful fallback instead of being discarded.
+    const mediaUrl = safeHttpUrl(raw["Link Ảnh/Video"]);
     const thumbnailCandidates = winningImageCandidates(
       raw["Ảnh Sản Phẩm"],
       raw["Link Ảnh/Video"]
@@ -388,7 +405,9 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
       library_url: libraryUrl,
       landing_url: landingUrl,
       thumbnail,
+      thumbnail_r2: null,
       thumbnail_candidates: thumbnailCandidates,
+      image_recovery_ad_id: parseAdArchiveId(rawLibraryUrl, mediaUrl),
       price: placeholderToNull(raw["Giá Sản Phẩm"]),
       ads_running_count: adsCount,
       duration_days: (raw["Tổng Số Ngày Chạy"] || "").trim(),
@@ -413,6 +432,12 @@ async function fetchAndParseSheet(): Promise<WinningProductsSnapshot> {
   cache.sourceHash = sourceHash([csvText]);
   cache.diagnostics = diagnostics;
   cache.refreshError = null;
+  // Populate the URL validation cache in the background. A normal request
+  // never waits for the whole catalog; admin refresh waits explicitly.
+  void applyWinningImageValidation(items, {
+    mode: "cached",
+    backgroundKey: `main:${cache.sourceHash || items.length}`,
+  }).catch(() => undefined);
   return snapshotFromCache(false);
 }
 
@@ -452,13 +477,62 @@ export async function getAllSheetWinningProducts(options?: {
   return (await getWinningProductsSnapshot(options)).items;
 }
 
+/**
+ * Catalog visible to users: backend image recovery first, then products
+ * still without a usable image are removed entirely.
+ */
+export async function getVisibleSheetWinningProducts(options?: {
+  forceRefresh?: boolean;
+  imageValidationMode?: WinningImageValidationMode;
+}): Promise<{
+  items: SheetWinningProduct[];
+  meta: WinningSyncMeta;
+}> {
+  const snapshot = await getWinningProductsSnapshot(options);
+  const mode = options?.imageValidationMode || (options?.forceRefresh ? "refresh" : "cached");
+  // 1) Prune candidates already known dead (or validate all on admin refresh).
+  // 2) Backend recovery now also covers dead candidates, because validation
+  //    clears them. 3) Validate recovered candidates before filtering.
+  const validated = await applyWinningImageValidation(
+    snapshot.items.map((item) => ({ ...item })),
+    { mode, backgroundKey: `main:${snapshot.meta.source_hash || snapshot.items.length}` }
+  );
+  const recovered = await recoverWinningProductImages(validated.items);
+  const recoveredValidated = await applyWinningImageValidation(recovered.items, {
+    mode: mode === "cached" ? "bounded" : mode,
+    maxUrls: 128,
+    validateItem: (item) => item.image_recovery_status === "recovered",
+    backgroundKey: `main-recovered:${snapshot.meta.source_hash || snapshot.items.length}`,
+  });
+  const filtered = filterWinningProductsWithImages(recoveredValidated.items);
+  return {
+    items: filtered.items,
+    meta: {
+      ...snapshot.meta,
+      image_validation: mergeWinningImageValidationSummaries(
+        validated.summary,
+        recoveredValidated.summary
+      ),
+      image_recovery: recovered.summary,
+      image_filter: filtered.summary,
+    },
+  };
+}
+
 export async function revalidateWinningProductsCache(): Promise<{
   success: boolean;
   total: number;
   meta: WinningSyncMeta;
 }> {
-  const snapshot = await getWinningProductsSnapshot({ forceRefresh: true });
-  return { success: !snapshot.meta.refresh_error, total: snapshot.items.length, meta: snapshot.meta };
+  const visible = await getVisibleSheetWinningProducts({
+    forceRefresh: true,
+    imageValidationMode: "refresh",
+  });
+  return {
+    success: !visible.meta.refresh_error,
+    total: visible.items.length,
+    meta: visible.meta,
+  };
 }
 
 /**
@@ -471,6 +545,7 @@ export async function getWinningProductsList(params: {
   sort?: WinningProductSortOption;
   page?: number;
   limit?: number;
+  imageValidationMode?: WinningImageValidationMode;
 }): Promise<{
   items: Omit<SheetWinningProduct, "win_reason" | "ads_spy_url">[];
   pagination: {
@@ -491,8 +566,11 @@ export async function getWinningProductsList(params: {
   };
   meta: WinningSyncMeta;
 }> {
-  const snapshot = await getWinningProductsSnapshot();
-  const allItems = snapshot.items;
+  const visibleSnapshot = await getVisibleSheetWinningProducts({
+    imageValidationMode: params.imageValidationMode,
+  });
+  const snapshot = { meta: visibleSnapshot.meta };
+  const allItems = visibleSnapshot.items;
 
   // Đếm thống kê tổng
   const totalAll = allItems.length;
@@ -582,9 +660,9 @@ export async function getWinningProductsList(params: {
   });
 
   const total = sorted.length;
-  const page = Math.max(Number(params.page) || 1, 1);
   const limit = Math.min(Math.max(Number(params.limit) || 24, 1), 100);
   const pages = Math.ceil(total / limit) || 1;
+  const page = Math.min(Math.max(Number(params.page) || 1, 1), pages);
   const startIndex = (page - 1) * limit;
   const paginated = sorted.slice(startIndex, startIndex + limit);
 
@@ -593,7 +671,14 @@ export async function getWinningProductsList(params: {
     id: item.id,
     title: item.title,
     thumbnail: item.thumbnail,
+    thumbnail_r2: item.thumbnail_r2 || null,
     thumbnail_candidates: item.thumbnail_candidates,
+    image_recovery_status: item.image_recovery_status,
+    image_recovery_source: item.image_recovery_source,
+    image_recovery_reason: item.image_recovery_reason,
+    image_validation_status: item.image_validation_status,
+    image_validation_reason: item.image_validation_reason,
+    image_validation_checked_at: item.image_validation_checked_at,
     price: item.price,
     ads_running_count: item.ads_running_count,
     duration_days: item.duration_days,
@@ -606,13 +691,17 @@ export async function getWinningProductsList(params: {
     page_name: item.page_name,
     landing_url: item.landing_url,
     library_url: item.library_url,
+    ads_spy_url: item.ads_spy_url,
+    image_recovery_ad_id: item.image_recovery_ad_id || null,
     platform_raw: item.platform_raw,
     platform_type: item.platform_type,
     platform_label: item.platform_label,
   }));
 
+  const publicItems = basicItems.map(({ image_recovery_ad_id, ads_spy_url, ...item }) => item);
+
   return {
-    items: basicItems,
+    items: publicItems,
     pagination: {
       total,
       page,
@@ -643,11 +732,32 @@ export async function getWinningProductDetail(idOrSlug: string, titleHint?: stri
   const lowerSlug = cleanId.toLowerCase();
   const cleanTitle = (titleHint || "").trim().toLowerCase();
 
-  const foundById = allItems.find((item) => item.id === cleanId);
-  if (foundById) return foundById;
-  if (cleanTitle) {
-    const foundByTitle = allItems.find((item) => item.title.toLowerCase() === cleanTitle);
-    if (foundByTitle) return foundByTitle;
-  }
-  return allItems.find((item) => item.title.toLowerCase() === lowerSlug) || null;
+  const found =
+    allItems.find((item) => item.id === cleanId) ||
+    (cleanTitle
+      ? allItems.find((item) => item.title.toLowerCase() === cleanTitle)
+      : undefined) ||
+    allItems.find((item) => item.title.toLowerCase() === lowerSlug) ||
+    null;
+  if (!found) return null;
+  const validated = await applyWinningImageValidation([{ ...found }], {
+    mode: "bounded",
+    maxUrls: 8,
+    budgetMs: 2_500,
+    scheduleBackground: false,
+  });
+  const recovered = await recoverWinningProductImages(validated.items);
+  const recoveredValidated = await applyWinningImageValidation(recovered.items, {
+    mode: "bounded",
+    maxUrls: 8,
+    budgetMs: 2_500,
+    scheduleBackground: false,
+    validateItem: (item) => item.image_recovery_status === "recovered",
+  });
+  const product = recoveredValidated.items[0];
+  // Direct detail follows the same rule as the list: no usable image after
+  // recovery means the product is not user-visible (route returns 404).
+  if (!hasUsableWinningImage(product)) return null;
+  const { image_recovery_ad_id, ...publicProduct } = product;
+  return publicProduct;
 }
