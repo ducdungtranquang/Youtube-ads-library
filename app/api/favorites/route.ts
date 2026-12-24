@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { FavoritesService, AddFavoriteRequest } from '@/lib/favorites'
 import { getWinningAccess } from '@/lib/winning-products-access'
 import { sanitizeWinningFavoriteData, WINNING_PRIVATE_CACHE_HEADERS } from '@/lib/winning-products-policy'
+import { applyWinningImageValidation } from '@/lib/services/winning-image-validation'
 
 export const dynamic = 'force-dynamic'
 
@@ -28,7 +29,13 @@ export async function GET(request: NextRequest) {
     }
 
     const [result, access] = await Promise.all([
-      FavoritesService.getFavorites(user.id, type as any, page, limit),
+      FavoritesService.getFavorites(user.id, type as any, page, limit, async (items) =>
+        (await applyWinningImageValidation(items, {
+          mode: 'bounded',
+          maxUrls: 128,
+          budgetMs: 2500,
+        })).items
+      ),
       getWinningAccess(request),
     ])
     // Stored item_data may contain paid links from when the user was Unlimited.

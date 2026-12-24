@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase'
+import { hasUsableWinningImage } from '../winning-product-image'
 import { 
   FavoriteItem, 
   FavoriteType, 
@@ -82,8 +83,39 @@ export class FavoritesService {
     userId: string, 
     itemType?: FavoriteType,
     page: number = 1,
-    limit: number = 20
+    limit: number = 20,
+    validateWinningImages?: (items: any[]) => Promise<any[]>
   ): Promise<FavoritesResponse> {
+    // Winning Products without a usable image are hidden everywhere in
+    // user lists, including favorites saved before this rule existed.
+    // Fetch then filter/paginate for that type so total/hasMore stay honest.
+    if (itemType === 'winning_product') {
+      const { data, error } = await supabase
+        .from('favorites')
+        .select('*')
+        .eq('user_id', userId)
+        .eq('item_type', itemType)
+        .order('created_at', { ascending: false })
+      if (error) {
+        throw new Error(`Không thể tải danh sách yêu thích: ${error.message}`)
+      }
+      const itemData = (data || []).map((favorite: any) => ({ ...(favorite.item_data || {}) }))
+      const validatedItems = validateWinningImages
+        ? await validateWinningImages(itemData)
+        : itemData
+      const visible = (data || []).filter((favorite: any, index: number) =>
+        hasUsableWinningImage(validatedItems[index] || {})
+      )
+      const offset = (page - 1) * limit
+      return {
+        favorites: visible.slice(offset, offset + limit),
+        total: visible.length,
+        page,
+        limit,
+        hasMore: visible.length > page * limit,
+      }
+    }
+
     let query = supabase
       .from('favorites')
       .select('*', { count: 'exact' })
@@ -103,11 +135,18 @@ export class FavoritesService {
       throw new Error(`Không thể tải danh sách yêu thích: ${error.message}`)
     }
 
-    const total = count || 0
+    // Mixed-type lists also drop stored Winning Products with broken images.
+    const favorites = (data || []).filter(
+      (favorite: any) =>
+        favorite.item_type !== 'winning_product' ||
+        hasUsableWinningImage(favorite.item_data || {})
+    )
+    const hidden = (data || []).length - favorites.length
+    const total = Math.max(0, (count || 0) - hidden)
     const hasMore = total > page * limit
 
     return {
-      favorites: data || [],
+      favorites,
       total,
       page,
       limit,
@@ -121,7 +160,7 @@ export class FavoritesService {
   static async getFavoritesCountByType(userId: string): Promise<FavoriteCountsByType> {
     const { data, error } = await supabase
       .from('favorites')
-      .select('item_type')
+      .select('item_type, item_data')
       .eq('user_id', userId)
 
     if (error) {
@@ -149,6 +188,12 @@ export class FavoritesService {
 
     if (data && Array.isArray(data)) {
       data.forEach((item: any) => {
+        if (
+          item.item_type === 'winning_product' &&
+          !hasUsableWinningImage(item.item_data || {})
+        ) {
+          return
+        }
         if (item.item_type) {
           const type = item.item_type as FavoriteType
           if (type in counts) {

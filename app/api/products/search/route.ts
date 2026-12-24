@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
+  getVisibleSheetWinningProducts,
   getWinningProductsList,
-  getWinningProductsSnapshot,
 } from "@/lib/services/winning-products-sheet";
 import { WinningProductSortOption } from "@/types/winning-product";
 import { authorizeWinningRefresh, getWinningAccess } from "@/lib/winning-products-access";
@@ -36,7 +36,12 @@ export async function GET(request: NextRequest) {
         );
       }
       // Single-flight force refresh; stale cache is preserved on failure.
-      await getWinningProductsSnapshot({ forceRefresh: true });
+      // Admin refresh also waits for full image validation so the next
+      // list/pagination/teaser are exact, not client-hidden approximations.
+      await getVisibleSheetWinningProducts({
+        forceRefresh: true,
+        imageValidationMode: "refresh",
+      });
     }
 
     const access = await getWinningAccess(request);

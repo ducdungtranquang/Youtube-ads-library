@@ -6,6 +6,10 @@ const sync = require('../.tmp-winning-tests/lib/services/winning-products-sync.j
 const china = require('../.tmp-winning-tests/lib/services/china-winning-products-sheet.js');
 const main = require('../.tmp-winning-tests/lib/services/winning-products-sheet.js');
 const image = require('../.tmp-winning-tests/lib/winning-product-image.js');
+const recovery = require('../.tmp-winning-tests/lib/services/winning-image-recovery.js');
+const validation = require('../.tmp-winning-tests/lib/services/winning-image-validation.js');
+const favoritesTypes = require('../.tmp-winning-tests/lib/favorites/types.js');
+const fs = require('node:fs');
 
 let passed = 0;
 const check = (name, fn) => { fn(); passed++; console.log('ok -', name); };
@@ -156,6 +160,71 @@ await acheck('main refresh single-flight, diagnostics, placeholder null, missing
   assert.ok(a.meta.synced_at && a.meta.source_hash);
   assert.equal(b.meta.source_hash, a.meta.source_hash);
 });
+
+await acheck('main list hides no-image product; stats/pagination/teaser after image filter', async () => {
+  delete process.env.INTERNAL_API_TOKEN;
+  const list = await main.getWinningProductsList({page:1, limit:24});
+  assert.deepEqual(list.items.map(i=>i.title), ['Teaser']);
+  assert.equal(list.pagination.total, 1);
+  assert.equal(list.stats.total, 1);
+  assert.equal(list.stats.vn_count, 1);
+  assert.equal(list.meta.image_filter.hidden_no_image, 1);
+  assert.equal(list.meta.image_filter.total_before_image_filter, 2);
+  assert.equal(list.meta.image_filter.total_visible, 1);
+  assert.match(Object.keys(list.meta.image_filter.reasons)[0], /image_recovery_failed/);
+  const teaser = await main.getWinningProductsList({page:1, limit:1});
+  assert.equal(teaser.items[0].title, 'Teaser');
+  assert.ok(teaser.items[0].thumbnail);
+  const searchHidden = await main.getWinningProductsList({q:'No Image'});
+  assert.equal(searchHidden.items.length, 0);
+  assert.equal(searchHidden.pagination.total, 0);
+});
+await acheck('main recovered image is included; unrecovered detail is hidden', async () => {
+  recovery.clearWinningImageRecoveryCacheForTests();
+  validation.clearWinningImageValidationCacheForTests();
+  validation.seedWinningImageValidationForTests('https://r2.test/no-image.jpg','valid','image_magic');
+  process.env.INTERNAL_API_TOKEN = 'test-token';
+  process.env.SEARCH_API_URL = 'https://api.test';
+  const sheetFetch = global.fetch;
+  global.fetch = async (url, init) => {
+    if (String(url).includes('r2.test')) {
+      return { status:200, headers:{get:(k)=>k.toLowerCase()==='content-type'?'image/jpeg':null}, body:null, arrayBuffer: async()=>new Uint8Array([0xff,0xd8,0xff,0xe0,0,16]).buffer };
+    }
+    if (String(url).includes('/api/ads/search')) {
+      return { status:200, json: async()=>({success:true,data:[{page_name:'Page',headline:'No Image',thumbnail_r2:'https://r2.test/no-image.jpg'}]}) };
+    }
+    return sheetFetch(url, init);
+  };
+  const list = await main.getWinningProductsList({page:1, limit:24});
+  assert.deepEqual(list.items.map(i=>i.title).sort(), ['No Image','Teaser']);
+  assert.equal(list.stats.total, 2);
+  assert.equal(list.meta.image_filter.hidden_no_image, 0);
+  delete process.env.INTERNAL_API_TOKEN;
+  recovery.clearWinningImageRecoveryCacheForTests();
+  assert.equal(await main.getWinningProductDetail('x', 'No Image'), null);
+});
+check('image filter: dead Bing excluded, recovered/Pancake included; favorites require image', () => {
+  const out = image.filterWinningProductsWithImages([
+    {title:'Áo dài Tết mẹ và bé gấm Thọ', thumbnail:'https://th.bing.com/th/id/R.a62c298f93142fd5cf3e31f0a237286d?pid=ImgRaw&r=0', image_recovery_status:'failed', image_recovery_reason:'backend_search_not_found'},
+    {title:'Bộ len lông thỏ cho bé', thumbnail_r2:'https://r2.test/bo-len.jpg', image_recovery_status:'recovered'},
+    {title:'Pancake', thumbnail:'https://content.pancake.vn/web-media-264//a-w:750-h:750.jpg'},
+  ]);
+  assert.deepEqual(out.items.map(i=>i.title), ['Bộ len lông thỏ cho bé','Pancake']);
+  assert.equal(out.summary.hidden_no_image, 1);
+  assert.equal(favoritesTypes.validateFavoriteData('winning_product', {title:'Dead', thumbnail:'https://th.bing.com/th/id/R.dead?pid=ImgRaw'}), false);
+  assert.equal(favoritesTypes.validateFavoriteData('winning_product', {title:'Ok', thumbnail:'https://img.test/a.jpg'}), true);
+});
+check('client cards hide entirely when all image candidates fail', () => {
+  const productCard = fs.readFileSync('components/winning-products/product-card.tsx','utf8');
+  const chinaCard = fs.readFileSync('components/winning-products/china-product-card.tsx','utf8');
+  const productImage = fs.readFileSync('components/winning-products/product-image.tsx','utf8');
+  assert.match(productImage, /onAllCandidatesFailed/);
+  assert.match(productCard, /onAllCandidatesFailed=\{\(\) => setImageFailed\(true\)\}/);
+  assert.match(chinaCard, /onAllCandidatesFailed=\{\(\) => setImageFailed\(true\)\}/);
+  assert.match(productCard, /if \(imageFailed \|\| !imageKey\) return null/);
+  assert.match(chinaCard, /if \(imageFailed \|\| !imageKey\) return null/);
+});
+
 await acheck('failed refresh preserves stale fallback', async () => {
   failFetch = true;
   const snap = await main.getWinningProductsSnapshot({forceRefresh:true});
@@ -168,7 +237,7 @@ await acheck('failed refresh preserves stale fallback', async () => {
 // XLSX fetch returns invalid zip -> warning, thumbnail null but row accepted.
 const chinaCsv = [
   'Tên Hàng,Số lượt bán tại TQ,Tỷ lệ mua lại,Tình trạng bán ở Vnam (trả lời Có/Không),Ảnh Sản Phẩm,Giá Sản Phẩm tại TQ,Giá nhập ước tính,Giá bán tại VN ước tính,Ngày quét,Thời điểm bắt đầu bán,Nguồn trên 1688',
-  'SP ít,10.000+,12%,Có (ít),,¥4.66,23.000đ,69.000đ,23/12/2026,2026/01,https://detail.1688.com/offer/123.html | shop',
+  'SP ít,10.000+,12%,Có (ít),https://content.pancake.vn/web-media-264//a-w:750-h:750.jpg,¥4.66,23.000đ,69.000đ,23/12/2026,2026/01,https://detail.1688.com/offer/123.html | shop',
   '',
   ',100,10%,Không,,¥1,10.000đ,20.000đ,23/12/2026,2026/01,note',
   'SP chưa,100,10%,Không,,¥1,10.000đ,20.000đ,23/12/2026,2026/01,note',
@@ -177,22 +246,32 @@ global.fetch = async (url) => {
   if (String(url).includes('format=xlsx')) return { ok:true, status:200, arrayBuffer: async()=>new TextEncoder().encode('not-zip').buffer, text: async()=>'' };
   return { ok:true, status:200, text: async()=>chinaCsv, arrayBuffer: async()=>new ArrayBuffer(0) };
 };
-await acheck('china Có (ít), blank-row diagnostics, missing image accepted, source parsed', async () => {
+await acheck('china Có (ít), blank-row diagnostics, missing image hidden from list, source parsed', async () => {
   const snap = await china.getChinaWinningProductsSnapshot({forceRefresh:true});
   assert.equal(snap.items.length, 2);
   assert.equal(snap.items[0].sold_in_vn, true);
   assert.equal(snap.items[0].sold_in_vn_level, 'low');
-  assert.equal(snap.items[0].thumbnail, null);
+  assert.match(snap.items[0].thumbnail, /content\.pancake\.vn/);
   assert.equal(snap.items[0].source_1688, 'https://detail.1688.com/offer/123.html');
   assert.equal(snap.meta.diagnostics.source_rows, 3);
   assert.equal(snap.meta.diagnostics.blank_rows, 1);
   assert.equal(snap.meta.diagnostics.rejected_rows, 1);
-  assert.equal(snap.meta.diagnostics.missing_thumbnail_rows, 2);
+  assert.equal(snap.meta.diagnostics.missing_thumbnail_rows, 1);
   const list = await china.getChinaWinningProductsList({vnStatus:'NOT_IN_VN'});
-  assert.equal(list.items.length, 1);
+  assert.equal(list.items.length, 0); // SP chưa has no image: hidden entirely
+  assert.equal(list.pagination.total, 0);
+  assert.equal(list.stats.total, 1);
   assert.equal(list.stats.in_vn_count, 1);
   assert.equal(list.stats.in_vn_low_count, 1);
-  assert.equal(list.stats.not_in_vn_count, 1);
+  assert.equal(list.stats.not_in_vn_count, 0);
+  assert.deepEqual(list.meta.image_filter, {
+    hidden_no_image: 1,
+    total_before_image_filter: 2,
+    total_visible: 1,
+    reasons: { 'image_recovery_failed:image_recovery_not_configured': 1 },
+  });
+  const teaser = await china.getChinaWinningProductsList({page:1, limit:1});
+  assert.equal(teaser.items[0].title, 'SP ít');
 });
 
 // Timeout helper
@@ -204,5 +283,176 @@ await acheck('fetchWithTimeout aborts slow sheet fetch', async () => {
   await assert.rejects(() => sync.fetchWithTimeout('https://example.test', {}, 10), /timed out/);
   global.fetch = originalFetch;
 });
+
+
+// Image recovery: dead Bing rows from Bryan screenshot.
+await acheck('dead Bing thumbnail recovers backend R2 by ad ID; backend miss stays placeholder', async () => {
+  recovery.clearWinningImageRecoveryCacheForTests();
+  const calls = [];
+  const mockFetch = async (url, init) => {
+    calls.push(String(url));
+    assert.equal(init.headers['x-fb-internal-token'], 'test-token');
+    if (String(url).includes('/api/ads/detail/1721470405985570')) {
+      return { status:200, json: async()=>({success:true,data:{ad_archive_id:'1721470405985570',page_name:'Nhím Xinh Shop',thumbnail_r2:'https://pub-0a8bd04b515a4259b608a0d2478ee892.r2.dev/thumbnails/6796a2465b675be2a0aba1800503db7e.jpg'}}) };
+    }
+    if (String(url).includes('/api/ads/detail/1489994902462624')) {
+      return { status:404, json: async()=>({success:false}) };
+    }
+    if (String(url).includes('/api/ads/search')) {
+      return { status:200, json: async()=>({success:true,data:[]}) };
+    }
+    throw new Error('unexpected '+url);
+  };
+  const items = [
+    { title:'Áo dài Tết mẹ và bé gấm Thọ', page_name:'Váy đầm công chúa giá xưởng Thơ Lê', library_url:'https://www.facebook.com/ads/library/?id=1489994902462624', thumbnail:null, thumbnail_candidates:[] },
+    { title:'Bộ len lông thỏ cho bé', page_name:'Nhím Xinh Shop', library_url:'https://www.facebook.com/ads/library/?id=1721470405985570', thumbnail:null, thumbnail_candidates:[] },
+  ];
+  const out = await recovery.recoverWinningProductImages(items, {fetchFn:mockFetch, baseUrl:'https://api.test', token:'test-token'});
+  assert.equal(out.items[0].thumbnail, null);
+  assert.equal(out.items[0].image_recovery_status, 'failed');
+  assert.equal(out.items[0].image_recovery_reason, 'backend_search_not_found');
+  assert.match(out.items[1].thumbnail_r2, /r2\.dev\/thumbnails\//);
+  assert.equal(out.items[1].image_recovery_status, 'recovered');
+  assert.equal(out.items[1].image_recovery_source, 'backend_detail');
+  assert.deepEqual(out.summary, {attempted:2,recovered:1,failed:1,reasons:{backend_search_not_found:1}});
+  const callCount = calls.length;
+  const cached = await recovery.recoverWinningProductImages(items, {fetchFn:mockFetch, baseUrl:'https://api.test', token:'test-token'});
+  assert.equal(calls.length, callCount);
+  assert.equal(cached.summary.recovered, 1);
+  const teaser = policy.redactWinningProductForTeaser({...out.items[1], landing_url:'https://landing.test', ads_spy_url:'https://spy.test', win_reason:'secret'});
+  assert.equal(teaser.library_url, null);
+  assert.equal(teaser.landing_url, null);
+  assert.match(teaser.thumbnail_r2, /r2\.dev/);
+});
+await acheck('image recovery timeout is diagnostics, not thrown; parse ID from media link', async () => {
+  recovery.clearWinningImageRecoveryCacheForTests();
+  assert.equal(recovery.parseAdArchiveId('https://www.facebook.com/ads/library/?id=1489994902462624'), '1489994902462624');
+  const slowFetch = (_url, init) => new Promise((_resolve, reject) => {
+    init.signal.addEventListener('abort', () => reject(Object.assign(new Error('aborted'), {name:'AbortError'})));
+  });
+  const out = await recovery.recoverWinningProductImages([
+    {title:'Slow', page_name:'Page', image_recovery_ad_id:'12345678', thumbnail:null, thumbnail_candidates:[]},
+  ], {fetchFn:slowFetch, baseUrl:'https://api.test', token:'test-token', timeoutMs:10});
+  assert.equal(out.items[0].image_recovery_status, 'failed');
+  assert.match(out.items[0].image_recovery_reason, /timeout/);
+});
+
+// Server image validation: dead candidates, SSRF, cache/single-flight.
+const publicResolver = async () => [{address:'93.184.216.34', family:4}];
+const imageResponse = (status=200, type='image/jpeg', bytes=[0xff,0xd8,0xff,0xe0,0,16]) => ({
+  status,
+  headers:{get:(k)=>k.toLowerCase()==='content-type'?type:null},
+  body:null,
+  arrayBuffer: async()=>new Uint8Array(bytes).buffer,
+});
+await acheck('image validation classifies valid/dead/empty/html/timeout and SSRF blocks', async () => {
+  validation.clearWinningImageValidationCacheForTests();
+  const fetchFn = async (url, init) => {
+    const u = String(url);
+    if (u.includes('valid.jpg')) return imageResponse();
+    if (u.includes('missing.jpg')) return imageResponse(404,'text/plain',[]);
+    if (u.includes('forbidden.jpg')) return imageResponse(403,'text/plain',[]);
+    if (u.includes('empty.jpg')) return imageResponse(200,'text/plain',[]);
+    if (u.includes('html.jpg')) return imageResponse(200,'text/html',[60,104,116,109,108,62]);
+    if (u.includes('slow.jpg')) return new Promise((_resolve,reject)=>init.signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'}))));
+    if (u.includes('redirect-private')) return {status:302,headers:{get:(k)=>k.toLowerCase()==='location'?'http://169.254.169.254/latest/meta-data/':null},body:null,arrayBuffer:async()=>new ArrayBuffer(0)};
+    throw new Error('unexpected '+u);
+  };
+  const items = ['valid','missing','forbidden','empty','html','slow','redirect-private'].map((name)=>({
+    title:name, thumbnail:`https://cdn.test/${name}.jpg`, thumbnail_candidates:[`https://cdn.test/${name}.jpg`],
+  }));
+  items.push({title:'private-dns',thumbnail:'https://private.test/a.jpg',thumbnail_candidates:['https://private.test/a.jpg']});
+  items.push({title:'localhost',thumbnail:'http://localhost/a.jpg',thumbnail_candidates:['http://localhost/a.jpg']});
+  const out = await validation.applyWinningImageValidation(items, {
+    mode:'refresh', fetchFn, timeoutMs:10,
+    resolver: async (host) => host==='private.test' ? [{address:'10.0.0.5',family:4}] : publicResolver(),
+  });
+  assert.deepEqual(out.items.map(i=>i.image_validation_status), ['valid','dead','dead','dead','dead','dead','dead','unknown','dead']);
+  assert.equal(out.items[1].image_validation_reason,'http_404');
+  assert.equal(out.items[2].image_validation_reason,'http_403');
+  assert.equal(out.items[3].image_validation_reason,'empty_body');
+  assert.equal(out.items[4].image_validation_reason,'html_body');
+  assert.equal(out.items[5].image_validation_reason,'timeout');
+  assert.equal(out.items[6].image_validation_reason,'blocked_private_ip');
+  assert.equal(out.items[7].image_validation_reason,'blocked_private_dns');
+  assert.equal(out.items[8].image_validation_reason,'blocked_host');
+  assert.equal(out.summary.products_dead,7);
+  assert.equal(out.summary.products_unknown,1);
+});
+await acheck('image validation cache + single-flight dedupes URL', async () => {
+  validation.clearWinningImageValidationCacheForTests();
+  let calls=0;
+  const fetchFn=async()=>{calls++; await new Promise(r=>setTimeout(r,20)); return imageResponse();};
+  const item={title:'Pancake',thumbnail:'https://content.pancake.vn/web-media-264/a-w:750-h:750.jpg',thumbnail_candidates:['https://content.pancake.vn/web-media-264/a-w:750-h:750.jpg']};
+  const [a,b]=await Promise.all([
+    validation.applyWinningImageValidation([item],{mode:'refresh',fetchFn,resolver:publicResolver}),
+    validation.applyWinningImageValidation([item],{mode:'refresh',fetchFn,resolver:publicResolver}),
+  ]);
+  assert.equal(calls,1);
+  assert.equal(a.items[0].image_validation_status,'valid');
+  assert.equal(b.items[0].image_validation_status,'valid');
+  const cached=await validation.applyWinningImageValidation([item],{mode:'cached',fetchFn,resolver:publicResolver});
+  assert.equal(calls,1);
+  assert.equal(cached.summary.urls_cached,1);
+});
+await acheck('dead candidate recovers or hides; first page becomes 24 loadable after refresh validation', async () => {
+  validation.clearWinningImageValidationCacheForTests();
+  recovery.clearWinningImageRecoveryCacheForTests();
+  const items=[];
+  for(let i=0;i<30;i++){
+    const dead=[1,5,9].includes(i);
+    items.push({
+      title:`Product ${i}`, page_name:'Shop', library_url:`https://facebook.com/ads/library/?id=${10000000+i}`,
+      thumbnail:`https://cdn.test/${dead?'dead':'valid'}-${i}.jpg`,
+      thumbnail_candidates:[`https://cdn.test/${dead?'dead':'valid'}-${i}.jpg`],
+    });
+  }
+  const fetchFn=async(url)=>{
+    const u=String(url);
+    if(u.includes('/api/ads/detail/10000001')) return {status:200,json:async()=>({data:{thumbnail_r2:'https://r2.test/recovered.jpg'}})};
+    if(u.includes('/api/ads/')) return {status:404,json:async()=>({success:false})};
+    if(u.includes('dead-')) return imageResponse(404,'text/plain',[]);
+    return imageResponse();
+  };
+  const validated=await validation.applyWinningImageValidation(items,{mode:'refresh',fetchFn,resolver:publicResolver});
+  assert.equal(validated.summary.products_dead,3);
+  const recovered=await recovery.recoverWinningProductImages(validated.items,{fetchFn,baseUrl:'https://api.test',token:'test-token'});
+  assert.equal(recovered.summary.attempted,3);
+  assert.equal(recovered.summary.recovered,1);
+  const recoveredValidated=await validation.applyWinningImageValidation(recovered.items,{
+    mode:'refresh',fetchFn,resolver:publicResolver,
+    validateItem:(item)=>item.image_recovery_status==='recovered',
+  });
+  const filtered=image.filterWinningProductsWithImages(recoveredValidated.items);
+  assert.equal(filtered.items.length,28);
+  assert.equal(filtered.summary.hidden_no_image,2);
+  assert.match(Object.keys(filtered.summary.reasons).join(','),/image_validation_dead:http_404|image_recovery_failed/);
+  const firstPage=filtered.items.slice(0,24);
+  assert.equal(firstPage.length,24);
+  assert.ok(firstPage.every(i=>i.image_validation_status==='valid' || i.image_recovery_status==='recovered'));
+});
+await acheck('china dead candidate title recovery or hide', async () => {
+  validation.clearWinningImageValidationCacheForTests();
+  recovery.clearWinningImageRecoveryCacheForTests();
+  const items=[
+    {title:'China dead recover',thumbnail:'https://cbu01.alicdn.com/dead.jpg',thumbnail_candidates:['https://cbu01.alicdn.com/dead.jpg']},
+    {title:'China dead hide',thumbnail:'https://cbu01.alicdn.com/dead2.jpg',thumbnail_candidates:['https://cbu01.alicdn.com/dead2.jpg']},
+  ];
+  const fetchFn=async(url)=>{
+    const u=String(url);
+    if(u.includes('/api/ads/search')) return {status:200,json:async()=>({data:[{headline:'China dead recover',thumbnail_r2:'https://r2.test/china.jpg'}]})};
+    if(u.includes('dead')) return imageResponse(404,'text/plain',[]);
+    return imageResponse();
+  };
+  const validated=await validation.applyWinningImageValidation(items,{mode:'refresh',fetchFn,resolver:publicResolver});
+  const recovered=await recovery.recoverWinningProductImages(validated.items,{fetchFn,baseUrl:'https://api.test',token:'test-token'});
+  const recoveredValidated=await validation.applyWinningImageValidation(recovered.items,{
+    mode:'refresh',fetchFn,resolver:publicResolver,
+    validateItem:(item)=>item.image_recovery_status==='recovered',
+  });
+  const filtered=image.filterWinningProductsWithImages(recoveredValidated.items);
+  assert.deepEqual(filtered.items.map(i=>i.title),['China dead recover']);
+});
+
 
 console.log(`\n${passed} checks passed`);

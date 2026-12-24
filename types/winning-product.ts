@@ -26,6 +26,13 @@ export interface ChinaWinningProduct {
   sold_in_vn_level?: "normal" | "low" | "none" | "unknown";
   thumbnail: string | null;
   thumbnail_candidates?: string[];
+  thumbnail_r2?: string | null;
+  image_recovery_status?: "not_needed" | "recovered" | "failed";
+  image_recovery_source?: "backend_detail" | "backend_search" | null;
+  image_recovery_reason?: string | null;
+  image_validation_status?: "valid" | "dead" | "unknown" | "no_candidate";
+  image_validation_reason?: string | null;
+  image_validation_checked_at?: string | null;
   price_cn: string;
   estimated_import_price: string;
   estimated_vn_price: string;
@@ -43,6 +50,12 @@ export interface WinningProduct {
   thumbnail?: string | null;   // Ảnh Sản Phẩm
   thumbnail_r2?: string | null;
   thumbnail_candidates?: string[];
+  image_recovery_status?: "not_needed" | "recovered" | "failed";
+  image_recovery_source?: "backend_detail" | "backend_search" | null;
+  image_recovery_reason?: string | null;
+  image_validation_status?: "valid" | "dead" | "unknown" | "no_candidate";
+  image_validation_reason?: string | null;
+  image_validation_checked_at?: string | null;
   price?: string | null;       // Giá Sản Phẩm
   ads_running_count?: number; // Bao Nhiêu ADS Chạy
   duration_days?: string;     // Tổng Số Ngày Chạy

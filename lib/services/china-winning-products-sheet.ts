@@ -5,7 +5,16 @@ import {
 } from "../../types/winning-product";
 import { parsePriceValue, parseScanDate } from "./winning-products-sheet";
 import { parseSoldInVn, placeholderToNull, safeHttpUrl } from "../winning-products-policy";
-import { winningImageCandidates } from "../winning-product-image";
+import {
+  filterWinningProductsWithImages,
+  winningImageCandidates,
+} from "../winning-product-image";
+import {
+  applyWinningImageValidation,
+  mergeWinningImageValidationSummaries,
+  type WinningImageValidationMode,
+} from "./winning-image-validation";
+import { recoverWinningProductImages } from "./winning-image-recovery";
 import {
   columnLetter,
   decodeXmlEntities,
@@ -343,6 +352,10 @@ async function fetchAndParseChinaSheet(): Promise<ChinaWinningProductsSnapshot> 
   cache.sourceHash = sourceHash(xlsx ? [csvText, xlsx] : [csvText]);
   cache.diagnostics = diagnostics;
   cache.refreshError = null;
+  void applyWinningImageValidation(products, {
+    mode: "cached",
+    backgroundKey: `china:${cache.sourceHash || products.length}`,
+  }).catch(() => undefined);
   return snapshotFromCache(false);
 }
 
@@ -387,14 +400,51 @@ export function clearChinaWinningProductsCache() {
   cache.lastFetchedAt = 0;
 }
 
+export async function getVisibleChinaWinningProducts(options?: {
+  forceRefresh?: boolean;
+  imageValidationMode?: WinningImageValidationMode;
+}): Promise<ChinaWinningProductsSnapshot> {
+  const snapshot = await getChinaWinningProductsSnapshot(options);
+  const mode = options?.imageValidationMode || (options?.forceRefresh ? "refresh" : "cached");
+  const validated = await applyWinningImageValidation(
+    snapshot.items.map((item) => ({ ...item })),
+    { mode, backgroundKey: `china:${snapshot.meta.source_hash || snapshot.items.length}` }
+  );
+  // China has no ad ID/page; recovery falls back to strict title matching
+  // against backend ads. Unrecovered dead/no-image rows are hidden below.
+  const recovered = await recoverWinningProductImages(validated.items);
+  const recoveredValidated = await applyWinningImageValidation(recovered.items, {
+    mode: mode === "cached" ? "bounded" : mode,
+    maxUrls: 128,
+    validateItem: (item) => item.image_recovery_status === "recovered",
+    backgroundKey: `china-recovered:${snapshot.meta.source_hash || snapshot.items.length}`,
+  });
+  const filtered = filterWinningProductsWithImages(recoveredValidated.items);
+  return {
+    items: filtered.items,
+    meta: {
+      ...snapshot.meta,
+      image_validation: mergeWinningImageValidationSummaries(
+        validated.summary,
+        recoveredValidated.summary
+      ),
+      image_recovery: recovered.summary,
+      image_filter: filtered.summary,
+    },
+  };
+}
+
 export async function getChinaWinningProductsList(params: {
   q?: string;
   vnStatus?: "ALL" | "NOT_IN_VN" | "IN_VN";
   sort?: ChinaProductSortOption;
   page?: number;
   limit?: number;
+  imageValidationMode?: WinningImageValidationMode;
 }) {
-  const snapshot = await getChinaWinningProductsSnapshot();
+  const snapshot = await getVisibleChinaWinningProducts({
+    imageValidationMode: params.imageValidationMode,
+  });
   const allProducts = snapshot.items;
   const q = (params.q || "").trim().toLowerCase();
   const vnStatus = params.vnStatus || "ALL";

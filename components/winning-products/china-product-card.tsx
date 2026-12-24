@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,13 @@ export function ChinaProductCard({
   winStatus,
 }: ChinaProductCardProps) {
   const { isZh } = useLanguage();
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageKey = [product.thumbnail, ...(product.thumbnail_candidates || [])]
+    .filter(Boolean)
+    .join("\n");
+  useEffect(() => setImageFailed(false), [product.id, imageKey]);
+  if (imageFailed || !imageKey) return null;
+
   const handleCardClick = () => {
     if (isLocked && onLockedClick) {
       onLockedClick();
@@ -56,11 +65,12 @@ export function ChinaProductCard({
           candidates={[product.thumbnail, ...(product.thumbnail_candidates || [])]}
           alt={product.title}
           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
+          onAllCandidatesFailed={() => setImageFailed(true)}
           placeholder={(
-          <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
-            <ShoppingBag className="h-9 w-9 text-indigo-300" />
-            <span className="px-4 text-center text-[11px] font-medium">{product.title || (isZh ? "图片更新中" : "Ảnh đang được cập nhật")}</span>
-          </div>
+            <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
+              <ShoppingBag className="h-9 w-9 text-indigo-300" />
+              <span className="px-4 text-center text-[11px] font-medium">{product.title || (isZh ? "图片更新中" : "Ảnh đang được cập nhật")}</span>
+            </div>
           )}
         />
 
@@ -119,9 +129,8 @@ export function ChinaProductCard({
         <div className="space-y-3">
           {/* Title */}
           <h3
-            className={`font-bold text-sm text-slate-900 leading-snug line-clamp-2 group-hover:text-indigo-600 transition-colors ${
-              isLocked ? "blur-[4px] select-none" : ""
-            }`}
+            className={`font-bold text-sm text-slate-900 leading-snug line-clamp-2 group-hover:text-indigo-600 transition-colors ${isLocked ? "blur-[4px] select-none" : ""
+              }`}
           >
             {product.title}
           </h3>
@@ -151,9 +160,8 @@ export function ChinaProductCard({
 
           {/* Pricing Breakdown */}
           <div
-            className={`rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5 text-xs ${
-              isLocked ? "blur-[4px] select-none" : ""
-            }`}
+            className={`rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1.5 text-xs ${isLocked ? "blur-[4px] select-none" : ""
+              }`}
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-slate-500">{isZh ? "中国原价：" : "Giá gốc tại TQ:"}</span>

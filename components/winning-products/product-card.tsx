@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Flame,
   Clock,
@@ -42,6 +42,18 @@ export function ProductCard({
 }: ProductCardProps) {
   const [flagError, setFlagError] = useState(false);
   const { isZh } = useLanguage();
+  const [imageFailed, setImageFailed] = useState(false);
+  const imageKey = [
+    product.thumbnail,
+    product.thumbnail_r2,
+    ...(product.thumbnail_candidates || []),
+  ]
+    .filter(Boolean)
+    .join("\n");
+  useEffect(() => setImageFailed(false), [product.id, imageKey]);
+  // User rule: broken/no-image products do not appear in lists at all.
+  // Returning null removes the grid item so remaining cards reflow.
+  if (imageFailed || !imageKey) return null;
 
   const safeLandingUrl =
     product.landing_url && /^https?:\/\//i.test(product.landing_url)
@@ -68,15 +80,16 @@ export function ProductCard({
             ]}
             alt={product.title || "Winning Product Thumbnail"}
             className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
+            onAllCandidatesFailed={() => setImageFailed(true)}
             placeholder={(
-            <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 to-slate-950 text-slate-400">
-              <div className="h-10 w-10 rounded-full bg-slate-800 shadow-inner flex items-center justify-center border border-slate-700">
-                <ShoppingBag className="h-5 w-5 text-indigo-400" />
+              <div className="h-full w-full flex flex-col items-center justify-center gap-2 bg-gradient-to-br from-slate-900 to-slate-950 text-slate-400">
+                <div className="h-10 w-10 rounded-full bg-slate-800 shadow-inner flex items-center justify-center border border-slate-700">
+                  <ShoppingBag className="h-5 w-5 text-indigo-400" />
+                </div>
+                <span className="text-[11px] font-medium text-slate-400 px-3 truncate max-w-full">
+                  {product.title || "Winning Product"}
+                </span>
               </div>
-              <span className="text-[11px] font-medium text-slate-400 px-3 truncate max-w-full">
-                {product.title || "Winning Product"}
-              </span>
-            </div>
             )}
           />
 
@@ -163,11 +176,10 @@ export function ProductCard({
             )}
 
             <span
-              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                product.market_type === "VN"
-                  ? "bg-rose-50 text-rose-700 border border-rose-200"
-                  : "bg-sky-50 text-sky-700 border border-sky-200"
-              }`}
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${product.market_type === "VN"
+                ? "bg-rose-50 text-rose-700 border border-rose-200"
+                : "bg-sky-50 text-sky-700 border border-sky-200"
+                }`}
             >
               {product.market_type === "VN" ? (isZh ? "越南" : "Việt Nam") : (isZh ? "国际" : "Quốc tế")}
             </span>
@@ -236,86 +248,86 @@ export function ProductCard({
       {/* Footer CTA: Landing Page Link, Detail Modal & Create Landing */}
       <div className="pt-2.5 mt-auto border-t border-slate-100 space-y-2">
         <div className="flex items-center justify-between gap-2">
-        {safeLandingUrl ? (
-          isUnlimited ? (
-            <a
-              href={safeLandingUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold text-xs transition-all border border-indigo-200/60 hover:border-indigo-600 shadow-2xs cursor-pointer group/btn"
-              title={
-                product.platform_type === "MESSENGER"
-                  ? (isZh ? "打开主页 Messenger（新标签页）" : "Mở Mess Fanpage (Tab mới)")
-                  : product.platform_type === "WHATSAPP"
-                  ? (isZh ? "打开 WhatsApp（新标签页）" : "Mở WhatsApp (Tab mới)")
-                  : (isZh ? "打开落地页（新标签页）" : "Mở Landing Page (Tab mới)")
-              }
-            >
-              {product.platform_type === "MESSENGER" ? (
-                <MessageCircle className="h-3.5 w-3.5 shrink-0 text-blue-600 group-hover/btn:text-white" />
-              ) : product.platform_type === "WHATSAPP" ? (
-                <MessageSquare className="h-3.5 w-3.5 shrink-0 text-emerald-600 group-hover/btn:text-white" />
-              ) : (
-                <Globe className="h-3.5 w-3.5 shrink-0 text-indigo-600 group-hover/btn:text-white" />
-              )}
-              <span className="truncate">
-                {product.platform_type === "MESSENGER"
-                  ? (isZh ? "打开 Messenger" : "Mở Mess")
-                  : product.platform_type === "WHATSAPP"
-                  ? (isZh ? "打开 WhatsApp" : "Mở WhatsApp")
-                  : (isZh ? "查看落地页" : "Xem Landing")}
-              </span>
-              <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
-            </a>
+          {safeLandingUrl ? (
+            isUnlimited ? (
+              <a
+                href={safeLandingUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="flex-1 inline-flex items-center justify-center gap-1.5 h-8 px-2.5 rounded-xl bg-indigo-50 hover:bg-indigo-600 text-indigo-700 hover:text-white font-bold text-xs transition-all border border-indigo-200/60 hover:border-indigo-600 shadow-2xs cursor-pointer group/btn"
+                title={
+                  product.platform_type === "MESSENGER"
+                    ? (isZh ? "打开主页 Messenger（新标签页）" : "Mở Mess Fanpage (Tab mới)")
+                    : product.platform_type === "WHATSAPP"
+                      ? (isZh ? "打开 WhatsApp（新标签页）" : "Mở WhatsApp (Tab mới)")
+                      : (isZh ? "打开落地页（新标签页）" : "Mở Landing Page (Tab mới)")
+                }
+              >
+                {product.platform_type === "MESSENGER" ? (
+                  <MessageCircle className="h-3.5 w-3.5 shrink-0 text-blue-600 group-hover/btn:text-white" />
+                ) : product.platform_type === "WHATSAPP" ? (
+                  <MessageSquare className="h-3.5 w-3.5 shrink-0 text-emerald-600 group-hover/btn:text-white" />
+                ) : (
+                  <Globe className="h-3.5 w-3.5 shrink-0 text-indigo-600 group-hover/btn:text-white" />
+                )}
+                <span className="truncate">
+                  {product.platform_type === "MESSENGER"
+                    ? (isZh ? "打开 Messenger" : "Mở Mess")
+                    : product.platform_type === "WHATSAPP"
+                      ? (isZh ? "打开 WhatsApp" : "Mở WhatsApp")
+                      : (isZh ? "查看落地页" : "Xem Landing")}
+                </span>
+                <ExternalLink className="h-3 w-3 shrink-0 opacity-70" />
+              </a>
+            ) : (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onUpgrade?.();
+                }}
+                className="flex-1 inline-flex items-center justify-between h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors border border-dashed border-slate-300 shadow-2xs cursor-pointer group/btn"
+                title={isZh ? "升级 Unlimited 套餐以打开此链接" : "Nâng cấp gói Unlimited để mở link này"}
+              >
+                <div className="flex items-center gap-1.5 truncate">
+                  <Lock className="h-3 w-3 text-amber-600 shrink-0 group-hover/btn:scale-110 transition-transform" />
+                  <span className="truncate">
+                    {product.platform_type === "MESSENGER" ? (isZh ? "打开 Messenger" : "Mở Mess") : (isZh ? "查看落地页" : "Xem Landing")}
+                  </span>
+                </div>
+                <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
+                  {isZh ? "已锁定 🔒" : "Khóa 🔒"}
+                </span>
+              </button>
+            )
           ) : (
+            <span className="text-[11px] font-semibold text-slate-400 group-hover:text-indigo-600 transition-colors">
+              {isZh ? "点击查看详情" : "Bấm xem chi tiết"}
+            </span>
+          )}
+
+          <div className="flex items-center gap-1 shrink-0">
+            <FavoriteButton
+              itemType="winning_product"
+              itemId={getWinningProductFavoriteId(product.title, "ads", product.library_url || undefined)}
+              itemData={{ ...product, product_kind: "ads" }}
+              size="sm"
+              className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-rose-50"
+            />
             <button
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                onUpgrade?.();
+                onSelect(product);
               }}
-              className="flex-1 inline-flex items-center justify-between h-8 px-2.5 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition-colors border border-dashed border-slate-300 shadow-2xs cursor-pointer group/btn"
-              title={isZh ? "升级 Unlimited 套餐以打开此链接" : "Nâng cấp gói Unlimited để mở link này"}
+              className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+              title={isZh ? "查看产品详细分析" : "Xem phân tích chi tiết sản phẩm"}
+              aria-label={isZh ? "查看详情" : "Xem chi tiết"}
             >
-              <div className="flex items-center gap-1.5 truncate">
-                <Lock className="h-3 w-3 text-amber-600 shrink-0 group-hover/btn:scale-110 transition-transform" />
-                <span className="truncate">
-                  {product.platform_type === "MESSENGER" ? (isZh ? "打开 Messenger" : "Mở Mess") : (isZh ? "查看落地页" : "Xem Landing")}
-                </span>
-              </div>
-              <span className="text-[9px] font-extrabold px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 shrink-0">
-                {isZh ? "已锁定 🔒" : "Khóa 🔒"}
-              </span>
+              <ArrowUpRight className="h-4 w-4" />
             </button>
-          )
-        ) : (
-          <span className="text-[11px] font-semibold text-slate-400 group-hover:text-indigo-600 transition-colors">
-            {isZh ? "点击查看详情" : "Bấm xem chi tiết"}
-          </span>
-        )}
-
-        <div className="flex items-center gap-1 shrink-0">
-          <FavoriteButton
-            itemType="winning_product"
-            itemId={getWinningProductFavoriteId(product.title, "ads", product.library_url || undefined)}
-            itemData={{ ...product, product_kind: "ads" }}
-            size="sm"
-            className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-rose-50"
-          />
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              onSelect(product);
-            }}
-            className="h-8 w-8 rounded-xl bg-slate-100 hover:bg-indigo-600 text-slate-600 hover:text-white flex items-center justify-center transition-all shrink-0 cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
-            title={isZh ? "查看产品详细分析" : "Xem phân tích chi tiết sản phẩm"}
-            aria-label={isZh ? "查看详情" : "Xem chi tiết"}
-          >
-            <ArrowUpRight className="h-4 w-4" />
-          </button>
-        </div>
+          </div>
         </div>
         {onCreateLanding && (
           <button
