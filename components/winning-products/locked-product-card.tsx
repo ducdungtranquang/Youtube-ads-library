@@ -2,6 +2,7 @@
 
 import { Lock, Sparkles } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { useLanguage } from "@/contexts/language-context";
 
 interface LockedProductSkeletonCardProps {
   index: number;
@@ -12,6 +13,7 @@ export function LockedProductSkeletonCard({
   index,
   onUpgrade,
 }: LockedProductSkeletonCardProps) {
+  const { isZh } = useLanguage();
   return (
     <Card
       onClick={onUpgrade}
@@ -24,12 +26,12 @@ export function LockedProductSkeletonCard({
         </div>
 
         <p className="text-xs font-bold text-slate-900 mb-0.5">
-          Sản phẩm chiến thắng #{index + 1}
+          {isZh ? "爆款产品" : "Sản phẩm chiến thắng"} #{index + 1}
         </p>
 
         <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-indigo-600 text-white shadow-xs group-hover:bg-indigo-700 group-hover:scale-105 transition-all">
           <Sparkles className="h-3 w-3 text-amber-300 fill-amber-300" />
-          <span>Bấm mở khóa gói Unlimited</span>
+          <span>{isZh ? "点击解锁 Unlimited 套餐" : "Bấm mở khóa gói Unlimited"}</span>
         </span>
       </div>
 
@@ -65,7 +67,7 @@ export function LockedProductSkeletonCard({
       {/* Footer CTA */}
       <div className="pt-3 mt-3 border-t border-slate-100 flex items-center justify-between gap-2 opacity-60">
         <span className="text-[11px] font-semibold text-slate-400">
-          Chỉ dành cho Unlimited
+          {isZh ? "仅限 Unlimited" : "Chỉ dành cho Unlimited"}
         </span>
         <span className="h-7 w-7 rounded-lg bg-slate-100 flex items-center justify-center text-slate-400">
           <Lock className="h-3.5 w-3.5" />

@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { ChinaWinningProduct } from "@/types/winning-product";
 import { ProductImage } from "./product-image";
+import { useLanguage } from "@/contexts/language-context";
 
 interface ChinaProductCardProps {
   product: ChinaWinningProduct;
@@ -35,6 +36,7 @@ export function ChinaProductCard({
   onLockedClick,
   winStatus,
 }: ChinaProductCardProps) {
+  const { isZh } = useLanguage();
   const handleCardClick = () => {
     if (isLocked && onLockedClick) {
       onLockedClick();
@@ -57,7 +59,7 @@ export function ChinaProductCard({
           placeholder={(
           <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-slate-300">
             <ShoppingBag className="h-9 w-9 text-indigo-300" />
-            <span className="px-4 text-center text-[11px] font-medium">{product.title || "Ảnh đang được cập nhật"}</span>
+            <span className="px-4 text-center text-[11px] font-medium">{product.title || (isZh ? "图片更新中" : "Ảnh đang được cập nhật")}</span>
           </div>
           )}
         />
@@ -66,19 +68,19 @@ export function ChinaProductCard({
         <div className="absolute top-3 left-3 z-10 flex flex-wrap gap-1.5">
           {product.sold_in_vn === false ? (
             <Badge className="bg-emerald-600/95 hover:bg-emerald-600 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
-              ✨ Chưa bán ở VN
+              {isZh ? "✨ 越南尚未销售" : "✨ Chưa bán ở VN"}
             </Badge>
           ) : product.sold_in_vn_level === "low" ? (
             <Badge className="bg-orange-500/95 hover:bg-orange-500 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
-              🟠 Đã có ít ở VN
+              {isZh ? "🟠 越南已少量销售" : "🟠 Đã có ít ở VN"}
             </Badge>
           ) : product.sold_in_vn === true ? (
             <Badge className="bg-amber-500/95 hover:bg-amber-500 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
-              🔥 Đã có ở VN
+              {isZh ? "🔥 越南已有销售" : "🔥 Đã có ở VN"}
             </Badge>
           ) : (
             <Badge className="bg-slate-600/95 hover:bg-slate-600 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
-              Chưa rõ tình trạng VN
+              {isZh ? "越南销售情况未知" : "Chưa rõ tình trạng VN"}
             </Badge>
           )}
         </div>
@@ -87,15 +89,15 @@ export function ChinaProductCard({
         <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
           {winStatus === "expired" ? (
             <Badge className="bg-rose-600/95 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
-              ⚠️ Hàng hết Win
+              {isZh ? "⚠️ 已过爆款期" : "⚠️ Hàng hết Win"}
             </Badge>
           ) : winStatus === "active" ? (
             <Badge className="bg-emerald-600/95 text-white border-0 text-[11px] font-bold px-2.5 py-0.5 shadow-sm">
-              🔥 Đang Win
+              {isZh ? "🔥 正在爆款" : "🔥 Đang Win"}
             </Badge>
           ) : (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/55 backdrop-blur-md text-white text-[11px] font-bold border border-white/15">
-              🇨🇳 Trung Quốc
+              {isZh ? "🇨🇳 中国" : "🇨🇳 Trung Quốc"}
             </span>
           )}
         </div>
@@ -106,8 +108,8 @@ export function ChinaProductCard({
             <div className="h-10 w-10 rounded-full bg-amber-500/20 border border-amber-400/50 flex items-center justify-center mb-2">
               <Lock className="h-5 w-5 text-amber-300" />
             </div>
-            <p className="text-xs font-bold">Mở khóa sản phẩm Win TQ</p>
-            <p className="text-[11px] text-slate-300 mt-0.5">Dành cho gói Unlimited</p>
+            <p className="text-xs font-bold">{isZh ? "解锁中国爆款产品" : "Mở khóa sản phẩm Win TQ"}</p>
+            <p className="text-[11px] text-slate-300 mt-0.5">{isZh ? "仅限 Unlimited 套餐" : "Dành cho gói Unlimited"}</p>
           </div>
         )}
       </div>
@@ -129,7 +131,7 @@ export function ChinaProductCard({
             <div className="rounded-xl bg-rose-50/70 border border-rose-100 p-2.5">
               <div className="flex items-center gap-1 text-[10px] font-semibold text-rose-700 uppercase tracking-wide">
                 <ShoppingBag className="h-3 w-3 shrink-0" />
-                <span>Lượt bán TQ</span>
+                <span>{isZh ? "中国销量" : "Lượt bán TQ"}</span>
               </div>
               <p className="mt-0.5 text-sm font-black text-slate-900">
                 {product.sales_volume_cn}
@@ -139,7 +141,7 @@ export function ChinaProductCard({
             <div className="rounded-xl bg-indigo-50/70 border border-indigo-100 p-2.5">
               <div className="flex items-center gap-1 text-[10px] font-semibold text-indigo-700 uppercase tracking-wide">
                 <Repeat className="h-3 w-3 shrink-0" />
-                <span>Tỷ lệ mua lại</span>
+                <span>{isZh ? "复购率" : "Tỷ lệ mua lại"}</span>
               </div>
               <p className="mt-0.5 text-sm font-black text-slate-900">
                 {product.repurchase_rate}
@@ -154,17 +156,17 @@ export function ChinaProductCard({
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Giá gốc tại TQ:</span>
+              <span className="text-slate-500">{isZh ? "中国原价：" : "Giá gốc tại TQ:"}</span>
               <span className="font-semibold text-slate-800">{product.price_cn}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-500">Giá nhập ước tính:</span>
+              <span className="text-slate-500">{isZh ? "预估进货价：" : "Giá nhập ước tính:"}</span>
               <span className="font-semibold text-slate-800">{product.estimated_import_price}</span>
             </div>
             <div className="flex items-center justify-between gap-2 pt-1 border-t border-slate-200/70">
               <span className="font-semibold text-emerald-700 flex items-center gap-1">
                 <TrendingUp className="h-3.5 w-3.5" />
-                <span>Giá bán VN đề xuất:</span>
+                <span>{isZh ? "建议越南售价：" : "Giá bán VN đề xuất:"}</span>
               </span>
               <span className="font-black text-emerald-700">{product.estimated_vn_price}</span>
             </div>
@@ -179,7 +181,7 @@ export function ChinaProductCard({
               <span className="truncate">
                 {product.launch_time && product.launch_time !== "Chưa rõ"
                   ? product.launch_time
-                  : `Quét ${product.scan_date || "mới nhất"}`}
+                  : isZh ? `扫描 ${product.scan_date || "最新"}` : `Quét ${product.scan_date || "mới nhất"}`}
               </span>
             </div>
 
@@ -210,11 +212,11 @@ export function ChinaProductCard({
                 {isLocked ? (
                   <>
                     <Sparkles className="h-3.5 w-3.5 mr-1" />
-                    Mở khóa
+                    {isZh ? "解锁" : "Mở khóa"}
                   </>
                 ) : (
                   <>
-                    Chi tiết
+                    {isZh ? "详情" : "Chi tiết"}
                     <ArrowUpRight className="h-3.5 w-3.5 ml-1" />
                   </>
                 )}
@@ -230,10 +232,10 @@ export function ChinaProductCard({
                 onCreateLanding(product);
               }}
               className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-3 text-xs font-bold text-white shadow-2xs transition-all hover:bg-indigo-700 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
-              title="Tạo landing page từ sản phẩm này"
+              title={isZh ? "用此产品创建落地页" : "Tạo landing page từ sản phẩm này"}
             >
               <LayoutTemplate className="h-3.5 w-3.5 shrink-0" />
-              <span>Tạo landing</span>
+              <span>{isZh ? "创建落地页" : "Tạo landing"}</span>
             </button>
           )}
         </div>

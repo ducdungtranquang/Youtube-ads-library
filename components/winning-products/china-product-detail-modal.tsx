@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type { ChinaWinningProduct } from "@/types/winning-product";
 import { ProductImage } from "./product-image";
+import { useLanguage } from "@/contexts/language-context";
 
 interface ChinaProductDetailModalProps {
   product: ChinaWinningProduct | null;
@@ -33,6 +34,7 @@ export function ChinaProductDetailModal({
   open,
   onOpenChange,
 }: ChinaProductDetailModalProps) {
+  const { isZh } = useLanguage();
   if (!product) return null;
 
   return (
@@ -55,8 +57,8 @@ export function ChinaProductDetailModal({
               type="button"
               onClick={() => onOpenChange(false)}
               className="p-2 rounded-full text-white/90 hover:text-white bg-white/15 hover:bg-white/25 active:scale-95 backdrop-blur-md transition-all cursor-pointer border border-white/20 shadow-md"
-              aria-label="Đóng"
-              title="Đóng (ESC)"
+              aria-label={isZh ? "关闭" : "Đóng"}
+              title={isZh ? "关闭 (ESC)" : "Đóng (ESC)"}
             >
               <X className="h-5 w-5" />
             </button>
@@ -64,23 +66,23 @@ export function ChinaProductDetailModal({
 
           <div className="flex flex-wrap items-center gap-2 mb-2.5">
             <Badge className="bg-white/15 text-white border border-white/20 text-xs font-bold">
-              🇨🇳 Hàng Win Trung Quốc
+              {isZh ? "🇨🇳 中国爆款" : "🇨🇳 Hàng Win Trung Quốc"}
             </Badge>
             {product.sold_in_vn === false ? (
               <Badge className="bg-emerald-500 text-white border-0 text-xs font-bold">
-                ✨ Chưa bán tại Việt Nam
+                {isZh ? "✨ 越南尚未销售" : "✨ Chưa bán tại Việt Nam"}
               </Badge>
             ) : product.sold_in_vn_level === "low" ? (
               <Badge className="bg-orange-500 text-white border-0 text-xs font-bold">
-                🟠 Đã có ít tại Việt Nam
+                {isZh ? "🟠 越南已少量销售" : "🟠 Đã có ít tại Việt Nam"}
               </Badge>
             ) : product.sold_in_vn === true ? (
               <Badge className="bg-amber-500 text-white border-0 text-xs font-bold">
-                🔥 Đã có mặt tại Việt Nam
+                {isZh ? "🔥 越南已有销售" : "🔥 Đã có mặt tại Việt Nam"}
               </Badge>
             ) : (
               <Badge className="bg-slate-500 text-white border-0 text-xs font-bold">
-                Chưa rõ tình trạng Việt Nam
+                {isZh ? "越南销售情况未知" : "Chưa rõ tình trạng Việt Nam"}
               </Badge>
             )}
           </div>
@@ -102,7 +104,7 @@ export function ChinaProductDetailModal({
               loading="eager"
               placeholder={(
             <div className="flex h-40 w-full items-center justify-center text-sm font-medium text-slate-500">
-              {product.title || "Ảnh đang được cập nhật"}
+              {product.title || (isZh ? "图片更新中" : "Ảnh đang được cập nhật")}
             </div>
               )}
             />
@@ -113,7 +115,7 @@ export function ChinaProductDetailModal({
             <div className="rounded-2xl bg-rose-50 border border-rose-100 p-3.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-rose-700 uppercase">
                 <ShoppingBag className="h-3.5 w-3.5" />
-                <span>Lượt bán TQ</span>
+                <span>{isZh ? "中国销量" : "Lượt bán TQ"}</span>
               </div>
               <p className="mt-1 text-lg font-black text-slate-900">
                 {product.sales_volume_cn}
@@ -123,7 +125,7 @@ export function ChinaProductDetailModal({
             <div className="rounded-2xl bg-indigo-50 border border-indigo-100 p-3.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-indigo-700 uppercase">
                 <Repeat className="h-3.5 w-3.5" />
-                <span>Tỷ lệ mua lại</span>
+                <span>{isZh ? "复购率" : "Tỷ lệ mua lại"}</span>
               </div>
               <p className="mt-1 text-lg font-black text-slate-900">
                 {product.repurchase_rate}
@@ -133,7 +135,7 @@ export function ChinaProductDetailModal({
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 uppercase">
                 <Calendar className="h-3.5 w-3.5" />
-                <span>Thời điểm bán</span>
+                <span>{isZh ? "开售时间" : "Thời điểm bán"}</span>
               </div>
               <p className="mt-1 text-sm font-bold text-slate-900">
                 {product.launch_time}
@@ -143,10 +145,10 @@ export function ChinaProductDetailModal({
             <div className="rounded-2xl bg-slate-50 border border-slate-200 p-3.5">
               <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-600 uppercase">
                 <Package className="h-3.5 w-3.5" />
-                <span>Thị trường</span>
+                <span>{isZh ? "市场" : "Thị trường"}</span>
               </div>
               <p className="mt-1 text-sm font-bold text-slate-900">
-                🇨🇳 Trung Quốc
+                {isZh ? "🇨🇳 中国" : "🇨🇳 Trung Quốc"}
               </p>
             </div>
           </div>
@@ -155,22 +157,22 @@ export function ChinaProductDetailModal({
           <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-4 space-y-3">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-800">
               <TrendingUp className="h-4 w-4" />
-              <span>Phân tích giá vốn &amp; giá bán đề xuất</span>
+              <span>{isZh ? "成本与建议售价分析" : "Phân tích giá vốn & giá bán đề xuất"}</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="rounded-xl bg-white border border-slate-200/80 p-3">
-                <p className="text-xs text-slate-500">Giá gốc tại TQ</p>
+                <p className="text-xs text-slate-500">{isZh ? "中国原价" : "Giá gốc tại TQ"}</p>
                 <p className="text-base font-bold text-slate-900 mt-0.5">{product.price_cn}</p>
               </div>
               <div className="rounded-xl bg-white border border-slate-200/80 p-3">
-                <p className="text-xs text-slate-500">Giá nhập ước tính về VN</p>
+                <p className="text-xs text-slate-500">{isZh ? "预估进货到越南价格" : "Giá nhập ước tính về VN"}</p>
                 <p className="text-base font-bold text-slate-900 mt-0.5">
                   {product.estimated_import_price}
                 </p>
               </div>
               <div className="rounded-xl bg-emerald-600 text-white p-3 shadow-xs">
-                <p className="text-xs text-emerald-100">Giá bán tại VN ước tính</p>
+                <p className="text-xs text-emerald-100">{isZh ? "预估越南售价" : "Giá bán tại VN ước tính"}</p>
                 <p className="text-lg font-black mt-0.5">{product.estimated_vn_price}</p>
               </div>
             </div>
@@ -185,20 +187,20 @@ export function ChinaProductDetailModal({
             )}
             <div className="space-y-1">
               <p className="font-bold text-slate-900">
-                Tình trạng thị trường Việt Nam: {product.sold_in_vn_label}
+                {isZh ? "越南市场情况：" : "Tình trạng thị trường Việt Nam: "}{product.sold_in_vn_label}
               </p>
               <p className="leading-relaxed">
                 {product.sold_in_vn === false
-                  ? "Sản phẩm này hiện chưa phổ biến tại Việt Nam nhưng đang có lượt bán tốt tại Trung Quốc — cơ hội rất tốt để test sớm và chiếm lĩnh thị trường."
+                  ? (isZh ? "该产品目前在越南尚未普及，但在中国销量良好——是提前测试并抢占市场的绝佳机会。" : "Sản phẩm này hiện chưa phổ biến tại Việt Nam nhưng đang có lượt bán tốt tại Trung Quốc — cơ hội rất tốt để test sớm và chiếm lĩnh thị trường.")
                   : product.sold_in_vn_level === "low"
-                    ? "Sản phẩm đã xuất hiện ít tại Việt Nam; thị trường còn mới nhưng cần kiểm tra thêm đối thủ trước khi test."
+                    ? (isZh ? "该产品在越南已少量出现；市场仍较新，但测试前需进一步调查竞争对手。" : "Sản phẩm đã xuất hiện ít tại Việt Nam; thị trường còn mới nhưng cần kiểm tra thêm đối thủ trước khi test.")
                     : product.sold_in_vn === true
-                      ? "Sản phẩm đã có người bán tại Việt Nam và có nhu cầu thực tế. Bạn có thể kiểm tra quảng cáo của đối thủ trên Facebook Ads để tối ưu creative."
-                      : "Chưa xác định được tình trạng bán tại Việt Nam từ dữ liệu nguồn."}
+                      ? (isZh ? "该产品在越南已有人销售且有实际需求。您可以在 Facebook Ads 上查看竞争对手的广告以优化素材。" : "Sản phẩm đã có người bán tại Việt Nam và có nhu cầu thực tế. Bạn có thể kiểm tra quảng cáo của đối thủ trên Facebook Ads để tối ưu creative.")
+                      : (isZh ? "无法从源数据确定该产品在越南的销售情况。" : "Chưa xác định được tình trạng bán tại Việt Nam từ dữ liệu nguồn.")}
               </p>
               {product.scan_date && (
                 <p className="text-[11px] text-slate-400">
-                  Ngày cập nhật dữ liệu: {product.scan_date}
+                  {isZh ? "数据更新日期：" : "Ngày cập nhật dữ liệu: "}{product.scan_date}
                 </p>
               )}
             </div>

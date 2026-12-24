@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import type { ProductDetail, WinningProduct } from "@/types/winning-product";
 import { ProductImage } from "./product-image";
+import { useLanguage } from "@/contexts/language-context";
 
 interface ProductDetailModalProps {
   open: boolean;
@@ -57,6 +58,7 @@ export function ProductDetailModal({
   const [copiedTitle, setCopiedTitle] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [flagError, setFlagError] = useState(false);
+  const { isZh } = useLanguage();
 
   const productId = product?.id || "";
   const productTitle = product?.title || "";
@@ -147,7 +149,7 @@ export function ProductDetailModal({
     if (display.title) {
       navigator.clipboard.writeText(display.title);
       setCopiedTitle(true);
-      toast.success("Đã sao chép tên sản phẩm!");
+      toast.success(isZh ? "已复制产品名称！" : "Đã sao chép tên sản phẩm!");
       setTimeout(() => setCopiedTitle(false), 2000);
     }
   };
@@ -156,7 +158,7 @@ export function ProductDetailModal({
     const targetUrl = display.library_url || display.landing_url || window.location.href;
     navigator.clipboard.writeText(targetUrl);
     setCopiedLink(true);
-    toast.success("Đã sao chép liên kết sản phẩm!");
+    toast.success(isZh ? "已复制产品链接！" : "Đã sao chép liên kết sản phẩm!");
     setTimeout(() => setCopiedLink(false), 2000);
   };
 
@@ -193,7 +195,7 @@ export function ProductDetailModal({
                   : "bg-sky-50 text-sky-700 border-sky-200"
                   }`}
               >
-                {display.market_type === "VN" ? "Thị trường Việt Nam" : "Thị trường Quốc tế"}
+                {display.market_type === "VN" ? (isZh ? "越南市场" : "Thị trường Việt Nam") : (isZh ? "国际市场" : "Thị trường Quốc tế")}
               </Badge>
 
               {/* Dạng chạy / Nền tảng Badge */}
@@ -203,7 +205,7 @@ export function ProductDetailModal({
                   className="text-xs font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 border-indigo-200 flex items-center gap-1.5"
                 >
                   <Globe className="h-3.5 w-3.5 text-indigo-600" />
-                  <span>Dạng chạy: Landing Page</span>
+                  <span>{isZh ? "投放形式：落地页" : "Dạng chạy: Landing Page"}</span>
                 </Badge>
               )}
               {display.platform_type === "MESSENGER" && (
@@ -212,7 +214,7 @@ export function ProductDetailModal({
                   className="text-xs font-bold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border-blue-200 flex items-center gap-1.5"
                 >
                   <MessageCircle className="h-3.5 w-3.5 text-blue-600" />
-                  <span>Dạng chạy: Mess tin nhắn</span>
+                  <span>{isZh ? "投放形式：Messenger 私信" : "Dạng chạy: Mess tin nhắn"}</span>
                 </Badge>
               )}
               {display.platform_type === "WHATSAPP" && (
@@ -221,14 +223,14 @@ export function ProductDetailModal({
                   className="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1.5"
                 >
                   <MessageSquare className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Dạng chạy: WhatsApp</span>
+                  <span>{isZh ? "投放形式：WhatsApp" : "Dạng chạy: WhatsApp"}</span>
                 </Badge>
               )}
 
               {display.scan_date && (
                 <span className="text-xs text-slate-400 flex items-center gap-1 sm:ml-auto">
                   <Calendar className="h-3.5 w-3.5" />
-                  <span>Quét ngày: {display.scan_date}</span>
+                  <span>{isZh ? "扫描日期：" : "Quét ngày: "}{display.scan_date}</span>
                 </span>
               )}
             </div>
@@ -239,8 +241,8 @@ export function ProductDetailModal({
 
             <DialogDescription className="text-xs text-slate-500 flex items-center gap-1.5">
               <Store className="h-3.5 w-3.5 text-indigo-500" />
-              <span>Fanpage chạy ads: </span>
-              <strong className="text-slate-800 font-bold">{display.page_name || "Chưa rõ"}</strong>
+              <span>{isZh ? "投放主页：" : "Fanpage chạy ads: "}</span>
+              <strong className="text-slate-800 font-bold">{display.page_name || (isZh ? "未知" : "Chưa rõ")}</strong>
             </DialogDescription>
           </div>
 
@@ -257,7 +259,7 @@ export function ProductDetailModal({
               <button
                 type="button"
                 className="h-10 w-10 sm:h-11 sm:w-11 shrink-0 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 hover:text-slate-900 flex items-center justify-center transition-all cursor-pointer border border-slate-200/80 shadow-2xs hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                aria-label="Đóng chi tiết sản phẩm"
+                aria-label={isZh ? "关闭产品详情" : "Đóng chi tiết sản phẩm"}
               >
                 <X className="h-5 w-5 sm:h-6 sm:w-6" />
               </button>
@@ -279,7 +281,7 @@ export function ProductDetailModal({
                   placeholder={(
                   <div className="h-full w-full flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-slate-900">
                     <ShoppingBag className="h-10 w-10 text-indigo-400 mb-2" />
-                    <span className="text-xs font-semibold">{display.title || "Ảnh sản phẩm đang cập nhật"}</span>
+                    <span className="text-xs font-semibold">{display.title || (isZh ? "产品图片更新中" : "Ảnh sản phẩm đang cập nhật")}</span>
                   </div>
                   )}
                 />
@@ -309,12 +311,12 @@ export function ProductDetailModal({
                   {copiedTitle ? (
                     <>
                       <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                      <span className="text-emerald-700">Đã chép tên</span>
+                      <span className="text-emerald-700">{isZh ? "已复制名称" : "Đã chép tên"}</span>
                     </>
                   ) : (
                     <>
                       <Copy className="h-3.5 w-3.5 mr-1 text-slate-400" />
-                      <span>Sao chép tên hàng</span>
+                      <span>{isZh ? "复制商品名称" : "Sao chép tên hàng"}</span>
                     </>
                   )}
                 </Button>
@@ -325,7 +327,7 @@ export function ProductDetailModal({
                   size="sm"
                   onClick={handleCopyLink}
                   className="h-9 px-3 rounded-xl border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 cursor-pointer"
-                  title="Sao chép liên kết"
+                  title={isZh ? "复制链接" : "Sao chép liên kết"}
                 >
                   {copiedLink ? (
                     <Check className="h-3.5 w-3.5 text-emerald-600" />
@@ -343,30 +345,30 @@ export function ProductDetailModal({
                 <div className="p-3 rounded-2xl bg-amber-50/80 border border-amber-200/70">
                   <div className="flex items-center gap-1.5 text-amber-700 mb-1">
                     <Flame className="h-4 w-4" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Ads Chạy</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider">{isZh ? "在投广告" : "Ads Chạy"}</span>
                   </div>
                   <p className="text-base font-black text-amber-950">
-                    {display.ads_running_count ? `${display.ads_running_count} ads` : "Đang vít"}
+                    {display.ads_running_count ? `${display.ads_running_count} ads` : (isZh ? "加推中" : "Đang vít")}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-2xl bg-indigo-50/80 border border-indigo-200/70">
                   <div className="flex items-center gap-1.5 text-indigo-700 mb-1">
                     <Clock className="h-4 w-4" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Số ngày chạy</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider">{isZh ? "投放天数" : "Số ngày chạy"}</span>
                   </div>
                   <p className="text-base font-black text-indigo-950">
-                    {display.duration_days || "Đang chạy"}
+                    {display.duration_days || (isZh ? "投放中" : "Đang chạy")}
                   </p>
                 </div>
 
                 <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80">
                   <div className="flex items-center gap-1.5 text-slate-600 mb-1">
                     <Globe className="h-4 w-4 text-slate-500" />
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Thị trường</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider">{isZh ? "市场" : "Thị trường"}</span>
                   </div>
                   <p className="text-xs sm:text-sm font-bold text-slate-900 truncate" title={display.market}>
-                    {display.market || "Chưa rõ"}
+                    {display.market || (isZh ? "未知" : "Chưa rõ")}
                   </p>
                 </div>
 
@@ -379,7 +381,7 @@ export function ProductDetailModal({
                     ) : (
                       <Globe className="h-4 w-4 text-indigo-600" />
                     )}
-                    <span className="text-[10px] font-bold uppercase tracking-wider">Dạng chạy</span>
+                    <span className="text-[10px] font-bold uppercase tracking-wider">{isZh ? "投放形式" : "Dạng chạy"}</span>
                   </div>
                   <p className="text-xs sm:text-sm font-black text-purple-950 truncate" title={display.platform_label || display.platform_raw}>
                     {display.platform_label || display.platform_raw || "Landing Page"}
@@ -395,7 +397,7 @@ export function ProductDetailModal({
                   </div>
                   <div className="space-y-0.5 min-w-0">
                     <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-800">
-                      Giá Sản Phẩm / Chính Sách Bán
+                      {isZh ? "产品价格 / 销售政策" : "Giá Sản Phẩm / Chính Sách Bán"}
                     </span>
                     <p className="text-xs sm:text-sm font-bold text-emerald-950 leading-relaxed">
                       {display.price}
@@ -413,7 +415,7 @@ export function ProductDetailModal({
                       className="w-full h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md shadow-blue-600/20 cursor-pointer"
                     >
                       <a href={display.library_url} target="_blank" rel="noopener noreferrer">
-                        <span>Xem trên Facebook Ad Library</span>
+                        <span>{isZh ? "在 Facebook 广告资料库中查看" : "Xem trên Facebook Ad Library"}</span>
                         <ExternalLink className="ml-1.5 h-3.5 w-3.5" />
                       </a>
                     </Button>
@@ -421,17 +423,17 @@ export function ProductDetailModal({
                     <Button
                       type="button"
                       onClick={() => {
-                        toast.info("Vui lòng nâng cấp gói Unlimited để mở link Facebook Ad Library!");
+                        toast.info(isZh ? "请升级 Unlimited 套餐以打开 Facebook 广告资料库链接！" : "Vui lòng nâng cấp gói Unlimited để mở link Facebook Ad Library!");
                         onUpgrade?.();
                       }}
                       className="w-full h-11 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs border border-slate-300 shadow-2xs hover:scale-[1.01] transition-all cursor-pointer flex items-center justify-between px-4"
                     >
                       <div className="flex items-center gap-2">
                         <Lock className="h-4 w-4 text-amber-600" />
-                        <span>Xem trên Facebook Ad Library</span>
+                        <span>{isZh ? "在 Facebook 广告资料库中查看" : "Xem trên Facebook Ad Library"}</span>
                       </div>
                       <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                        Đã khóa 🔒
+                        {isZh ? "已锁定 🔒" : "Đã khóa 🔒"}
                       </span>
                     </Button>
                   )
@@ -454,10 +456,10 @@ export function ProductDetailModal({
                         )}
                         <span>
                           {display.platform_type === "MESSENGER"
-                            ? "Mở Tin Nhắn Messenger (Fanpage)"
+                            ? (isZh ? "打开 Messenger 私信（主页）" : "Mở Tin Nhắn Messenger (Fanpage)")
                             : display.platform_type === "WHATSAPP"
-                              ? "Mở Chat WhatsApp"
-                              : "Mở Trang Đích (Landing Page)"}
+                              ? (isZh ? "打开 WhatsApp 聊天" : "Mở Chat WhatsApp")
+                              : (isZh ? "打开落地页" : "Mở Trang Đích (Landing Page)")}
                         </span>
                         <ExternalLink className="ml-1.5 h-3.5 w-3.5 text-slate-400" />
                       </a>
@@ -468,8 +470,8 @@ export function ProductDetailModal({
                       onClick={() => {
                         toast.info(
                           display.platform_type === "MESSENGER"
-                            ? "Vui lòng nâng cấp gói Unlimited để mở link Messenger Fanpage!"
-                            : "Vui lòng nâng cấp gói Unlimited để mở link Landing Page!"
+                            ? (isZh ? "请升级 Unlimited 套餐以打开主页 Messenger 链接！" : "Vui lòng nâng cấp gói Unlimited để mở link Messenger Fanpage!")
+                            : (isZh ? "请升级 Unlimited 套餐以打开落地页链接！" : "Vui lòng nâng cấp gói Unlimited để mở link Landing Page!")
                         );
                         onUpgrade?.();
                       }}
@@ -479,14 +481,14 @@ export function ProductDetailModal({
                         <Lock className="h-4 w-4 text-amber-600" />
                         <span>
                           {display.platform_type === "MESSENGER"
-                            ? "Mở Tin Nhắn Messenger"
+                            ? (isZh ? "打开 Messenger 私信" : "Mở Tin Nhắn Messenger")
                             : display.platform_type === "WHATSAPP"
-                              ? "Mở Chat WhatsApp"
-                              : "Mở Trang Đích (Landing Page)"}
+                              ? (isZh ? "打开 WhatsApp 聊天" : "Mở Chat WhatsApp")
+                              : (isZh ? "打开落地页" : "Mở Trang Đích (Landing Page)")}
                         </span>
                       </div>
                       <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-300">
-                        Đã khóa 🔒
+                        {isZh ? "已锁定 🔒" : "Đã khóa 🔒"}
                       </span>
                     </Button>
                   )
