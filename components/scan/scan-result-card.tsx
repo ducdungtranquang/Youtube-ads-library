@@ -33,9 +33,11 @@ import type { LandingStatus, MatchedField, ScanResult, ScanResultState } from "@
 
 interface ScanResultCardProps {
   result: ScanResult;
+  /** True when the run's data is >48h old: active badge gets a caveat. */
+  dataStale?: boolean;
 }
 
-export function ScanResultCard({ result }: ScanResultCardProps) {
+export function ScanResultCard({ result, dataStale = false }: ScanResultCardProps) {
   const { t, isZh } = useLanguage();
   const [mediaError, setMediaError] = useState(false);
   const [expandedText, setExpandedText] = useState(false);
@@ -184,7 +186,9 @@ export function ScanResultCard({ result }: ScanResultCardProps) {
             }
           >
             {result.status === "active"
-              ? t.boQuet.form.statusActive
+              ? dataStale
+                ? `${t.boQuet.form.statusActive} · ${t.boQuet.results.staleBadge}`
+                : t.boQuet.form.statusActive
               : t.boQuet.form.statusPaused}
           </Badge>
         </div>

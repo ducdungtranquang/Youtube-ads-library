@@ -1,4 +1,5 @@
 import { INDUSTRIES } from "@/lib/constants/industries";
+import type { ScanRunDiagnostics } from "./types";
 import { COUNTRIES } from "@/components/ads-spy/minea-country-select";
 
 const EXTRA_INDUSTRY_LABELS: Record<string, { vi: string; zh: string }> = {
@@ -129,6 +130,96 @@ export function isValidScanId(value: string | null | undefined): value is string
 export function isMp4Url(url: string | null | undefined): boolean {
   if (!url) return false;
   return /\.mp4(\?|$)/i.test(url);
+}
+
+export const SCAN_STALE_AFTER_MS = 48 * 60 * 60 * 1000;
+
+export interface ScanStaleness {
+  isStale: boolean;
+  dataAsOf: string | null;
+  ageHours: number | null;
+}
+
+/**
+ * Data is stale when the backend flags it, or when the freshest known
+ * timestamp (data_as_of, else last_seen_max, else analyzed_at) is >48h old.
+ * Unknown timestamps are not labelled stale (shown as "chưa rõ" instead).
+ */
+export function getScanStaleness(
+  input: {
+    dataAsOf?: string | null;
+    lastSeenMax?: string | null;
+    analyzedAt?: string | null;
+    staleFlag?: boolean | null;
+  },
+  now: number = Date.now()
+): ScanStaleness {
+  const dataAsOf = input.dataAsOf || input.lastSeenMax || input.analyzedAt || null;
+  const parsed = dataAsOf ? new Date(dataAsOf).getTime() : Number.NaN;
+  const ageHours = Number.isFinite(parsed) ? (now - parsed) / 3_600_000 : null;
+  const isStale =
+    input.staleFlag === true ||
+    (ageHours !== null && ageHours * 3_600_000 > SCAN_STALE_AFTER_MS);
+  return { isStale, dataAsOf, ageHours };
+}
+
+export interface NormalizedScanDiagnostics {
+  esTotal: number | null;
+  candidateCount: number | null;
+  truncated: boolean | null;
+  zeroReason: string | null;
+  hints: string[];
+}
+
+function diagNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) && value >= 0
+    ? value
+    : null;
+}
+
+function diagString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+/** Tolerates current + planned backend diagnostic field names. */
+export function normalizeScanDiagnostics(run: {
+  candidate_count?: number | null;
+  truncated?: boolean | null;
+  es_total?: number | null;
+  zero_reason?: string | null;
+  reason_hints?: string[];
+  diagnostics?: ScanRunDiagnostics | null;
+}): NormalizedScanDiagnostics {
+  const d: Record<string, unknown> = run.diagnostics ?? {};
+  const rawHints = Array.isArray(d.hints)
+    ? d.hints
+    : Array.isArray(run.reason_hints)
+      ? run.reason_hints
+      : diagString(d.hint)
+        ? [diagString(d.hint) as string]
+        : [];
+  return {
+    esTotal:
+      diagNumber(run.es_total) ??
+      diagNumber(d.es_total) ??
+      diagNumber(d.esTotal) ??
+      diagNumber(d.elasticsearch_total),
+    candidateCount:
+      diagNumber(run.candidate_count) ?? diagNumber(d.candidate_count),
+    truncated:
+      typeof run.truncated === "boolean"
+        ? run.truncated
+        : typeof d.truncated === "boolean"
+          ? d.truncated
+          : null,
+    zeroReason:
+      diagString(run.zero_reason) ??
+      diagString(d.zero_reason) ??
+      diagString(d.reason),
+    hints: rawHints.filter(
+      (h): h is string => typeof h === "string" && h.trim().length > 0
+    ),
+  };
 }
 
 const DOMAIN_PATTERN = /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/i;

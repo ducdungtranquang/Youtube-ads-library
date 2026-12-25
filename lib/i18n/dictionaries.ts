@@ -229,6 +229,9 @@ export interface AppDictionary {
       resetDate: string;
       setsLimitReached: string;
       runsLimitReached: string;
+      dataAsOf: string;
+      staleTitle: string;
+      staleDesc: string;
     };
     actions: {
       createSet: string;
@@ -292,6 +295,8 @@ export interface AppDictionary {
       industriesLabel: string;
       minDupLabel: string;
       minDupUnit: string;
+      minDupHelper: string;
+      statusHelper: string;
       daysLabel: string;
       daysFrom: string;
       daysTo: string;
@@ -431,6 +436,25 @@ export interface AppDictionary {
       detailCountryInferred: string;
       detailAgeDays: string;
       candidateCapNote: string;
+      partialBadge: string;
+      staleBadge: string;
+      zeroNewTitle: string;
+      zeroNewDesc: string;
+      diagTitle: string;
+      diagEsTotal: string;
+      diagCandidates: string;
+      diagTruncated: string;
+      diagNotTruncated: string;
+      diagReason: string;
+      loosenBtn: string;
+      loosenDupHint: string;
+      loosenDaysHint: string;
+      loosenStatusHint: string;
+      loosenGenericHint: string;
+      checkAgain: string;
+      runningPendingDesc: string;
+      failedRetryHint: string;
+      errorRetryHint: string;
     };
     history: {
       title: string;
@@ -720,6 +744,10 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         resetDate: "Ngày quota",
         setsLimitReached: "Đã đạt giới hạn số bộ quét của gói hiện tại.",
         runsLimitReached: "Đã hết lượt Quét ngay hôm nay.",
+        dataAsOf: "Dữ liệu tính đến",
+        staleTitle: "Dữ liệu đã cũ hơn 48 giờ",
+        staleDesc:
+          "Kho chưa cập nhật mới: kết quả dưới đây phản ánh lần thấy gần nhất trong kho, chưa chắc ad còn đang chạy thật ở hiện tại. Trạng thái “Còn thấy trong 7 ngày” cũng tính theo mốc dữ liệu này.",
       },
       actions: {
         createSet: "Tạo bộ quét",
@@ -778,12 +806,16 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         modeAny: "Khớp ít nhất một cụm (any)",
         modeAll: "Khớp mọi cụm (all)",
         modeHelper:
-          "Khớp đúng cụm liền nhau trong một trường (Nội dung / Tiêu đề / Mô tả, không tính tên Page), không phân biệt dấu.",
+          "Ưu tiên khớp đúng cụm liền nhau; khi cần nới, hệ thống mở rộng sang cụm gần — các từ trong cụm cách nhau tối đa 2 từ — vẫn trong cùng một trường (Nội dung / Tiêu đề / Mô tả, không tính tên Page), không phân biệt dấu.",
         countriesLabel: "Quốc gia / Thị trường (bỏ trống = tất cả)",
         clearSelection: "Xóa chọn",
         industriesLabel: "Ngành hàng (bỏ trống = tất cả)",
-        minDupLabel: "Số bản tối thiểu",
-        minDupUnit: "bản cùng creative trong kho",
+        minDupLabel: "Duplicate tối thiểu (cùng Page + cùng creative)",
+        minDupUnit: "bản",
+        minDupHelper:
+          "Duplicate = số bản cùng một Page đăng cùng một creative trong kho. Để ≥ 1 để lấy đủ kết quả (recall cao, gồm cả ad mới nhân bản ít); tăng lên ≥ 3 khi chỉ muốn lọc ad đã nhân bản mạnh. Bộ mới mặc định ≥ 1, bộ cũ giữ nguyên ngưỡng của bạn.",
+        statusHelper:
+          "“Còn thấy trong 7 ngày” tính từ lần cuối kho thấy ad, không phải cam kết ad đang chạy thật — nhất là khi dữ liệu đã cũ hơn 48 giờ.",
         daysLabel: "Cửa sổ ngày chạy (để trống = không giới hạn)",
         daysFrom: "Từ (ngày)",
         daysTo: "Đến (ngày)",
@@ -884,17 +916,18 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         summaryCandidates: "ứng viên đã xét",
         snapshotToggle: "Xem tiêu chí của lần quét này",
         truncatedBanner:
-          "Kết quả đã chạm giới hạn xét duyệt, hãy thu hẹp từ khóa/bộ lọc.",
+          "Đây là kết quả một phần (truncated): lần quét đã chạm giới hạn xét duyệt nên có thể còn ad khớp chưa được xét. Thu hẹp từ khóa/bộ lọc rồi quét lại để lấy đủ hơn.",
         filterAll: "Tất cả",
         filterNew: "Mới",
         filterRenotified: "Báo lại",
         filterSeen: "Đã thấy",
         filterBaseline: "Mốc ban đầu",
         emptyTitle: "Không có quảng cáo nào đạt đủ tiêu chí trong dữ liệu hiện tại",
-        emptyDesc: "Hãy thử nới lỏng từ khóa, giảm số bản tối thiểu hoặc mở rộng khoảng ngày chạy.",
+        emptyDesc:
+          "Chưa có ad nào đạt đủ mọi tiêu chí trong dữ liệu hiện tại. Xem chẩn đoán bên dưới rồi nới Duplicate về ≥ 1, mở rộng ngày chạy hoặc đổi trạng thái sang Tất cả.",
         runErrorTitle: "Lần quét này bị lỗi",
         pollTimeout: "Lần quét vẫn đang chạy trên máy chủ. Bạn có thể bấm Làm mới lịch sử sau ít phút.",
-        dupUnit: "bản cùng creative trong kho",
+        dupUnit: "bản cùng Page + cùng creative",
         noCountryLabel: "Chưa có nhãn nước",
         destUnknown: "Chưa rõ",
         landingAlive: "Còn sống",
@@ -930,6 +963,29 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         detailAgeDays: "Tuổi ad (ngày)",
         candidateCapNote:
           "Media, destination và số ad page/domain được lọc trên tối đa 1.000 ứng viên.",
+        partialBadge: "Kết quả một phần",
+        staleBadge: "dữ liệu cũ",
+        zeroNewTitle: "Có kết quả, nhưng 0 ad mới",
+        zeroNewDesc:
+          "Lần quét này vẫn tìm thấy ad khớp tiêu chí, chỉ là chưa có ad nào mới so với các lần quét trước của bộ này — khác với 0 kết quả. Muốn thấy thêm, hãy nới tiêu chí hoặc chờ dữ liệu cập nhật.",
+        diagTitle: "Chẩn đoán lần quét",
+        diagEsTotal: "Tổng ad khớp từ khóa trong kho (ES)",
+        diagCandidates: "Ứng viên đã xét qua bộ lọc",
+        diagTruncated: "Có bị cắt giới hạn xét duyệt (truncated)",
+        diagNotTruncated: "Không bị cắt giới hạn xét duyệt",
+        diagReason: "Lý do từ hệ thống",
+        loosenBtn: "Nới tiêu chí bộ này",
+        loosenDupHint: "Giảm Duplicate tối thiểu về ≥ 1 (cùng Page + cùng creative) để lấy đủ kết quả.",
+        loosenDaysHint: "Mở rộng hoặc bỏ trống cửa sổ ngày chạy.",
+        loosenStatusHint: "Đổi trạng thái sang Tất cả thay vì chỉ “Còn thấy trong 7 ngày”.",
+        loosenGenericHint: "Bớt từ khóa loại trừ / ngành / quốc gia, hoặc dùng cụm từ ngắn hơn.",
+        checkAgain: "Kiểm tra lại lần quét này",
+        runningPendingDesc:
+          "Lần quét đang chạy trên máy chủ (bộ quét rộng có thể lâu hơn). Đừng bấm Quét ngay lần nữa — hãy kiểm tra lại chính lần quét này hoặc làm mới lịch sử sau ít phút.",
+        failedRetryHint:
+          "Quét lại sẽ tạo một lần chạy mới và tính vào lượt Quét ngay hôm nay. Nếu lỗi lặp lại, hãy thu hẹp từ khóa/bộ lọc trước khi thử tiếp.",
+        errorRetryHint:
+          "Nếu lỗi do quá thời gian chờ, lần quét có thể vẫn đang chạy trên máy chủ: kiểm tra lịch sử trước, tránh tạo thêm lần quét trùng.",
       },
       history: {
         title: "Lịch sử các lần quét",
@@ -1214,6 +1270,10 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         resetDate: "额度日期",
         setsLimitReached: "已达到当前套餐的扫描方案数量上限。",
         runsLimitReached: "今日立即扫描次数已用完。",
+        dataAsOf: "数据截至",
+        staleTitle: "数据已超过 48 小时未更新",
+        staleDesc:
+          "广告库尚未更新：以下结果反映库内最近一次发现时间，不保证广告当前仍在真实投放。“7 天内仍见到”状态同样按此数据时间计算。",
       },
       actions: {
         createSet: "创建扫描方案",
@@ -1272,12 +1332,16 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         modeAny: "匹配至少一个短语 (any)",
         modeAll: "匹配全部短语 (all)",
         modeHelper:
-          "按完整连续短语在单个字段（正文 / 标题 / 描述，不含主页名）内匹配，不区分声调。",
+          "优先按完整连续短语匹配；需要放宽时，系统会扩展到近似短语——短语内各词间隔最多 2 个词——仍在同一字段（正文 / 标题 / 描述，不含主页名）内匹配，不区分声调。",
         countriesLabel: "国家 / 市场（留空 = 全部）",
         clearSelection: "清空选择",
         industriesLabel: "行业（留空 = 全部）",
-        minDupLabel: "最少重复数",
-        minDupUnit: "条库内同创意副本",
+        minDupLabel: "最少重复数（同一主页 + 同一创意）",
+        minDupUnit: "条",
+        minDupHelper:
+          "重复数 = 同一主页在库内发布同一创意的副本数。设为 ≥ 1 可获得更完整的结果（召回更高，包含刚开始复制的广告）；只想筛选强复制广告时再提高到 ≥ 3。新方案默认 ≥ 1，旧方案保持原阈值不变。",
+        statusHelper:
+          "“7 天内仍见到”按库内最近发现时间计算，不保证广告当前仍在真实投放——数据超过 48 小时未更新时尤其如此。",
         daysLabel: "投放天数区间（留空 = 不限）",
         daysFrom: "最短（天）",
         daysTo: "最长（天）",
@@ -1378,17 +1442,18 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         summaryCandidates: "已检查候选",
         snapshotToggle: "查看本次扫描的条件快照",
         truncatedBanner:
-          "结果已触及筛选上限，请缩小关键词或筛选条件。",
+          "这是部分结果（truncated）：本次扫描已触及筛选上限，可能还有符合条件的广告未被检查。缩小关键词或筛选条件后重新扫描可获得更完整结果。",
         filterAll: "全部",
         filterNew: "新增",
         filterRenotified: "重新提醒",
         filterSeen: "已见过",
         filterBaseline: "基线",
         emptyTitle: "当前数据中没有符合全部条件的广告",
-        emptyDesc: "请尝试放宽关键词、降低最少重复数或扩大投放天数区间。",
+        emptyDesc:
+          "当前数据中没有广告满足全部条件。请查看下方诊断，并将重复数放宽到 ≥ 1、扩大投放天数区间，或将状态改为全部。",
         runErrorTitle: "本次扫描失败",
         pollTimeout: "扫描仍在服务器运行，请稍后刷新历史记录查看结果。",
-        dupUnit: "条库内同创意副本",
+        dupUnit: "条同一主页 + 同一创意副本",
         noCountryLabel: "未标注国家",
         destUnknown: "未知",
         landingAlive: "可访问",
@@ -1424,6 +1489,29 @@ export const dictionaries: Record<AppLocale, AppDictionary> = {
         detailAgeDays: "广告龄（天）",
         candidateCapNote:
           "媒体类型、投放形式及主页/域名广告数将在最多 1,000 个候选广告中筛选。",
+        partialBadge: "部分结果",
+        staleBadge: "数据较旧",
+        zeroNewTitle: "有结果，但新增为 0",
+        zeroNewDesc:
+          "本次扫描仍找到符合条件的广告，只是与该方案之前的扫描相比没有新增——这与 0 结果不同。想看到更多，可放宽条件或等待数据更新。",
+        diagTitle: "本次扫描诊断",
+        diagEsTotal: "库内匹配关键词的广告总数 (ES)",
+        diagCandidates: "已通过筛选检查的候选数",
+        diagTruncated: "已触及筛选上限 (truncated)",
+        diagNotTruncated: "未触及筛选上限",
+        diagReason: "系统给出的原因",
+        loosenBtn: "放宽此方案条件",
+        loosenDupHint: "将最少重复数降到 ≥ 1（同一主页 + 同一创意）以获得更完整结果。",
+        loosenDaysHint: "扩大或清空投放天数区间。",
+        loosenStatusHint: "将状态改为全部，而不只是“7 天内仍见到”。",
+        loosenGenericHint: "减少排除词 / 行业 / 国家限制，或使用更短的短语。",
+        checkAgain: "重新检查本次扫描",
+        runningPendingDesc:
+          "扫描正在服务器运行（范围较宽时可能更久）。请勿再次点击立即扫描——请重新检查本次扫描，或稍后刷新历史记录。",
+        failedRetryHint:
+          "重新扫描将创建一次新运行，并计入今日立即扫描次数。若反复失败，请先缩小关键词或筛选条件再试。",
+        errorRetryHint:
+          "若为超时错误，扫描可能仍在服务器运行：请先查看历史记录，避免创建重复扫描。",
       },
       history: {
         title: "扫描历史记录",
