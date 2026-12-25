@@ -19,6 +19,8 @@ import {
   formatScanNumber,
   getScanCountryMeta,
   getScanIndustryLabel,
+  getScanStaleness,
+  normalizeScanDiagnostics,
 } from "@/lib/scan/labels";
 import type { ScanResultState, ScanRun } from "@/lib/scan/types";
 import { ScanResultCard } from "./scan-result-card";
@@ -31,6 +33,12 @@ interface ScanRunResultsProps {
   pollTimedOut?: boolean;
   onRetry?: () => void;
   onRefreshHistory?: () => void;
+  /** Re-check this same run on the server (never starts a new run). */
+  onCheckAgain?: () => void;
+  /** Open the edit form so the user can loosen criteria themselves. */
+  onLoosen?: () => void;
+  /** Start a fresh run after a failed run (consumes daily quota). */
+  onRetryRun?: () => void;
 }
 
 export function ScanRunResults({
@@ -41,6 +49,9 @@ export function ScanRunResults({
   pollTimedOut = false,
   onRetry,
   onRefreshHistory,
+  onCheckAgain,
+  onLoosen,
+  onRetryRun,
 }: ScanRunResultsProps) {
   const { t, isZh } = useLanguage();
   const [stateFilter, setStateFilter] = useState<"all" | ScanResultState>("all");
@@ -88,6 +99,7 @@ export function ScanRunResults({
             {error.code && (
               <p className="text-[11px] font-mono opacity-80">{error.code}</p>
             )}
+            <p className="text-xs">{t.boQuet.results.errorRetryHint}</p>
           </div>
         </div>
         {onRetry && (
@@ -131,6 +143,17 @@ export function ScanRunResults({
     ? formatScanDateTime(run.data_last_seen_max, isZh, t.boQuet.quota.unknownTime)
     : t.boQuet.quota.unknownTime;
 
+  const staleness = getScanStaleness({
+    dataAsOf: run.data_as_of ?? run.diagnostics?.data_as_of,
+    lastSeenMax: run.data_last_seen_max,
+    analyzedAt: run.data_analyzed_at,
+    staleFlag: run.stale ?? run.diagnostics?.stale,
+  });
+  const diagnostics = normalizeScanDiagnostics(run);
+  const dataAsOfLabel = staleness.dataAsOf
+    ? formatScanDateTime(staleness.dataAsOf, isZh, t.boQuet.quota.unknownTime)
+    : null;
+
   const snapshot = run.criteria_snapshot;
   const stateFilterOptions: Array<{
     key: "all" | ScanResultState;
@@ -170,6 +193,16 @@ export function ScanRunResults({
                   ? t.boQuet.results.triggerManual
                   : t.boQuet.results.triggerScheduled}
               </Badge>
+              {run.truncated && (
+                <Badge variant="outline" className="text-[11px] font-semibold bg-amber-50 text-amber-800 border-amber-200">
+                  {t.boQuet.results.partialBadge}
+                </Badge>
+              )}
+              {staleness.isStale && (
+                <Badge variant="outline" className="text-[11px] font-semibold bg-amber-50 text-amber-800 border-amber-200">
+                  {t.boQuet.quota.staleTitle}
+                </Badge>
+              )}
             </div>
             <p className="text-xs text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1">
               <span className="inline-flex items-center gap-1 font-mono">
@@ -219,7 +252,25 @@ export function ScanRunResults({
             {t.boQuet.quota.lastSeenMax}:{" "}
             <strong className="font-mono text-foreground">{lastSeenLabel}</strong>
           </span>
+          {dataAsOfLabel && (
+            <span>
+              {t.boQuet.quota.dataAsOf}:{" "}
+              <strong className="font-mono text-foreground">{dataAsOfLabel}</strong>
+            </span>
+          )}
         </div>
+
+        {staleness.isStale && (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex items-start gap-2.5">
+            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <span>
+              <strong>{t.boQuet.quota.staleTitle}</strong>
+              {dataAsOfLabel ? ` (${t.boQuet.quota.dataAsOf}: ${dataAsOfLabel})` : ""}
+              {" — "}
+              {t.boQuet.quota.staleDesc}
+            </span>
+          </div>
+        )}
 
         {/* Criteria Snapshot */}
         {showSnapshot && snapshot && (
@@ -254,20 +305,35 @@ export function ScanRunResults({
 
       {/* Poll Timeout notice */}
       {pollTimedOut && run.status === "running" && (
-        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 flex flex-wrap items-center justify-between gap-2">
-          <span>{t.boQuet.results.pollTimeout}</span>
-          {onRefreshHistory && (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={onRefreshHistory}
-              className="rounded-lg border-sky-300 bg-white text-sky-800 text-xs font-semibold cursor-pointer"
-            >
-              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-              {t.boQuet.actions.refresh}
-            </Button>
-          )}
+        <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 space-y-2">
+          <p>{t.boQuet.results.pollTimeout}</p>
+          <p>{t.boQuet.results.runningPendingDesc}</p>
+          <div className="flex flex-wrap gap-2">
+            {onCheckAgain && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onCheckAgain}
+                className="rounded-lg border-sky-300 bg-white text-sky-800 text-xs font-semibold cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                {t.boQuet.results.checkAgain}
+              </Button>
+            )}
+            {onRefreshHistory && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onRefreshHistory}
+                className="rounded-lg border-sky-300 bg-white text-sky-800 text-xs font-semibold cursor-pointer"
+              >
+                <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+                {t.boQuet.actions.refresh}
+              </Button>
+            )}
+          </div>
         </div>
       )}
 
@@ -295,11 +361,37 @@ export function ScanRunResults({
           {run.error?.code && (
             <p className="text-[11px] font-mono opacity-80">{run.error.code}</p>
           )}
+          <p className="text-xs">{t.boQuet.results.failedRetryHint}</p>
+          {onRetryRun && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onRetryRun}
+              className="rounded-xl border-destructive/40 text-destructive hover:bg-destructive/15 cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              {t.boQuet.actions.retry}
+            </Button>
+          )}
         </div>
       ) : run.status === "running" ? (
-        <div className="py-10 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+        <div className="py-10 flex flex-col items-center justify-center gap-3 text-muted-foreground text-center px-4">
           <Loader2 className="h-6 w-6 animate-spin text-indigo-600" />
           <p className="text-sm font-medium">{t.boQuet.actions.running}</p>
+          <p className="text-xs max-w-md">{t.boQuet.results.runningPendingDesc}</p>
+          {onCheckAgain && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={onCheckAgain}
+              className="rounded-xl border-border text-xs font-semibold cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              {t.boQuet.results.checkAgain}
+            </Button>
+          )}
         </div>
       ) : run.results.length === 0 ? (
         /* True Empty State */
@@ -311,6 +403,56 @@ export function ScanRunResults({
           <p className="text-xs text-muted-foreground max-w-md mx-auto">
             {t.boQuet.results.emptyDesc}
           </p>
+          <div className="text-left max-w-md mx-auto rounded-xl border border-border bg-card px-3.5 py-3 space-y-1.5">
+            <p className="text-xs font-bold text-foreground">{t.boQuet.results.diagTitle}</p>
+            {diagnostics.esTotal !== null && (
+              <p className="text-xs text-muted-foreground">
+                {t.boQuet.results.diagEsTotal}:{" "}
+                <strong className="font-mono text-foreground">{formatScanNumber(diagnostics.esTotal)}</strong>
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              {t.boQuet.results.diagCandidates}:{" "}
+              <strong className="font-mono text-foreground">
+                {formatScanNumber(diagnostics.candidateCount ?? run.candidate_count)}
+              </strong>
+            </p>
+            <p className="text-xs text-muted-foreground">
+              {diagnostics.truncated
+                ? t.boQuet.results.diagTruncated
+                : t.boQuet.results.diagNotTruncated}
+            </p>
+            {diagnostics.zeroReason && (
+              <p className="text-xs text-muted-foreground">
+                {t.boQuet.results.diagReason}: {diagnostics.zeroReason}
+              </p>
+            )}
+            {diagnostics.hints.map((hint, i) => (
+              <p key={i} className="text-xs text-muted-foreground">{hint}</p>
+            ))}
+            <ul className="text-xs text-muted-foreground list-disc pl-4 space-y-0.5 pt-1">
+              {snapshot && snapshot.min_duplicate > 1 && (
+                <li>{t.boQuet.results.loosenDupHint}</li>
+              )}
+              {snapshot && (snapshot.run_days_min !== null || snapshot.run_days_max !== null) && (
+                <li>{t.boQuet.results.loosenDaysHint}</li>
+              )}
+              {snapshot && snapshot.status === "active" && (
+                <li>{t.boQuet.results.loosenStatusHint}</li>
+              )}
+              <li>{t.boQuet.results.loosenGenericHint}</li>
+            </ul>
+            {onLoosen && (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onLoosen}
+                className="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer mt-1"
+              >
+                {t.boQuet.results.loosenBtn}
+              </Button>
+            )}
+          </div>
           <p className="text-[11px] text-muted-foreground font-mono pt-1">
             {t.boQuet.quota.analyzedAt}: {analyzedLabel} · {t.boQuet.quota.lastSeenMax}:{" "}
             {lastSeenLabel}
@@ -318,6 +460,24 @@ export function ScanRunResults({
         </div>
       ) : (
         <>
+          {run.status === "succeeded" && run.new_count === 0 && (
+            <div className="rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-xs text-sky-900 space-y-1">
+              <p className="font-bold">{t.boQuet.results.zeroNewTitle}</p>
+              <p>{t.boQuet.results.zeroNewDesc}</p>
+              {onLoosen && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onLoosen}
+                  className="rounded-lg border-sky-300 bg-white text-sky-800 text-xs font-semibold cursor-pointer mt-1"
+                >
+                  {t.boQuet.results.loosenBtn}
+                </Button>
+              )}
+            </div>
+          )}
+
           {/* Client-side State Quick Filter */}
           {stateFilterOptions.length > 1 && (
             <div className="flex flex-wrap items-center gap-2">
@@ -348,6 +508,7 @@ export function ScanRunResults({
               <ScanResultCard
                 key={`${result.product_key}-${result.ad_archive_id}`}
                 result={result}
+                dataStale={staleness.isStale}
               />
             ))}
           </div>

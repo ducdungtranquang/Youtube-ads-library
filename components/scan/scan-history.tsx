@@ -128,7 +128,7 @@ export function ScanHistory({
                   {item.truncated && (
                     <span className="inline-flex items-center gap-1 text-amber-700 font-semibold">
                       <AlertTriangle className="h-3 w-3" />
-                      truncated
+                      {t.boQuet.results.partialBadge}
                     </span>
                   )}
                 </div>

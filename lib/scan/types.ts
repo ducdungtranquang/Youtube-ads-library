@@ -119,6 +119,9 @@ export interface Meta {
   data: {
     analyzed_at: string | null;
     last_seen_max: string | null;
+    // Optional newer backend fields; FE falls back to last_seen_max/analyzed_at.
+    data_as_of?: string | null;
+    stale?: boolean | null;
   };
 }
 
@@ -183,6 +186,19 @@ export interface ScanResult {
   country_inferred?: boolean | null;
 }
 
+export interface ScanRunDiagnostics {
+  es_total?: number | null;
+  candidate_count?: number | null;
+  truncated?: boolean | null;
+  zero_reason?: string | null;
+  reason?: string | null;
+  hints?: string[];
+  hint?: string | null;
+  data_as_of?: string | null;
+  stale?: boolean | null;
+  [key: string]: unknown;
+}
+
 export interface ScanRunError {
   code: string;
   message: string;
@@ -202,6 +218,13 @@ export interface ScanRun {
   new_count: number;
   renotified_count: number;
   truncated: boolean;
+  // Optional newer backend diagnostics; all rendered only when present.
+  data_as_of?: string | null;
+  stale?: boolean | null;
+  es_total?: number | null;
+  zero_reason?: string | null;
+  reason_hints?: string[];
+  diagnostics?: ScanRunDiagnostics | null;
   error: ScanRunError | null;
   started_at: string;
   finished_at: string | null;
