@@ -50,6 +50,13 @@ export interface WinningSyncMeta {
     background_scheduled: boolean;
     reasons: Record<string, number>;
   };
+  materialized?: {
+    version: number | null;
+    generated_at: string | null;
+    source_hash: string | null;
+    stale: boolean;
+    fallback: boolean;
+  };
   image_filter?: {
     hidden_no_image: number;
     total_before_image_filter: number;

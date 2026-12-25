@@ -582,3 +582,49 @@ export function seedWinningImageValidationForTests(
 ): void {
   cache.set(cacheKey(url), result(status, reason));
 }
+
+export interface WinningImageValidationCacheEntry {
+  url: string;
+  url_hash: string;
+  status: Exclude<WinningImageValidationStatus, "no_candidate">;
+  reason: string;
+  checked_at: string;
+  expires_at: string;
+}
+
+export function primeWinningImageValidationCache(
+  entries: WinningImageValidationCacheEntry[]
+): number {
+  let primed = 0;
+  for (const entry of entries) {
+    const expiresAt = new Date(entry.expires_at).getTime();
+    if (!entry.url || !(expiresAt > Date.now())) continue;
+    cache.set(cacheKey(entry.url), {
+      status: entry.status,
+      reason: entry.reason,
+      checkedAt: new Date(entry.checked_at).getTime() || Date.now(),
+      expiresAt,
+    });
+    primed += 1;
+  }
+  return primed;
+}
+
+export function exportWinningImageValidationCache(
+  urls: string[]
+): WinningImageValidationCacheEntry[] {
+  const out: WinningImageValidationCacheEntry[] = [];
+  for (const url of [...new Set(urls)]) {
+    const entry = cache.get(cacheKey(url));
+    if (!entry || entry.expiresAt <= Date.now()) continue;
+    out.push({
+      url,
+      url_hash: cacheKey(url),
+      status: entry.status,
+      reason: entry.reason,
+      checked_at: new Date(entry.checkedAt).toISOString(),
+      expires_at: new Date(entry.expiresAt).toISOString(),
+    });
+  }
+  return out;
+}

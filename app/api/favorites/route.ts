@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabase'
 import { FavoritesService, AddFavoriteRequest } from '@/lib/favorites'
 import { getWinningAccess } from '@/lib/winning-products-access'
 import { sanitizeWinningFavoriteData, WINNING_PRIVATE_CACHE_HEADERS } from '@/lib/winning-products-policy'
-import { applyWinningImageValidation } from '@/lib/services/winning-image-validation'
+import { applyWinningImageValidation, primeWinningImageValidationCache } from '@/lib/services/winning-image-validation'
+import { loadPersistentValidation } from '@/lib/services/winning-catalog-store'
 
 export const dynamic = 'force-dynamic'
 
@@ -29,13 +30,16 @@ export async function GET(request: NextRequest) {
     }
 
     const [result, access] = await Promise.all([
-      FavoritesService.getFavorites(user.id, type as any, page, limit, async (items) =>
-        (await applyWinningImageValidation(items, {
+      FavoritesService.getFavorites(user.id, type as any, page, limit, async (items) => {
+        const urls = items.flatMap((item: any) => item.thumbnail_candidates || [item.thumbnail, item.thumbnail_r2].filter(Boolean))
+        primeWinningImageValidationCache(await loadPersistentValidation(urls).catch(() => []))
+        return (await applyWinningImageValidation(items, {
           mode: 'bounded',
           maxUrls: 128,
-          budgetMs: 2500,
+          budgetMs: 700,
+          scheduleBackground: false,
         })).items
-      ),
+      }),
       getWinningAccess(request),
     ])
     // Stored item_data may contain paid links from when the user was Unlimited.

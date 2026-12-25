@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, Suspense, useTransition } from "react";
+import { useState, useEffect, useCallback, Suspense, useTransition, useRef } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Header } from "@/components/header";
@@ -132,6 +132,9 @@ function WinningProductsContent() {
   const [total, setTotal] = useState(0);
   const [totalPages, setTotalPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
+  const hasProductsRef = useRef(false);
+  const hasChinaProductsRef = useRef(false);
   const [, startTransition] = useTransition();
 
   // Detail Modal State
@@ -163,7 +166,8 @@ function WinningProductsContent() {
     sortVal: WinningProductSortOption,
     pageVal: number
   ) => {
-    setLoading(true);
+    if (hasProductsRef.current) setRefreshing(true);
+    else setLoading(true);
     try {
       const params = new URLSearchParams();
       if (qVal.trim()) params.set("q", qVal.trim());
@@ -177,6 +181,7 @@ function WinningProductsContent() {
       const json = await res.json();
 
       if (json?.success && Array.isArray(json?.data)) {
+        hasProductsRef.current = json.data.length > 0 || hasProductsRef.current;
         setProducts(json.data);
         if (json.pagination) {
           setTotal(json.pagination.total);
@@ -185,16 +190,17 @@ function WinningProductsContent() {
         if (json.stats) {
           setStats(json.stats);
         }
-      } else {
+      } else if (!hasProductsRef.current) {
         setProducts([]);
         setTotal(0);
         setTotalPages(1);
       }
     } catch (err) {
       console.error("Error loading winning products:", err);
-      setProducts([]);
+      if (!hasProductsRef.current) setProducts([]);
     } finally {
       setLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -205,7 +211,8 @@ function WinningProductsContent() {
     sortVal: ChinaProductSortOption,
     pageVal: number
   ) => {
-    setChinaLoading(true);
+    if (hasChinaProductsRef.current) setRefreshing(true);
+    else setChinaLoading(true);
     try {
       const params = new URLSearchParams();
       if (qVal.trim()) params.set("q", qVal.trim());
@@ -218,6 +225,7 @@ function WinningProductsContent() {
       const json = await res.json();
 
       if (json?.success && Array.isArray(json?.data)) {
+        hasChinaProductsRef.current = json.data.length > 0 || hasChinaProductsRef.current;
         setChinaProducts(json.data);
         if (json.pagination) {
           setChinaTotal(json.pagination.total);
@@ -226,16 +234,17 @@ function WinningProductsContent() {
         if (json.stats) {
           setChinaStats(json.stats);
         }
-      } else {
+      } else if (!hasChinaProductsRef.current) {
         setChinaProducts([]);
         setChinaTotal(0);
         setChinaTotalPages(1);
       }
     } catch (err) {
       console.error("Error loading china winning products:", err);
-      setChinaProducts([]);
+      if (!hasChinaProductsRef.current) setChinaProducts([]);
     } finally {
       setChinaLoading(false);
+      setRefreshing(false);
     }
   }, []);
 
@@ -315,7 +324,7 @@ function WinningProductsContent() {
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white flex flex-col justify-between">
       <Header />
 
-      <main className="flex-1">
+      <main className="flex-1" aria-busy={refreshing}>
         {/* Hero Section */}
         <section className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-900 py-12 md:py-16 text-white border-b border-slate-800">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,_var(--tw-gradient-stops))] from-indigo-500/20 via-transparent to-transparent pointer-events-none" />
@@ -718,7 +727,7 @@ function WinningProductsContent() {
                   </div>
 
                   {/* China Product Grid */}
-                  {chinaLoading ? (
+                  {chinaLoading && chinaProducts.length === 0 ? (
                     <ProductGridSkeleton count={12} />
                   ) : chinaProducts.length === 0 ? (
                     <Card className="p-12 text-center rounded-3xl border-dashed border-slate-200 bg-white shadow-2xs">
@@ -822,7 +831,7 @@ function WinningProductsContent() {
                   )}
 
                   {/* Pagination for China Tab */}
-                  {isUnlimited && !chinaLoading && chinaTotalPages > 1 && (
+                  {isUnlimited && chinaTotalPages > 1 && (
                     <div className="flex justify-center items-center gap-3 pt-6 pb-4">
                       <Button
                         type="button"
@@ -1149,7 +1158,7 @@ function WinningProductsContent() {
               </div>
 
               {/* Product Grid / Loading / Empty */}
-              {loading ? (
+              {loading && products.length === 0 ? (
                 <ProductGridSkeleton count={12} />
               ) : products.length === 0 ? (
                 <Card className="p-12 text-center rounded-3xl border-dashed border-slate-200 bg-white shadow-2xs">
@@ -1242,7 +1251,7 @@ function WinningProductsContent() {
               )}
 
               {/* Pagination Controls - CHỈ HIỂN THỊ KHI IS_UNLIMITED */}
-              {isUnlimited && !loading && totalPages > 1 && (
+              {isUnlimited && totalPages > 1 && (
                 <div className="flex justify-center items-center gap-3 pt-6 pb-4">
                   <Button
                     type="button"

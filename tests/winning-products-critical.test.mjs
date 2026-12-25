@@ -456,3 +456,40 @@ await acheck('china dead candidate title recovery or hide', async () => {
 
 
 console.log(`\n${passed} checks passed`);
+
+// Materialized catalog P1
+check('materialized migration is service-role only with atomic publish + lock', () => {
+  const sql = fs.readFileSync('database/winning-catalog-materialized.sql','utf8');
+  assert.match(sql, /publish_winning_catalog_snapshot/);
+  assert.match(sql, /winning_catalog_current/);
+  assert.match(sql, /claim_winning_catalog_sync/);
+  assert.match(sql, /revoke all on public\.winning_catalog_snapshots from anon, authenticated, public/);
+  assert.match(sql, /winning_image_validation_cache/);
+  assert.match(sql, /winning_image_recovery_cache/);
+});
+check('cron endpoint + daily Vercel fallback and API exposes Server-Timing', () => {
+  const vercel = JSON.parse(fs.readFileSync('vercel.json','utf8'));
+  assert.equal(vercel.crons[0].path, '/api/cron/winning-catalog');
+  assert.equal(vercel.crons[0].schedule, '0 0 * * *'); // Hobby daily; external cron hits endpoint every 10m
+  assert.match(fs.readFileSync('app/api/products/search/route.ts','utf8'), /Server-Timing/);
+  assert.match(fs.readFileSync('app/api/products/china/route.ts','utf8'), /syncMaterializedWinningCatalog\("china"/);
+  assert.match(fs.readFileSync('app/api/cron/winning-catalog/route.ts','utf8'), /CRON_SECRET/);
+});
+check('client keeps old data: skeleton only when empty', () => {
+  const page = fs.readFileSync('app/winning-products/page.tsx','utf8');
+  assert.match(page, /loading && products\.length === 0/);
+  assert.match(page, /chinaLoading && chinaProducts\.length === 0/);
+  assert.match(page, /hasProductsRef/);
+});
+check('persistent validation/recovery prime-export roundtrip', () => {
+  validation.clearWinningImageValidationCacheForTests();
+  const future = new Date(Date.now()+3600000).toISOString();
+  validation.primeWinningImageValidationCache([{url:'https://img.test/persist.jpg',url_hash:'x',status:'valid',reason:'image_magic',checked_at:new Date().toISOString(),expires_at:future}]);
+  const exported = validation.exportWinningImageValidationCache(['https://img.test/persist.jpg']);
+  assert.equal(exported[0].status, 'valid');
+  recovery.clearWinningImageRecoveryCacheForTests();
+  recovery.primeWinningImageRecoveryCache([{cache_key:'12345678',ad_id:'12345678',candidates:['https://r2.test/a.jpg'],source:'backend_detail',reason:null,checked_at:new Date().toISOString(),expires_at:future}]);
+  const rec = recovery.exportWinningImageRecoveryCache([{id:'p1',title:'A',image_recovery_ad_id:'12345678'}]);
+  assert.deepEqual(rec[0].candidates, ['https://r2.test/a.jpg']);
+});
+console.log(`\n${passed} winning critical checks passed (materialized appended)`);

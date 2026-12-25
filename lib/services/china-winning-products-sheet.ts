@@ -15,6 +15,7 @@ import {
   type WinningImageValidationMode,
 } from "./winning-image-validation";
 import { recoverWinningProductImages } from "./winning-image-recovery";
+import { readMaterializedWinningCatalog } from "./winning-catalog-store";
 import {
   columnLetter,
   decodeXmlEntities,
@@ -202,20 +203,26 @@ export function extractImageFormulaMapFromXml(
 }
 
 async function fetchImageFormulaMap(
-  xlsxUrl: string,
+  xlsxInput: string | Promise<Buffer | null>,
   gid: string,
   colLetter: string,
   diagnostics: WinningSyncMeta["diagnostics"]
 ): Promise<{ map: Map<number, string>; xlsx: Buffer | null }> {
   try {
-    const res = await fetchWithTimeout(xlsxUrl, {
-      headers: { "User-Agent": "AdsSpyTool/1.0" },
-    });
-    if (!res.ok) {
-      diagnostics.warnings.push(`xlsx_http_${res.status}`);
-      return { map: new Map(), xlsx: null };
+    let xlsx: Buffer | null;
+    if (typeof xlsxInput === "string") {
+      const res = await fetchWithTimeout(xlsxInput, {
+        headers: { "User-Agent": "AdsSpyTool/1.0" },
+      });
+      if (!res.ok) {
+        diagnostics.warnings.push(`xlsx_http_${res.status}`);
+        return { map: new Map(), xlsx: null };
+      }
+      xlsx = Buffer.from(await res.arrayBuffer());
+    } else {
+      xlsx = await xlsxInput;
+      if (!xlsx) return { map: new Map(), xlsx: null };
     }
-    const xlsx = Buffer.from(await res.arrayBuffer());
     const workbookXml = extractZipEntry(xlsx, "xl/workbook.xml") || "";
     const relsXml = extractZipEntry(xlsx, "xl/_rels/workbook.xml.rels") || "";
     const worksheet = resolveWorksheetPath(workbookXml, relsXml, gid);
@@ -249,6 +256,11 @@ function snapshotFromCache(stale: boolean): ChinaWinningProductsSnapshot {
 
 async function fetchAndParseChinaSheet(): Promise<ChinaWinningProductsSnapshot> {
   const urls = sheetUrls();
+  const xlsxPromise = fetchWithTimeout(urls.xlsx, {
+    headers: { "User-Agent": "AdsSpyTool/1.0" },
+  })
+    .then(async (res) => (res.ok ? Buffer.from(await res.arrayBuffer()) : null))
+    .catch(() => null);
   const response = await fetchWithTimeout(urls.csv, {
     headers: { "User-Agent": "AdsSpyTool/1.0" },
   });
@@ -288,7 +300,7 @@ async function fetchAndParseChinaSheet(): Promise<ChinaWinningProductsSnapshot> 
 
   const thumbColIndex = idxThumb >= 0 ? idxThumb : 4;
   const { map: imageFormulaMap, xlsx } = await fetchImageFormulaMap(
-    urls.xlsx,
+    xlsxPromise,
     urls.gid,
     columnLetter(thumbColIndex),
     diagnostics
@@ -403,18 +415,28 @@ export function clearChinaWinningProductsCache() {
 export async function getVisibleChinaWinningProducts(options?: {
   forceRefresh?: boolean;
   imageValidationMode?: WinningImageValidationMode;
+  bypassMaterialized?: boolean;
 }): Promise<ChinaWinningProductsSnapshot> {
+  if (!options?.forceRefresh && !options?.bypassMaterialized) {
+    const materialized = await readMaterializedWinningCatalog<any>("china");
+    if (materialized) {
+      return { items: materialized.items.map((item: any) => ({ ...item })), meta: materialized.meta };
+    }
+  }
   const snapshot = await getChinaWinningProductsSnapshot(options);
   const mode = options?.imageValidationMode || (options?.forceRefresh ? "refresh" : "cached");
+  const boundedFallback = !options?.forceRefresh && !options?.bypassMaterialized;
   const validated = await applyWinningImageValidation(
     snapshot.items.map((item) => ({ ...item })),
     { mode, backgroundKey: `china:${snapshot.meta.source_hash || snapshot.items.length}` }
   );
   // China has no ad ID/page; recovery falls back to strict title matching
   // against backend ads. Unrecovered dead/no-image rows are hidden below.
-  const recovered = await recoverWinningProductImages(validated.items);
+  const recovered = await recoverWinningProductImages(validated.items, boundedFallback ? { maxTargets: 8, timeoutMs: 700 } : undefined);
   const recoveredValidated = await applyWinningImageValidation(recovered.items, {
     mode: mode === "cached" ? "bounded" : mode,
+    budgetMs: boundedFallback ? 700 : undefined,
+    scheduleBackground: boundedFallback ? false : undefined,
     maxUrls: 128,
     validateItem: (item) => item.image_recovery_status === "recovered",
     backgroundKey: `china-recovered:${snapshot.meta.source_hash || snapshot.items.length}`,
@@ -430,6 +452,9 @@ export async function getVisibleChinaWinningProducts(options?: {
       ),
       image_recovery: recovered.summary,
       image_filter: filtered.summary,
+      materialized: boundedFallback
+        ? { version: null, generated_at: null, source_hash: snapshot.meta.source_hash, stale: true, fallback: true }
+        : snapshot.meta.materialized,
     },
   };
 }
