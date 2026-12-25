@@ -213,6 +213,28 @@ export const TUTORIAL_VIDEOS: VideoTutorial[] = [
     ],
     actionLabel: "Tạo Landing từ Winning Products",
     actionHref: "/winning-products"
+  },
+  {
+    id: "tu-dong-hoa-telegram",
+    youtubeId: "b76K7JAj1pk",
+    step: 10,
+    badge: "Bài 10 • Tự Động Hóa",
+    badgeColor: "bg-sky-500/15 text-sky-700 border-sky-400/60 dark:text-sky-300",
+    title: "Hướng dẫn nhận thông báo hàng WIN qua Telegram – Tự động hóa quy trình",
+    subtitle: "Kết nối Telegram Bot, thiết lập bộ quét 1 nút bấm và theo dõi từ khóa/Fanpage tự động mỗi ngày",
+    category: "Tự động hóa",
+    duration: "Hướng dẫn chi tiết",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "Video hướng dẫn chi tiết cách tự động hóa quy trình săn hàng WIN: liên kết tài khoản với Telegram Bot, tạo Bộ quét Ads (1 nút bấm) và thiết lập danh sách theo dõi từ khóa / Fanpage để hệ thống tự động quét và gửi thông báo mẫu quảng cáo mới về Telegram.",
+    keyTakeaways: [
+      "Cách kết nối nhanh tài khoản Ads Spy Tool với Telegram Bot chỉ trong vài giây.",
+      "Thiết lập Bộ quét Ads (1 nút bấm) để lọc nhanh kho dữ liệu theo bộ tiêu chí riêng.",
+      "Tạo danh sách Theo dõi từ khóa & Fanpage để hệ thống tự động quét mỗi đêm.",
+      "Nhận thông báo hàng WIN mới trực tiếp trên Telegram, tiết kiệm thời gian check thủ công."
+    ],
+    actionLabel: "Mở Tự Động Hóa ngay",
+    actionHref: "/theo-doi"
   }
 ];
 
@@ -414,6 +436,28 @@ export const TUTORIAL_VIDEOS_ZH: VideoTutorial[] = [
     ],
     actionLabel: "前往 Winning Products 体验",
     actionHref: "/winning-products"
+  },
+  {
+    id: "tu-dong-hoa-telegram",
+    youtubeId: "b76K7JAj1pk",
+    step: 10,
+    badge: "第 10 课 • 自动化监控",
+    badgeColor: "bg-sky-500/15 text-sky-700 border-sky-400/60 dark:text-sky-300",
+    title: "通过 Telegram 自动接收爆品通知 – 全流程自动化指南",
+    subtitle: "绑定 Telegram 机器人，配置一键扫描器并每日自动追踪关键词与竞品主页",
+    category: "自动化监控",
+    duration: "详细操作",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "手把手演示如何实现选品流程自动化：将 Ads Spy Tool 账户绑定 Telegram 机器人，创建「一键广告扫描器」并设置关键词与 Fanpage 监控列表，让系统每日自动扫描并将最新爆品广告推送至 Telegram。",
+    keyTakeaways: [
+      "几秒钟内完成 Ads Spy Tool 账户与 Telegram 机器人的快速绑定。",
+      "配置一键广告扫描器，按自定义筛选条件秒级检索数据库。",
+      "添加需要监控的关键词与竞品 Fanpage，系统每晚自动巡检。",
+      "在 Telegram 第一时间接收最新爆品广告提醒，告别繁琐手动筛选。"
+    ],
+    actionLabel: "立即打开自动化中心",
+    actionHref: "/theo-doi"
   }
 ];
 
