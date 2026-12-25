@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import {
   AlertCircle,
+  AlertTriangle,
   ArrowRight,
   Clock,
   Lock,
@@ -34,7 +35,11 @@ import {
   TelegramLegacyError,
   updateScanSet,
 } from "@/lib/scan/client";
-import { formatScanDateTime, isValidScanId } from "@/lib/scan/labels";
+import {
+  formatScanDateTime,
+  getScanStaleness,
+  isValidScanId,
+} from "@/lib/scan/labels";
 import type {
   Criteria,
   Meta,
@@ -121,6 +126,9 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
 
   // Idempotency key per run intent (kept across retries on network/504)
   const idempotencyKeysRef = useRef<Map<string, string>>(new Map());
+  // Synchronous guard: state updates are async, a double-click must not
+  // fire two run triggers before runningSetId renders as disabled.
+  const runTriggerInFlightRef = useRef<string | null>(null);
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const deepLinkAppliedRef = useRef<string>("");
 
@@ -247,8 +255,10 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
           setActiveRun(run);
           if (run.status === "running") {
             if (attempt + 1 >= MAX_POLL_ATTEMPTS) {
+              // Server may still be running: keep the run button disabled
+              // and let the user re-check this same run instead of
+              // double-submitting a new one.
               setPollTimedOut(true);
-              setRunningSetId(null);
               return;
             }
             pollRun(runId, setId, attempt + 1);
@@ -337,7 +347,8 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
   };
 
   const handleRunNow = async (set: ScanSet, isRetry = false) => {
-    if (runningSetId === set.id) return;
+    if (runningSetId === set.id || runTriggerInFlightRef.current) return;
+    runTriggerInFlightRef.current = set.id;
     stopPolling();
     setRunningSetId(set.id);
     setSelectedSetId(set.id);
@@ -357,17 +368,20 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
       updateUrl(set.id, run.id);
 
       if (status === 202 || run.status === "running") {
+        runTriggerInFlightRef.current = null;
         pollRun(run.id, set.id, 0);
         return;
       }
 
       // Finished (succeeded or failed replay) -> clear key so next click starts a fresh intent
       idempotencyKeysRef.current.delete(set.id);
+      runTriggerInFlightRef.current = null;
       setRunningSetId(null);
       void loadQuota();
       void loadSets();
       void loadHistoryForSet(set.id);
     } catch (err: unknown) {
+      runTriggerInFlightRef.current = null;
       setRunningSetId(null);
       if (err instanceof ScanApiError) {
         if (err.code === "SCAN_ALREADY_RUNNING" && typeof err.details?.run_id === "string") {
@@ -381,7 +395,13 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
         if (err.code === "MANUAL_RUN_LIMIT_REACHED") {
           idempotencyKeysRef.current.delete(set.id);
           void loadQuota();
-        } else if (err.status !== 504 && err.code !== "SCAN_BACKEND_UNAVAILABLE") {
+        } else if (
+          err.status !== 504 &&
+          err.code !== "SCAN_BACKEND_UNAVAILABLE" &&
+          err.code !== "INTERNAL_ERROR"
+        ) {
+          // Timeout/unavailable/internal: the run may exist server-side,
+          // keep the idempotency key so retry replays instead of duplicating.
           idempotencyKeysRef.current.delete(set.id);
         }
         setActiveRunError({ code: err.code, message: err.message });
@@ -392,6 +412,42 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
           message: err instanceof Error ? err.message : t.boQuet.errors.loadFailed,
         });
       }
+    }
+  };
+
+  const handleCheckRunAgain = async () => {
+    if (!activeRun || activeRun.status !== "running") return;
+    const runId = activeRun.id;
+    const setId = activeRun.scan_set_id;
+    setPollTimedOut(false);
+    try {
+      const run = await fetchScanRun(runId);
+      setActiveRun(run);
+      if (run.status === "running") {
+        setRunningSetId(setId);
+        pollRun(run.id, setId, 0);
+      } else {
+        idempotencyKeysRef.current.delete(setId);
+        setRunningSetId(null);
+        void loadQuota();
+        void loadSets();
+        void loadHistoryForSet(setId);
+      }
+    } catch (err: unknown) {
+      setActiveRunError({
+        code: err instanceof ScanApiError ? err.code : undefined,
+        message: err instanceof Error ? err.message : t.boQuet.errors.loadFailed,
+      });
+    }
+  };
+
+  const handleLoosenSelectedSet = () => {
+    if (!selectedSet) return;
+    // Existing set is unchanged until the user edits + saves in the form.
+    setFormServerError(null);
+    setFormState({ open: true, mode: "edit", targetSet: selectedSet });
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -501,6 +557,15 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
   const lastSeenText = meta?.data.last_seen_max
     ? formatScanDateTime(meta.data.last_seen_max, isZh, t.boQuet.quota.unknownTime)
     : t.boQuet.quota.unknownTime;
+  const metaStaleness = getScanStaleness({
+    dataAsOf: meta?.data.data_as_of,
+    lastSeenMax: meta?.data.last_seen_max,
+    analyzedAt: meta?.data.analyzed_at,
+    staleFlag: meta?.data.stale,
+  });
+  const dataAsOfText = metaStaleness.dataAsOf
+    ? formatScanDateTime(metaStaleness.dataAsOf, isZh, t.boQuet.quota.unknownTime)
+    : null;
 
   return (
     <div className="flex flex-col flex-1">
@@ -658,7 +723,27 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
                       {t.boQuet.quota.lastSeenMax}:{" "}
                       <strong className="font-mono text-slate-800">{lastSeenText}</strong>
                     </span>
+                    {dataAsOfText && (
+                      <span>
+                        {t.boQuet.quota.dataAsOf}:{" "}
+                        <strong className="font-mono text-slate-800">{dataAsOfText}</strong>
+                      </span>
+                    )}
                   </div>
+
+                  {metaStaleness.isStale && (
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex items-start gap-2">
+                      <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+                      <span>
+                        <strong>{t.boQuet.quota.staleTitle}</strong>
+                        {dataAsOfText
+                          ? ` (${t.boQuet.quota.dataAsOf}: ${dataAsOfText})`
+                          : ""}
+                        {" — "}
+                        {t.boQuet.quota.staleDesc}
+                      </span>
+                    </div>
+                  )}
 
                   {(setsLimitReached || manualRunsExhausted) && (
                     <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
@@ -807,8 +892,20 @@ export function ScanSetsPanel({ embedded = false }: ScanSetsPanelProps) {
                       selectedSet &&
                       activeRunError &&
                       (activeRunError.code === "SCAN_BACKEND_TIMEOUT" ||
-                        activeRunError.code === "SCAN_BACKEND_UNAVAILABLE")
+                        activeRunError.code === "SCAN_BACKEND_UNAVAILABLE" ||
+                        activeRunError.code === "INTERNAL_ERROR")
                         ? () => void handleRunNow(selectedSet, true)
+                        : undefined
+                    }
+                    onCheckAgain={
+                      activeRun?.status === "running"
+                        ? () => void handleCheckRunAgain()
+                        : undefined
+                    }
+                    onLoosen={selectedSet ? handleLoosenSelectedSet : undefined}
+                    onRetryRun={
+                      selectedSet && activeRun?.status === "failed"
+                        ? () => void handleRunNow(selectedSet, false)
                         : undefined
                     }
                     onRefreshHistory={

@@ -41,19 +41,47 @@ export class TelegramLegacyError extends Error {
   }
 }
 
-async function authFetch(input: string, init?: RequestInit): Promise<Response> {
+const DEFAULT_FETCH_TIMEOUT_MS = 20_000;
+// Proxy allows the run trigger up to ~55s; give it a little more so the
+// proxy's own 504 wins, but never hang the UI forever on a broad run.
+const RUN_FETCH_TIMEOUT_MS = 70_000;
+
+async function authFetch(
+  input: string,
+  init?: RequestInit,
+  timeoutMs: number = DEFAULT_FETCH_TIMEOUT_MS
+): Promise<Response> {
   const {
     data: { session },
   } = await supabase.auth.getSession();
   const token = session?.access_token;
-  return fetch(input, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      ...(init?.headers || {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    },
-  });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(input, {
+      ...init,
+      cache: "no-store",
+      signal: controller.signal,
+      headers: {
+        ...(init?.headers || {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+    });
+  } catch (err: unknown) {
+    if (controller.signal.aborted) {
+      throw new ScanApiError(
+        {
+          code: "SCAN_BACKEND_TIMEOUT",
+          message:
+            "Bộ quét phản hồi quá thời gian chờ. Lần quét có thể vẫn đang chạy trên máy chủ — hãy kiểm tra lịch sử trước khi quét lại.",
+        },
+        504
+      );
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
 }
 
 async function parseScanResponse<T>(res: Response): Promise<{ data: T; status: number }> {
@@ -176,11 +204,15 @@ export async function runScanSet(
   id: string,
   idempotencyKey: string
 ): Promise<{ run: ScanRun; status: number }> {
-  const res = await authFetch(`/api/scan/sets/${encodeURIComponent(id)}/run`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ idempotency_key: idempotencyKey }),
-  });
+  const res = await authFetch(
+    `/api/scan/sets/${encodeURIComponent(id)}/run`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ idempotency_key: idempotencyKey }),
+    },
+    RUN_FETCH_TIMEOUT_MS
+  );
   const { data, status } = await parseScanResponse<{ run: ScanRun }>(res);
   return { run: data.run, status };
 }

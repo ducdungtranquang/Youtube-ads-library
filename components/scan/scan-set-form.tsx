@@ -19,7 +19,9 @@ import { Switch } from "@/components/ui/switch";
 import { useLanguage } from "@/contexts/language-context";
 import {
   foldDiacritics,
+  formatScanDateTime,
   getScanCountryMeta,
+  getScanStaleness,
   getScanIndustryLabel,
   hasAlphaNumericToken,
   isValidDomain,
@@ -90,7 +92,9 @@ function createDefaultCriteria(): Criteria {
     keyword_mode: "any",
     countries: ["VN"],
     industries: [],
-    min_duplicate: 3,
+    // Loosened default (2026-12-24): >=1 keeps recall; VN / 3-15 days /
+    // status active (seen within 7 days) / physical_only stay as before.
+    min_duplicate: 1,
     run_days_min: 3,
     run_days_max: 15,
     status: "active",
@@ -398,7 +402,7 @@ export function ScanSetForm({
       keyword_mode: keywordMode,
       countries,
       industries,
-      min_duplicate: Number.isFinite(parsedDup) ? parsedDup : 3,
+      min_duplicate: Number.isFinite(parsedDup) ? parsedDup : 1,
       run_days_min: parsedMin !== null && Number.isFinite(parsedMin) ? parsedMin : null,
       run_days_max: parsedMax !== null && Number.isFinite(parsedMax) ? parsedMax : null,
       status,
@@ -913,6 +917,29 @@ export function ScanSetForm({
         </div>
       )}
 
+      {(() => {
+        const staleness = getScanStaleness({
+          dataAsOf: meta.data.data_as_of,
+          lastSeenMax: meta.data.last_seen_max,
+          analyzedAt: meta.data.analyzed_at,
+          staleFlag: meta.data.stale,
+        });
+        if (!staleness.isStale) return null;
+        return (
+          <div className="rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-900 flex items-start gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
+            <span>
+              <strong>{t.boQuet.quota.staleTitle}</strong>
+              {staleness.dataAsOf
+                ? ` (${t.boQuet.quota.dataAsOf}: ${formatScanDateTime(staleness.dataAsOf, isZh, t.boQuet.quota.unknownTime)})`
+                : ""}
+              {" — "}
+              {t.boQuet.quota.staleDesc}
+            </span>
+          </div>
+        );
+      })()}
+
       {/* Name */}
       <div className="space-y-1.5">
         <Label htmlFor="scan-set-name" className="text-xs font-bold text-foreground">
@@ -1173,6 +1200,9 @@ export function ScanSetForm({
             />
             <span className="text-xs text-muted-foreground">{t.boQuet.form.minDupUnit}</span>
           </div>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            {t.boQuet.form.minDupHelper}
+          </p>
           {getFieldError("min_duplicate") && (
             <p className="text-xs text-destructive">{getFieldError("min_duplicate")}</p>
           )}
@@ -1252,6 +1282,9 @@ export function ScanSetForm({
               </button>
             ))}
           </div>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            {t.boQuet.form.statusHelper}
+          </p>
         </div>
 
         <div className="space-y-1.5">
