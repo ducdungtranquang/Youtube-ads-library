@@ -16,7 +16,7 @@ import {
   recoverWinningProductImages,
   type WinningImageRecoveryFields,
 } from "./winning-image-recovery";
-import { readMaterializedWinningCatalog } from "./winning-catalog-store";
+import { readMaterializedWinningCatalogWithReason } from "./winning-catalog-store";
 import {
   emptyDiagnostics,
   fetchWithTimeout,
@@ -24,6 +24,7 @@ import {
   recordRejected,
   sourceHash,
   validateSheetConfig,
+  type MaterializedReadError,
   type WinningSyncMeta,
 } from "./winning-products-sync";
 
@@ -491,10 +492,12 @@ export async function getVisibleSheetWinningProducts(options?: {
   items: SheetWinningProduct[];
   meta: WinningSyncMeta;
 }> {
+  let materializedReadError: MaterializedReadError | null = null;
   if (!options?.forceRefresh && !options?.bypassMaterialized) {
-    const materialized = await readMaterializedWinningCatalog<SheetWinningProduct>("main");
-    if (materialized) {
-      return { items: materialized.items.map((item) => ({ ...item })), meta: materialized.meta };
+    const read = await readMaterializedWinningCatalogWithReason<SheetWinningProduct>("main");
+    materializedReadError = read.read_error;
+    if (read.catalog) {
+      return { items: read.catalog.items.map((item) => ({ ...item })), meta: read.catalog.meta };
     }
   }
   const snapshot = await getWinningProductsSnapshot(options);
@@ -531,7 +534,7 @@ export async function getVisibleSheetWinningProducts(options?: {
       image_recovery: recovered.summary,
       image_filter: filtered.summary,
       materialized: boundedFallback
-        ? { version: null, generated_at: null, source_hash: snapshot.meta.source_hash, stale: true, fallback: true }
+        ? { version: null, generated_at: null, source_hash: snapshot.meta.source_hash, stale: true, fallback: true, read_error: materializedReadError }
         : snapshot.meta.materialized,
     },
   };

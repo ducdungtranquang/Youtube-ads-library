@@ -492,4 +492,92 @@ check('persistent validation/recovery prime-export roundtrip', () => {
   const rec = recovery.exportWinningImageRecoveryCache([{id:'p1',title:'A',image_recovery_ad_id:'12345678'}]);
   assert.deepEqual(rec[0].candidates, ['https://r2.test/a.jpg']);
 });
+
+// Materialized readfix 2026-12-25: single join, 3s budget, short null memo, read_error
+const store = require('../.tmp-winning-tests/lib/services/winning-catalog-store.js');
+const joinRow = (snapshot) => ({
+  catalog: 'china', version: 1, source_hash: 'hash1', updated_at: '2026-12-25T08:39:00.000Z',
+  snapshot,
+});
+const snapObj = {
+  version: 1, source_hash: 'hash1', generated_at: '2026-12-25T08:39:00.000Z',
+  payload: { items: [{ id: 'p1', title: 'A' }] }, stats: { total: 1 }, meta: { synced_at: null },
+};
+const fakeAdmin = (handler, calls) => ({
+  from(table) {
+    return {
+      select(sel) {
+        calls.push({ table, sel });
+        return { eq: () => ({ maybeSingle: () => handler() }) };
+      },
+    };
+  },
+});
+check('materialized read: 3s budget, null memo 5s, positive memo 60s, single FK join select', () => {
+  assert.equal(store.MATERIALIZED_READ_TIMEOUT_MS, 3000);
+  assert.equal(store.MATERIALIZED_NULL_MEMO_TTL_MS, 5000);
+  assert.equal(store.MATERIALIZED_MEMO_TTL_MS, 60000);
+  assert.equal(store.materializedMemoTtlMs(null), 5000);
+  assert.match(store.MATERIALIZED_CURRENT_SELECT, /winning_catalog_snapshots!snapshot_id\(/);
+});
+check('materialized join parsing: object + array snapshot, no_snapshot, invalid_payload', () => {
+  const nowMs = Date.parse('2026-12-25T08:40:00.000Z');
+  const a = store.parseMaterializedJoinRow('china', joinRow(snapObj), nowMs);
+  assert.equal(a.read_error, null); assert.equal(a.catalog.version, 1);
+  assert.equal(a.catalog.items[0].id, 'p1');
+  assert.equal(a.catalog.meta.materialized.fallback, false);
+  assert.equal(a.catalog.meta.materialized.read_error, null);
+  const b = store.parseMaterializedJoinRow('china', joinRow([snapObj]), nowMs);
+  assert.equal(b.catalog.version, 1);
+  assert.equal(store.parseMaterializedJoinRow('china', null, nowMs).read_error, 'no_snapshot');
+  assert.equal(store.parseMaterializedJoinRow('china', joinRow(null), nowMs).read_error, 'no_snapshot');
+  assert.equal(
+    store.parseMaterializedJoinRow('china', joinRow({ ...snapObj, payload: { items: 'x' } }), nowMs).read_error,
+    'invalid_payload'
+  );
+});
+await acheck('materialized timeout: read_error=timeout, null memo expires after 5s and self-heals', async () => {
+  store.clearMaterializedCatalogMemoForTests();
+  let fakeNow = Date.parse('2026-12-25T11:54:00.000Z');
+  const calls = [];
+  let attempt = 0;
+  const admin = fakeAdmin(() => {
+    attempt++;
+    if (attempt === 1) return new Promise((r) => setTimeout(() => r({ data: joinRow(snapObj), error: null }), 200));
+    return Promise.resolve({ data: joinRow(snapObj), error: null });
+  }, calls);
+  const opts = { adminClient: admin, timeoutMs: 20, now: () => fakeNow };
+  const first = await store.readMaterializedWinningCatalogWithReason('china', opts);
+  assert.equal(first.catalog, null); assert.equal(first.read_error, 'timeout');
+  assert.equal(calls.length, 1); assert.equal(calls[0].table, 'winning_catalog_current');
+  // Within 5s: memoized null, no new query.
+  fakeNow += 4000;
+  const memoed = await store.readMaterializedWinningCatalogWithReason('china', opts);
+  assert.equal(memoed.read_error, 'timeout'); assert.equal(calls.length, 1);
+  // After 5s (old code pinned this for 60s): retries and succeeds.
+  fakeNow += 2000;
+  const healed = await store.readMaterializedWinningCatalogWithReason('china', opts);
+  assert.equal(healed.read_error, null); assert.equal(healed.catalog.version, 1);
+  assert.equal(calls.length, 2);
+});
+await acheck('materialized read_error codes: supabase_error / no_snapshot / no_admin_client', async () => {
+  store.clearMaterializedCatalogMemoForTests();
+  const errAdmin = fakeAdmin(() => Promise.resolve({ data: null, error: { message: 'boom secret-ish detail' } }), []);
+  const e = await store.readMaterializedWinningCatalogWithReason('main', { adminClient: errAdmin });
+  assert.equal(e.catalog, null); assert.equal(e.read_error, 'supabase_error');
+  store.clearMaterializedCatalogMemoForTests();
+  const emptyAdmin = fakeAdmin(() => Promise.resolve({ data: null, error: null }), []);
+  assert.equal((await store.readMaterializedWinningCatalogWithReason('main', { adminClient: emptyAdmin })).read_error, 'no_snapshot');
+  store.clearMaterializedCatalogMemoForTests();
+  assert.equal((await store.readMaterializedWinningCatalogWithReason('main', { adminClient: null })).read_error, 'no_admin_client');
+  store.clearMaterializedCatalogMemoForTests();
+});
+check('fallback meta surfaces read_error in both main and china services (static)', () => {
+  for (const f of ['lib/services/winning-products-sheet.ts', 'lib/services/china-winning-products-sheet.ts']) {
+    const src = fs.readFileSync(f, 'utf8');
+    assert.match(src, /readMaterializedWinningCatalogWithReason/);
+    assert.match(src, /read_error: materializedReadError/);
+  }
+});
+
 console.log(`\n${passed} winning critical checks passed (materialized appended)`);

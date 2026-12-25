@@ -1,8 +1,16 @@
 import { createHash, randomUUID } from "crypto";
 import { getSupabaseAdminClient } from "../admin-auth";
-import type { WinningSyncMeta } from "./winning-products-sync";
+import type { MaterializedReadError, WinningSyncMeta } from "./winning-products-sync";
+
+export type { MaterializedReadError };
 
 export type WinningCatalogKind = "main" | "china";
+
+export interface MaterializedReadResult<T = any> {
+  catalog: MaterializedWinningCatalog<T> | null;
+  /** Null on success; coarse failure code otherwise (safe for API meta). */
+  read_error: MaterializedReadError | null;
+}
 
 export interface MaterializedWinningCatalog<T = any> {
   catalog: WinningCatalogKind;
@@ -34,9 +42,24 @@ export interface PersistentRecoveryEntry {
   expires_at: string;
 }
 
-const MEMO_TTL_MS = 60_000;
-const memo = new Map<WinningCatalogKind, { at: number; value: MaterializedWinningCatalog | null }>();
-const inflight = new Map<WinningCatalogKind, Promise<MaterializedWinningCatalog | null>>();
+export const MATERIALIZED_MEMO_TTL_MS = 60_000;
+/** Failed reads memoize only briefly so a transient timeout/error
+ *  self-heals on a near-future request instead of pinning fallback. */
+export const MATERIALIZED_NULL_MEMO_TTL_MS = 5_000;
+/** One overall budget for the single joined read. Fallback rebuild costs
+ *  ~3-7s, so waiting up to 3s for the snapshot is still a clear win;
+ *  the old 2x900ms sequential budget timed out under cold/slow Supabase. */
+export const MATERIALIZED_READ_TIMEOUT_MS = 3_000;
+
+export function materializedMemoTtlMs(value: MaterializedWinningCatalog | null): number {
+  return value ? MATERIALIZED_MEMO_TTL_MS : MATERIALIZED_NULL_MEMO_TTL_MS;
+}
+
+const memo = new Map<
+  WinningCatalogKind,
+  { at: number; value: MaterializedWinningCatalog | null; read_error: MaterializedReadError | null }
+>();
+const inflight = new Map<WinningCatalogKind, Promise<MaterializedReadResult>>();
 
 export function winningCatalogMaterializedEnabled(): boolean {
   return process.env.WINNING_CATALOG_MATERIALIZED !== "0";
@@ -55,81 +78,126 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
-/** Read current snapshot only. One indexed current-pointer join via RPC-free queries. */
-export async function readMaterializedWinningCatalog<T = any>(
+/** PostgREST embedded join on winning_catalog_current.snapshot_id ->
+ *  winning_catalog_snapshots(id). One round-trip instead of two sequential
+ *  queries each racing its own timeout. */
+export const MATERIALIZED_CURRENT_SELECT =
+  "catalog,version,source_hash,updated_at,snapshot:winning_catalog_snapshots!snapshot_id(version,source_hash,generated_at,payload,stats,meta)";
+
+/** Parse one joined current+snapshot row. PostgREST returns the embedded
+ *  to-one relation as an object, but tolerate an array shape defensively. */
+export function parseMaterializedJoinRow<T = any>(
   catalog: WinningCatalogKind,
-  options?: { timeoutMs?: number; bypassMemo?: boolean }
-): Promise<MaterializedWinningCatalog<T> | null> {
-  if (!winningCatalogMaterializedEnabled()) return null;
+  row: any,
+  nowMs: number = Date.now()
+): MaterializedReadResult<T> {
+  if (!row) return { catalog: null, read_error: "no_snapshot" };
+  const snap = Array.isArray(row.snapshot) ? row.snapshot[0] : row.snapshot;
+  if (!snap) return { catalog: null, read_error: "no_snapshot" };
+  const payload = snap.payload || {};
+  const items = Array.isArray(payload) ? payload : payload.items;
+  if (!Array.isArray(items)) return { catalog: null, read_error: "invalid_payload" };
+  const generatedAt = snap.generated_at || row.updated_at;
+  const ageMs = nowMs - new Date(generatedAt).getTime();
+  const stale = ageMs > 20 * 60 * 1000;
+  const meta: WinningSyncMeta = {
+    ...(snap.meta || {}),
+    stale,
+    materialized: {
+      version: Number(snap.version ?? row.version),
+      generated_at: generatedAt,
+      source_hash: snap.source_hash ?? row.source_hash,
+      stale,
+      fallback: false,
+      read_error: null,
+    },
+  };
+  return {
+    catalog: {
+      catalog,
+      version: Number(snap.version ?? row.version),
+      source_hash: snap.source_hash ?? row.source_hash,
+      generated_at: generatedAt,
+      items,
+      stats: snap.stats || {},
+      meta,
+    } as MaterializedWinningCatalog<T>,
+    read_error: null,
+  };
+}
+
+export interface ReadMaterializedOptions {
+  timeoutMs?: number;
+  bypassMemo?: boolean;
+  /** Test seam only; production always uses the service-role client. */
+  adminClient?: any;
+  now?: () => number;
+}
+
+/** Read current snapshot only, with the failure reason surfaced. */
+export async function readMaterializedWinningCatalogWithReason<T = any>(
+  catalog: WinningCatalogKind,
+  options?: ReadMaterializedOptions
+): Promise<MaterializedReadResult<T>> {
+  if (!winningCatalogMaterializedEnabled()) {
+    return { catalog: null, read_error: "disabled" };
+  }
+  const now = options?.now || Date.now;
   const cached = memo.get(catalog);
-  if (!options?.bypassMemo && cached && Date.now() - cached.at < MEMO_TTL_MS) {
-    return cached.value as MaterializedWinningCatalog<T> | null;
+  if (
+    !options?.bypassMemo &&
+    cached &&
+    now() - cached.at < materializedMemoTtlMs(cached.value)
+  ) {
+    return {
+      catalog: cached.value as MaterializedWinningCatalog<T> | null,
+      read_error: cached.read_error,
+    };
   }
   const pending = inflight.get(catalog);
-  if (pending && !options?.bypassMemo) return pending as Promise<MaterializedWinningCatalog<T> | null>;
+  if (pending && !options?.bypassMemo) {
+    return pending as Promise<MaterializedReadResult<T>>;
+  }
 
-  const promise = (async () => {
-    const admin = getSupabaseAdminClient();
-    if (!admin) return null;
-    const timeoutMs = options?.timeoutMs ?? 900;
-    const currentRes: any = await withTimeout(
+  const promise: Promise<MaterializedReadResult> = (async (): Promise<MaterializedReadResult> => {
+    const admin =
+      options && "adminClient" in options ? options.adminClient : getSupabaseAdminClient();
+    if (!admin) return { catalog: null, read_error: "no_admin_client" };
+    const timeoutMs = options?.timeoutMs ?? MATERIALIZED_READ_TIMEOUT_MS;
+    const res: any = await withTimeout(
       Promise.resolve(
         admin
           .from("winning_catalog_current")
-          .select("snapshot_id,version,source_hash,updated_at")
+          .select(MATERIALIZED_CURRENT_SELECT)
           .eq("catalog", catalog)
           .maybeSingle()
       ),
       timeoutMs
     );
-    if (currentRes.error || !currentRes.data?.snapshot_id) return null;
-    const snapRes: any = await withTimeout(
-      Promise.resolve(
-        admin
-          .from("winning_catalog_snapshots")
-          .select("version,source_hash,generated_at,payload,stats,meta")
-          .eq("id", currentRes.data.snapshot_id)
-          .maybeSingle()
-      ),
-      timeoutMs
-    );
-    if (snapRes.error || !snapRes.data) return null;
-    const payload = snapRes.data.payload || {};
-    const items = Array.isArray(payload) ? payload : payload.items;
-    if (!Array.isArray(items)) return null;
-    const generatedAt = snapRes.data.generated_at || currentRes.data.updated_at;
-    const ageMs = Date.now() - new Date(generatedAt).getTime();
-    const meta: WinningSyncMeta = {
-      ...(snapRes.data.meta || {}),
-      stale: ageMs > 20 * 60 * 1000,
-      materialized: {
-        version: Number(snapRes.data.version),
-        generated_at: generatedAt,
-        source_hash: snapRes.data.source_hash,
-        stale: ageMs > 20 * 60 * 1000,
-        fallback: false,
-      },
-    };
-    return {
-      catalog,
-      version: Number(snapRes.data.version),
-      source_hash: snapRes.data.source_hash,
-      generated_at: generatedAt,
-      items,
-      stats: snapRes.data.stats || {},
-      meta,
-    } as MaterializedWinningCatalog<T>;
+    if (res?.error) return { catalog: null, read_error: "supabase_error" };
+    return parseMaterializedJoinRow(catalog, res?.data, now());
   })()
-    .catch(() => null)
-    .then((value) => {
-      memo.set(catalog, { at: Date.now(), value });
-      return value;
+    .catch((err: any): MaterializedReadResult => ({
+      catalog: null,
+      read_error:
+        err?.message === "materialized_catalog_timeout" ? "timeout" : "supabase_error",
+    }))
+    .then((result) => {
+      memo.set(catalog, { at: now(), value: result.catalog, read_error: result.read_error });
+      return result;
     })
     .finally(() => {
       if (inflight.get(catalog) === promise) inflight.delete(catalog);
     });
   inflight.set(catalog, promise);
-  return promise as Promise<MaterializedWinningCatalog<T> | null>;
+  return promise as Promise<MaterializedReadResult<T>>;
+}
+
+export async function readMaterializedWinningCatalog<T = any>(
+  catalog: WinningCatalogKind,
+  options?: ReadMaterializedOptions
+): Promise<MaterializedWinningCatalog<T> | null> {
+  return (await readMaterializedWinningCatalogWithReason<T>(catalog, options)).catalog;
 }
 
 export async function publishMaterializedWinningCatalog<T>(input: {

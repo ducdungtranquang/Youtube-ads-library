@@ -15,7 +15,7 @@ import {
   type WinningImageValidationMode,
 } from "./winning-image-validation";
 import { recoverWinningProductImages } from "./winning-image-recovery";
-import { readMaterializedWinningCatalog } from "./winning-catalog-store";
+import { readMaterializedWinningCatalogWithReason } from "./winning-catalog-store";
 import {
   columnLetter,
   decodeXmlEntities,
@@ -25,6 +25,7 @@ import {
   recordRejected,
   sourceHash,
   validateSheetConfig,
+  type MaterializedReadError,
   type WinningSyncMeta,
 } from "./winning-products-sync";
 
@@ -417,10 +418,12 @@ export async function getVisibleChinaWinningProducts(options?: {
   imageValidationMode?: WinningImageValidationMode;
   bypassMaterialized?: boolean;
 }): Promise<ChinaWinningProductsSnapshot> {
+  let materializedReadError: MaterializedReadError | null = null;
   if (!options?.forceRefresh && !options?.bypassMaterialized) {
-    const materialized = await readMaterializedWinningCatalog<any>("china");
-    if (materialized) {
-      return { items: materialized.items.map((item: any) => ({ ...item })), meta: materialized.meta };
+    const read = await readMaterializedWinningCatalogWithReason<any>("china");
+    materializedReadError = read.read_error;
+    if (read.catalog) {
+      return { items: read.catalog.items.map((item: any) => ({ ...item })), meta: read.catalog.meta };
     }
   }
   const snapshot = await getChinaWinningProductsSnapshot(options);
@@ -453,7 +456,7 @@ export async function getVisibleChinaWinningProducts(options?: {
       image_recovery: recovered.summary,
       image_filter: filtered.summary,
       materialized: boundedFallback
-        ? { version: null, generated_at: null, source_hash: snapshot.meta.source_hash, stale: true, fallback: true }
+        ? { version: null, generated_at: null, source_hash: snapshot.meta.source_hash, stale: true, fallback: true, read_error: materializedReadError }
         : snapshot.meta.materialized,
     },
   };
