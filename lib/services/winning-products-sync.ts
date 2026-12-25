@@ -23,6 +23,16 @@ export interface WinningSyncDiagnostics {
   warnings: string[];
 }
 
+/** Why a materialized catalog read fell back. Coarse codes only — never raw
+ *  Supabase errors/messages, so this is safe to expose in API meta. */
+export type MaterializedReadError =
+  | "timeout"
+  | "no_snapshot"
+  | "supabase_error"
+  | "no_admin_client"
+  | "disabled"
+  | "invalid_payload";
+
 export interface WinningSyncMeta {
   synced_at: string | null;
   source_hash: string | null;
@@ -56,6 +66,8 @@ export interface WinningSyncMeta {
     source_hash: string | null;
     stale: boolean;
     fallback: boolean;
+    /** Set only when fallback=true because the materialized read failed. */
+    read_error?: MaterializedReadError | null;
   };
   image_filter?: {
     hidden_no_image: number;
