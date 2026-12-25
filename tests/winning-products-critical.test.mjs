@@ -467,10 +467,10 @@ check('materialized migration is service-role only with atomic publish + lock', 
   assert.match(sql, /winning_image_validation_cache/);
   assert.match(sql, /winning_image_recovery_cache/);
 });
-check('cron syncs every 10 minutes and API exposes Server-Timing', () => {
+check('cron endpoint + daily Vercel fallback and API exposes Server-Timing', () => {
   const vercel = JSON.parse(fs.readFileSync('vercel.json','utf8'));
   assert.equal(vercel.crons[0].path, '/api/cron/winning-catalog');
-  assert.equal(vercel.crons[0].schedule, '*/10 * * * *');
+  assert.equal(vercel.crons[0].schedule, '0 0 * * *'); // Hobby daily; external cron hits endpoint every 10m
   assert.match(fs.readFileSync('app/api/products/search/route.ts','utf8'), /Server-Timing/);
   assert.match(fs.readFileSync('app/api/products/china/route.ts','utf8'), /syncMaterializedWinningCatalog\("china"/);
   assert.match(fs.readFileSync('app/api/cron/winning-catalog/route.ts','utf8'), /CRON_SECRET/);
