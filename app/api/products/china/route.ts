@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
   getChinaWinningProductsList,
-  getVisibleChinaWinningProducts,
 } from "@/lib/services/china-winning-products-sheet";
 import { ChinaProductSortOption } from "@/types/winning-product";
 import { authorizeWinningRefresh, getWinningAccess } from "@/lib/winning-products-access";
+import { syncMaterializedWinningCatalog } from "@/lib/services/winning-catalog-sync";
 import {
   redactChinaProductForTeaser,
   WINNING_PRIVATE_CACHE_HEADERS,
@@ -17,6 +17,9 @@ function isRefreshRequest(params: URLSearchParams): boolean {
 }
 
 export async function GET(request: NextRequest) {
+  const requestStartedAt = Date.now();
+  let authMs = 0;
+  let catalogMs = 0;
   try {
     const searchParams = request.nextUrl.searchParams;
     if (isRefreshRequest(searchParams)) {
@@ -35,13 +38,13 @@ export async function GET(request: NextRequest) {
           }
         );
       }
-      await getVisibleChinaWinningProducts({
-        forceRefresh: true,
-        imageValidationMode: "refresh",
-      });
+      const sync = await syncMaterializedWinningCatalog("china", { force: true });
+      if (sync.status === "failed") throw new Error(sync.error || "catalog sync failed");
     }
 
+    const authStartedAt = Date.now();
     const access = await getWinningAccess(request);
+    authMs = Date.now() - authStartedAt;
     const q = searchParams.get("q") || searchParams.get("text") || "";
     const rawVnStatus = (searchParams.get("vnStatus") || "ALL").toUpperCase();
     const vnStatus = ["ALL", "NOT_IN_VN", "IN_VN"].includes(rawVnStatus)
@@ -60,6 +63,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "24", 10);
 
+    const catalogStartedAt = Date.now();
     const result = access.paid
       ? await getChinaWinningProductsList({
           q,
@@ -69,6 +73,7 @@ export async function GET(request: NextRequest) {
           limit: isNaN(limit) ? 24 : limit,
         })
       : await getChinaWinningProductsList({ page: 1, limit: 1 });
+    catalogMs = Date.now() - catalogStartedAt;
 
     const data = access.paid
       ? result.items
@@ -86,7 +91,7 @@ export async function GET(request: NextRequest) {
         access: { plan: access.plan, paid: access.paid, teaser: !access.paid },
         meta: result.meta,
       },
-      { status: 200, headers: WINNING_PRIVATE_CACHE_HEADERS }
+      { status: 200, headers: { ...WINNING_PRIVATE_CACHE_HEADERS, "Server-Timing": `auth;dur=${authMs}, catalog;dur=${catalogMs}, total;dur=${Date.now() - requestStartedAt}` } }
     );
   } catch (error: unknown) {
     console.error("[ChinaWinningProductsAPI] Error:", error);

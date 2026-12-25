@@ -1,10 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import {
-  getVisibleSheetWinningProducts,
   getWinningProductsList,
 } from "@/lib/services/winning-products-sheet";
 import { WinningProductSortOption } from "@/types/winning-product";
 import { authorizeWinningRefresh, getWinningAccess } from "@/lib/winning-products-access";
+import { syncMaterializedWinningCatalog } from "@/lib/services/winning-catalog-sync";
 import {
   redactWinningProductForTeaser,
   WINNING_PRIVATE_CACHE_HEADERS,
@@ -17,6 +17,9 @@ function isRefreshRequest(params: URLSearchParams): boolean {
 }
 
 export async function GET(request: NextRequest) {
+  const requestStartedAt = Date.now();
+  let authMs = 0;
+  let catalogMs = 0;
   try {
     const searchParams = request.nextUrl.searchParams;
     if (isRefreshRequest(searchParams)) {
@@ -38,13 +41,13 @@ export async function GET(request: NextRequest) {
       // Single-flight force refresh; stale cache is preserved on failure.
       // Admin refresh also waits for full image validation so the next
       // list/pagination/teaser are exact, not client-hidden approximations.
-      await getVisibleSheetWinningProducts({
-        forceRefresh: true,
-        imageValidationMode: "refresh",
-      });
+      const sync = await syncMaterializedWinningCatalog("main", { force: true });
+      if (sync.status === "failed") throw new Error(sync.error || "catalog sync failed");
     }
 
+    const authStartedAt = Date.now();
     const access = await getWinningAccess(request);
+    authMs = Date.now() - authStartedAt;
     const q = searchParams.get("q") || searchParams.get("text") || "";
     const rawMarket = searchParams.get("market") || searchParams.get("country") || "ALL";
     const market = rawMarket.toUpperCase() as "ALL" | "VN" | "TH" | "LA" | "GLOBAL";
@@ -65,6 +68,7 @@ export async function GET(request: NextRequest) {
 
     // Free/unauthenticated: exactly one deterministic teaser. Query/filter/page
     // parameters are ignored so the catalog cannot be enumerated one item at a time.
+    const catalogStartedAt = Date.now();
     const result = access.paid
       ? await getWinningProductsList({
           q,
@@ -77,6 +81,7 @@ export async function GET(request: NextRequest) {
           limit: isNaN(limit) ? 24 : limit,
         })
       : await getWinningProductsList({ page: 1, limit: 1 });
+    catalogMs = Date.now() - catalogStartedAt;
 
     const data = access.paid
       ? result.items
@@ -94,7 +99,7 @@ export async function GET(request: NextRequest) {
         access: { plan: access.plan, paid: access.paid, teaser: !access.paid },
         meta: result.meta,
       },
-      { status: 200, headers: WINNING_PRIVATE_CACHE_HEADERS }
+      { status: 200, headers: { ...WINNING_PRIVATE_CACHE_HEADERS, "Server-Timing": `auth;dur=${authMs}, catalog;dur=${catalogMs}, total;dur=${Date.now() - requestStartedAt}` } }
     );
   } catch (error: unknown) {
     const message =

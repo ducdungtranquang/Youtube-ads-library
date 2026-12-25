@@ -16,6 +16,7 @@ import {
   recoverWinningProductImages,
   type WinningImageRecoveryFields,
 } from "./winning-image-recovery";
+import { readMaterializedWinningCatalog } from "./winning-catalog-store";
 import {
   emptyDiagnostics,
   fetchWithTimeout,
@@ -484,12 +485,21 @@ export async function getAllSheetWinningProducts(options?: {
 export async function getVisibleSheetWinningProducts(options?: {
   forceRefresh?: boolean;
   imageValidationMode?: WinningImageValidationMode;
+  /** Internal sync/materialize path bypasses the published snapshot. */
+  bypassMaterialized?: boolean;
 }): Promise<{
   items: SheetWinningProduct[];
   meta: WinningSyncMeta;
 }> {
+  if (!options?.forceRefresh && !options?.bypassMaterialized) {
+    const materialized = await readMaterializedWinningCatalog<SheetWinningProduct>("main");
+    if (materialized) {
+      return { items: materialized.items.map((item) => ({ ...item })), meta: materialized.meta };
+    }
+  }
   const snapshot = await getWinningProductsSnapshot(options);
   const mode = options?.imageValidationMode || (options?.forceRefresh ? "refresh" : "cached");
+  const boundedFallback = !options?.forceRefresh && !options?.bypassMaterialized;
   // 1) Prune candidates already known dead (or validate all on admin refresh).
   // 2) Backend recovery now also covers dead candidates, because validation
   //    clears them. 3) Validate recovered candidates before filtering.
@@ -497,9 +507,14 @@ export async function getVisibleSheetWinningProducts(options?: {
     snapshot.items.map((item) => ({ ...item })),
     { mode, backgroundKey: `main:${snapshot.meta.source_hash || snapshot.items.length}` }
   );
-  const recovered = await recoverWinningProductImages(validated.items);
+  // No materialized snapshot yet: never make a user request wait for dozens
+  // of backend recovery calls. Cron/admin materialize does recovery outside
+  // the request; fallback hides no-candidate rows until the first publish.
+  const recovered = await recoverWinningProductImages(validated.items, boundedFallback ? { maxTargets: 8, timeoutMs: 700 } : undefined);
   const recoveredValidated = await applyWinningImageValidation(recovered.items, {
     mode: mode === "cached" ? "bounded" : mode,
+    budgetMs: boundedFallback ? 700 : undefined,
+    scheduleBackground: boundedFallback ? false : undefined,
     maxUrls: 128,
     validateItem: (item) => item.image_recovery_status === "recovered",
     backgroundKey: `main-recovered:${snapshot.meta.source_hash || snapshot.items.length}`,
@@ -515,6 +530,9 @@ export async function getVisibleSheetWinningProducts(options?: {
       ),
       image_recovery: recovered.summary,
       image_filter: filtered.summary,
+      materialized: boundedFallback
+        ? { version: null, generated_at: null, source_hash: snapshot.meta.source_hash, stale: true, fallback: true }
+        : snapshot.meta.materialized,
     },
   };
 }
@@ -727,11 +745,11 @@ export async function getWinningProductsList(params: {
  * Hỗ trợ đối chiếu cả theo id hoặc titleHint để không bao giờ bị lệch sản phẩm
  */
 export async function getWinningProductDetail(idOrSlug: string, titleHint?: string): Promise<SheetWinningProduct | null> {
-  const allItems = await getAllSheetWinningProducts();
+  const visible = await getVisibleSheetWinningProducts();
+  const allItems = visible.items;
   const cleanId = (idOrSlug || "").trim();
   const lowerSlug = cleanId.toLowerCase();
   const cleanTitle = (titleHint || "").trim().toLowerCase();
-
   const found =
     allItems.find((item) => item.id === cleanId) ||
     (cleanTitle
@@ -739,25 +757,7 @@ export async function getWinningProductDetail(idOrSlug: string, titleHint?: stri
       : undefined) ||
     allItems.find((item) => item.title.toLowerCase() === lowerSlug) ||
     null;
-  if (!found) return null;
-  const validated = await applyWinningImageValidation([{ ...found }], {
-    mode: "bounded",
-    maxUrls: 8,
-    budgetMs: 2_500,
-    scheduleBackground: false,
-  });
-  const recovered = await recoverWinningProductImages(validated.items);
-  const recoveredValidated = await applyWinningImageValidation(recovered.items, {
-    mode: "bounded",
-    maxUrls: 8,
-    budgetMs: 2_500,
-    scheduleBackground: false,
-    validateItem: (item) => item.image_recovery_status === "recovered",
-  });
-  const product = recoveredValidated.items[0];
-  // Direct detail follows the same rule as the list: no usable image after
-  // recovery means the product is not user-visible (route returns 404).
-  if (!hasUsableWinningImage(product)) return null;
-  const { image_recovery_ad_id, ...publicProduct } = product;
+  if (!found || !hasUsableWinningImage(found)) return null;
+  const { image_recovery_ad_id, ...publicProduct } = found;
   return publicProduct;
 }

@@ -269,7 +269,7 @@ async function lookupBackend(
   return { candidates: [], source: null, reason: lastReason };
 }
 
-function recoveryKey(item: WinningImageRecoveryInput, adId: string | null): string {
+export function winningImageRecoveryCacheKey(item: WinningImageRecoveryInput, adId: string | null): string {
   return adId || `page-title:${fold(item.page_name)}|${fold(item.title)}`;
 }
 
@@ -280,7 +280,7 @@ async function recoverOne(
   const adId =
     parseAdArchiveId(item.image_recovery_ad_id) ||
     parseAdArchiveId(item.library_url, item.ads_spy_url);
-  const key = recoveryKey(item, adId);
+  const key = winningImageRecoveryCacheKey(item, adId);
   const cached = cache.get(key);
   if (cached && cached.expiresAt > Date.now()) return cached.result;
   const pending = inflight.get(key);
@@ -313,6 +313,7 @@ export async function recoverWinningProductImages<T extends WinningImageRecovery
     baseUrl?: string;
     token?: string;
     timeoutMs?: number;
+    maxTargets?: number;
   }
 ): Promise<{ items: T[]; summary: WinningImageRecoverySummary }> {
   const summary: WinningImageRecoverySummary = { attempted: 0, recovered: 0, failed: 0, reasons: {} };
@@ -322,9 +323,16 @@ export async function recoverWinningProductImages<T extends WinningImageRecovery
   const timeoutMs = options?.timeoutMs || DEFAULT_TIMEOUT_MS;
 
   const output = items.map((item) => ({ ...item }));
-  const targets = output
+  const allTargets = output
     .map((item, index) => ({ item, index }))
     .filter(({ item }) => !(item.thumbnail_candidates || []).length && !item.thumbnail && !item.thumbnail_r2);
+  const targets =
+    options?.maxTargets == null ? allTargets : allTargets.slice(0, Math.max(0, options.maxTargets));
+  for (const { item } of allTargets.slice(targets.length)) {
+    item.image_recovery_status = "failed";
+    item.image_recovery_source = null;
+    item.image_recovery_reason = "materialized_catalog_pending";
+  }
 
   for (const { item } of output.map((item, index) => ({ item, index }))) {
     if ((item.thumbnail_candidates || []).length || item.thumbnail || item.thumbnail_r2) {
@@ -381,4 +389,66 @@ export async function recoverWinningProductImages<T extends WinningImageRecovery
 export function clearWinningImageRecoveryCacheForTests(): void {
   cache.clear();
   inflight.clear();
+}
+
+export interface WinningImageRecoveryCacheEntry {
+  cache_key: string;
+  product_id?: string | null;
+  ad_id?: string | null;
+  candidates: string[];
+  source: WinningImageRecoverySource;
+  reason: string | null;
+  checked_at: string;
+  expires_at: string;
+}
+
+export function primeWinningImageRecoveryCache(
+  entries: WinningImageRecoveryCacheEntry[]
+): number {
+  let primed = 0;
+  for (const entry of entries) {
+    const expiresAt = new Date(entry.expires_at).getTime();
+    if (!entry.cache_key || !(expiresAt > Date.now())) continue;
+    cache.set(entry.cache_key, {
+      expiresAt,
+      result: {
+        candidates: Array.isArray(entry.candidates) ? entry.candidates : [],
+        source: entry.source,
+        reason: entry.reason,
+      },
+    });
+    primed += 1;
+  }
+  return primed;
+}
+
+export function exportWinningImageRecoveryCache(
+  items: Array<WinningImageRecoveryInput & { id?: string }>
+): WinningImageRecoveryCacheEntry[] {
+  const out: WinningImageRecoveryCacheEntry[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const adId =
+      parseAdArchiveId(item.image_recovery_ad_id) ||
+      parseAdArchiveId(item.library_url, item.ads_spy_url);
+    const key = winningImageRecoveryCacheKey(item, adId);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const entry = cache.get(key);
+    if (!entry || entry.expiresAt <= Date.now()) continue;
+    out.push({
+      cache_key: key,
+      product_id: item.id || null,
+      ad_id: adId,
+      candidates: entry.result.candidates,
+      source: entry.result.source,
+      reason: entry.result.reason,
+      checked_at: new Date(
+        entry.expiresAt -
+          (entry.result.candidates.length ? SUCCESS_TTL_MS : MISS_TTL_MS)
+      ).toISOString(),
+      expires_at: new Date(entry.expiresAt).toISOString(),
+    });
+  }
+  return out;
 }
