@@ -40,6 +40,7 @@ import {
 } from "lucide-react";
 import { AdsSpyFilterPanel } from "@/components/ads-spy/ads-spy-filter-panel";
 import { AdsSpyResultsToolbar } from "@/components/ads-spy/ads-spy-results-toolbar";
+import { ExportExcelButton } from "@/components/export-excel-button";
 import { AdsReferenceNote } from "@/components/ads-spy/ads-reference-note";
 import { FacebookAdsFilters } from "@/components/ads-spy/facebook-ads-filters";
 import { PresetTabs } from "@/components/ads-spy/preset-tabs";
@@ -1656,6 +1657,7 @@ function FacebookAdsSearchContent({
                     <ArrowUpDown className="h-3.5 w-3.5 mr-1 text-slate-500" />
                     {sortOrder === -1 ? (isZh ? "降序" : "Giảm dần") : (isZh ? "升序" : "Tăng dần")}
                   </Button>
+                  <ExportExcelButton endpoint="/api/export/ads" params={(() => { const p = new URLSearchParams(); const text = (searchQueryRef.current?.value || searchText || "").trim().slice(0,100); if (text) p.set("text", text); if (selectedPreset) p.set("filter", selectedPreset); if (selectedCountry) p.set("country", selectedCountry); if (selectedIndustry) p.set("industry", selectedIndustry); if (isActive) p.set("is_active", isActive); if (pageName.trim()) p.set("page_name", pageName.trim()); if (domain.trim()) p.set("domain", domain.trim()); if (publicDateFrom.trim()) p.set("date_from", publicDateFrom.trim()); if (publicDateTo.trim()) p.set("date_to", publicDateTo.trim()); if (selectedSpends.length) p.set("estimated_spend", selectedSpends.join(",")); if (scalingLevel && scalingLevel !== "ALL") p.set("scaling_level", scalingLevel); const sd = resolveClientSort({ text, sortBy, sortOrder, isSortExplicit, preset: selectedPreset }); if (sd.sortBy) { p.set("sort_by", sd.sortBy); p.set("sort_order", String(sd.sortOrder)); } return p; })()} />
                 </div>
               </AdsSpyResultsToolbar>
 

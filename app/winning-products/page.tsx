@@ -19,6 +19,7 @@ import { SearchQuotaBadge } from "@/components/search-quota-badge";
 import { isSubscriptionExpired, formatSubscriptionEndVi } from "@/lib/search-quota";
 import { UpgradeModal } from "@/components/upgrade-modal";
 import { Button } from "@/components/ui/button";
+import { ExportExcelButton } from "@/components/export-excel-button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import {
@@ -518,7 +519,7 @@ function WinningProductsContent() {
               )}
 
               {/* Top-Level Category Tab Switcher */}
-              <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-200/70 border border-slate-200 w-fit">
+              <div className="flex flex-wrap items-center gap-2 p-1.5 rounded-2xl bg-slate-200/70 border border-slate-200 w-full">
                 <button
                   type="button"
                   onClick={() => setActiveTab("ads")}
@@ -555,6 +556,7 @@ function WinningProductsContent() {
                     {chinaStats.total > 0 ? chinaStats.total : isZh ? "新" : "Mới"}
                   </span>
                 </button>
+              <ExportExcelButton endpoint="/api/export/winning" className="ml-auto" params={(() => { const p = new URLSearchParams(); if (activeTab === "china") { p.set("type", "china"); if (chinaQuery.trim()) p.set("q", chinaQuery.trim()); if (chinaVnStatus !== "ALL") p.set("vnStatus", chinaVnStatus); p.set("sort", chinaSortBy); } else { if (searchQuery.trim()) p.set("q", searchQuery.trim()); if (marketFilter !== "ALL") p.set("market", marketFilter); if (platformFilter !== "ALL") p.set("platform", platformFilter); p.set("sort", sortBy); } return p; })()} />
               </div>
 
               {activeTab === "china" ? (

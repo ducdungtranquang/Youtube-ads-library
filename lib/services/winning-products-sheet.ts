@@ -567,8 +567,9 @@ export async function getWinningProductsList(params: {
   page?: number;
   limit?: number;
   imageValidationMode?: WinningImageValidationMode;
+  exportMode?: boolean;
 }): Promise<{
-  items: Omit<SheetWinningProduct, "win_reason" | "ads_spy_url">[];
+  items: Array<Omit<SheetWinningProduct, "win_reason" | "ads_spy_url"> & { win_reason?: string | null }>;
   pagination: {
     total: number;
     page: number;
@@ -681,7 +682,7 @@ export async function getWinningProductsList(params: {
   });
 
   const total = sorted.length;
-  const limit = Math.min(Math.max(Number(params.limit) || 24, 1), 100);
+  const limit = Math.min(Math.max(Number(params.limit) || 24, 1), params.exportMode ? 500 : 100);
   const pages = Math.ceil(total / limit) || 1;
   const page = Math.min(Math.max(Number(params.page) || 1, 1), pages);
   const startIndex = (page - 1) * limit;
@@ -717,6 +718,7 @@ export async function getWinningProductsList(params: {
     platform_raw: item.platform_raw,
     platform_type: item.platform_type,
     platform_label: item.platform_label,
+    ...(params.exportMode ? { win_reason: item.win_reason || null } : {}),
   }));
 
   const publicItems = basicItems.map(({ image_recovery_ad_id, ads_spy_url, ...item }) => item);
