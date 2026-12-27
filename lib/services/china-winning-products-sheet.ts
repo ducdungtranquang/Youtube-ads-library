@@ -469,6 +469,7 @@ export async function getChinaWinningProductsList(params: {
   page?: number;
   limit?: number;
   imageValidationMode?: WinningImageValidationMode;
+  exportMode?: boolean;
 }) {
   const snapshot = await getVisibleChinaWinningProducts({
     imageValidationMode: params.imageValidationMode,
@@ -478,7 +479,7 @@ export async function getChinaWinningProductsList(params: {
   const vnStatus = params.vnStatus || "ALL";
   const sort = params.sort || "sales_desc";
   const page = Math.max(1, params.page || 1);
-  const limit = Math.min(60, Math.max(1, params.limit || 24));
+  const limit = Math.min(params.exportMode ? 500 : 60, Math.max(1, params.limit || 24));
 
   const stats = {
     total: allProducts.length,

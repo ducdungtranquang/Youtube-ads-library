@@ -1,0 +1,15 @@
+import assert from 'node:assert';
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+const m = await import('../.tmp-export-tests/export-excel.js');
+let n=0; const check=(name,fn)=>{fn();n++;console.log('ok',name)};
+check('limits',()=>{assert.equal(m.exportLimitForPlan(false),20);assert.equal(m.exportLimitForPlan(true),500);assert.equal(m.exportDailyLimitForPlan(false),3)});
+check('formula sanitize',()=>{for(const v of ['=1+1','+cmd','-cmd','@cmd',' =x'])assert.ok(m.sanitizeExportCell(v).startsWith("'"));assert.equal(m.sanitizeExportCell('áo mưa'),'áo mưa')});
+check('free winning redacts links/reason',()=>{const r=m.winningExportRow({title:'=x',landing_url:'https://a.vn',library_url:'https://fb.com',win_reason:'secret'},false);assert.equal(r[9],null);assert.equal(r[10],null);assert.equal(r[11],'')});
+check('paid winning links',()=>{const r=m.winningExportRow({title:'x',landing_url:'https://a.vn',library_url:'https://fb.com',win_reason:'win'},true);assert.equal(r[9],'https://a.vn/');assert.equal(r[11],'win')});
+check('free ad redacts landing/library',()=>{const r=m.adExportRow({page_name:'P',link_url:'https://a.vn',ad_archive_id:'123'},false);assert.equal(r[14],null);assert.equal(r[15],null)});
+check('china source paywall',()=>{assert.equal(m.chinaExportRow({source_1688:'https://1688.com'},false)[9],null);assert.ok(m.chinaExportRow({source_1688:'https://1688.com'},true)[9])});
+check('xlsx zip/xml/hyperlink/freeze/filter',()=>{const buf=m.buildXlsx({name:'Ads',columns:m.AD_EXPORT_COLUMNS,rows:[m.adExportRow({page_name:'=evil',thumbnail_r2:'https://img.vn/a.jpg',link_url:'https://a.vn',ad_archive_id:'1'},true)]});fs.writeFileSync('/tmp/export-test.xlsx',buf);const list=execFileSync('unzip',['-l','/tmp/export-test.xlsx'],{encoding:'utf8'});assert.match(list,/sheet1.xml/);const xml=execFileSync('unzip',['-p','/tmp/export-test.xlsx','xl/worksheets/sheet1.xml'],{encoding:'utf8'});assert.match(xml,/state="frozen"/);assert.match(xml,/autoFilter/);assert.match(xml,/&apos;=evil|'=evil/);assert.match(xml,/hyperlinks/);const rel=execFileSync('unzip',['-p','/tmp/export-test.xlsx','xl/worksheets/_rels/sheet1.xml.rels'],{encoding:'utf8'});assert.match(rel,/https:\/\/a\.vn/)});
+check('filename',()=>assert.match(m.exportFilename('facebook-ads','áo mưa',new Date('2026-12-27T00:00:00Z')),/facebook-ads-ao-mua-2026-12-27\.xlsx/));
+check('routes allowlist/auth/limit static',()=>{const ads=fs.readFileSync('app/api/export/ads/route.ts','utf8');assert.match(ads,/ALLOWED/);assert.match(ads,/auth\.limit/);assert.match(ads,/AbortSignal\.timeout/);const win=fs.readFileSync('app/api/export/winning/route.ts','utf8');assert.match(win,/exportMode: true/);assert.match(win,/auth\.access\.paid/)});
+console.log(`${n}/${n} export tests pass`);
