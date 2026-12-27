@@ -146,7 +146,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
             title={presetBadgeGlobalTitle(isZh)}
             className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${props.selectedPreset === "new_ads"
               ? "bg-indigo-50 border-indigo-400 text-indigo-900 font-bold shadow-2xs ring-1 ring-indigo-300"
-              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100/80 hover:border-slate-300"
               }`}
           >
             <div className="flex items-center gap-2">
@@ -165,7 +165,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
             title={presetBadgeGlobalTitle(isZh)}
             className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${props.selectedPreset === "ready_to_scale"
               ? "bg-amber-50 border-amber-400 text-amber-900 font-bold shadow-2xs ring-1 ring-amber-300"
-              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100/80 hover:border-slate-300"
               }`}
           >
             <div className="flex items-center gap-2">
@@ -184,7 +184,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
             title={presetBadgeGlobalTitle(isZh)}
             className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${props.selectedPreset === "weekly_winner"
               ? "bg-rose-50 border-rose-400 text-rose-900 font-bold shadow-2xs ring-1 ring-rose-300"
-              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-50"
+              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100/80 hover:border-slate-300"
               }`}
           >
             <div className="flex items-center gap-2">
@@ -242,7 +242,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
           value={props.selectedIndustry || "ALL"}
           onValueChange={(val) => props.setSelectedIndustry?.(val === "ALL" ? "" : val)}
         >
-          <SelectTrigger className="w-full h-8.5 text-xs bg-white border-slate-200 text-slate-800 shadow-2xs hover:bg-slate-50 rounded-lg">
+          <SelectTrigger className="w-full h-8.5 text-xs bg-white border-slate-200 text-slate-800 shadow-2xs hover:bg-slate-50 hover:border-slate-300 transition-colors cursor-pointer rounded-lg">
             <SelectValue placeholder={isZh ? "所有行业" : "Tất cả ngành hàng"} />
           </SelectTrigger>
           <SelectContent className="bg-white border-slate-200 text-slate-800 shadow-xl max-h-64 text-xs">
@@ -310,7 +310,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
                 onClick={() => props.setIsActive(st.val)}
                 className={`py-1.5 px-1 text-xs rounded-lg border transition-all text-center cursor-pointer ${props.isActive === st.val
                   ? "bg-slate-900 border-slate-900 text-white font-bold shadow-2xs"
-                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                  : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900"
                   }`}
               >
                 {st.label}
@@ -335,7 +335,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
                   onClick={() => toggleSpend(s.value)}
                   className={`py-1 px-2 text-xs rounded-lg border transition-all text-center cursor-pointer ${active
                     ? "bg-emerald-50 border-emerald-300 text-emerald-700 font-semibold shadow-2xs"
-                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-50"
+                    : "bg-white border-slate-200 text-slate-600 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900"
                     }`}
                 >
                   {s.label}
@@ -396,7 +396,7 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
                 key={days}
                 type="button"
                 onClick={() => handleDatePreset(days)}
-                className="px-2 py-0.5 text-xs rounded border bg-white border-slate-200 text-slate-600 hover:bg-slate-50 cursor-pointer"
+                className="px-2 py-0.5 text-xs rounded border bg-white border-slate-200 text-slate-600 hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 transition-colors cursor-pointer"
               >
                 {days}d
               </button>

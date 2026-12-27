@@ -107,7 +107,7 @@ export function ProductFilters({
             type="button"
             variant="outline"
             onClick={() => setShowAdvanced(!showAdvanced)}
-            className={`h-11 px-3.5 rounded-xl border-slate-200 cursor-pointer font-medium text-slate-700 hover:bg-slate-50 shrink-0 ${showAdvanced ? "bg-indigo-50/80 border-indigo-200 text-indigo-700" : ""
+            className={`h-11 px-3.5 rounded-xl border-slate-200 cursor-pointer font-medium text-slate-700 hover:bg-slate-100 hover:border-slate-300 transition-colors shrink-0 ${showAdvanced ? "bg-indigo-50/80 border-indigo-200 text-indigo-700" : ""
               }`}
           >
             <SlidersHorizontal className="h-4 w-4 mr-1.5" />

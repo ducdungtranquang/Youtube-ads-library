@@ -1599,7 +1599,7 @@ function FacebookAdsSearchContent({
                       setIsSortExplicit(true);
                     }}
                   >
-                    <SelectTrigger className="h-9 text-xs bg-white border-slate-200 text-slate-800 rounded-xl shadow-2xs font-medium w-[210px] sm:w-[230px]">
+                    <SelectTrigger className="h-9 text-xs bg-white border-slate-200 text-slate-800 rounded-xl shadow-2xs font-medium w-[210px] sm:w-[230px] cursor-pointer hover:bg-slate-50 hover:border-slate-300 transition-colors">
                       <SelectValue placeholder={isZh ? "排序方式" : "Sắp xếp theo"} />
                     </SelectTrigger>
                     <SelectContent className="bg-white border-slate-200 text-slate-800 text-xs shadow-xl">
@@ -1652,7 +1652,7 @@ function FacebookAdsSearchContent({
                           ? "排序：升序"
                           : "Thứ tự: Tăng dần"
                     }
-                    className="h-9 px-3 rounded-xl border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold"
+                    className="h-9 px-3 rounded-xl border-slate-200 bg-white hover:bg-slate-100 hover:border-slate-300 hover:text-slate-900 text-slate-700 text-xs font-semibold cursor-pointer transition-colors"
                   >
                     <ArrowUpDown className="h-3.5 w-3.5 mr-1 text-slate-500" />
                     {sortOrder === -1 ? (isZh ? "降序" : "Giảm dần") : (isZh ? "升序" : "Tăng dần")}

@@ -12,8 +12,8 @@ export function safeExportUrl(value: unknown): string | null {
   if (typeof value !== "string" || !value.trim()) return null;
   try { const u = new URL(value.trim()); return u.protocol === "http:" || u.protocol === "https:" ? u.toString() : null; } catch { return null; }
 }
-export function exportLimitForPlan(paid: boolean) { return paid ? 500 : 20; }
-export function exportDailyLimitForPlan(paid: boolean) { return paid ? 20 : 3; }
+export function exportLimitForPlan(paid: boolean) { return paid ? 1000 : 20; }
+export function exportDailyLimitForPlan(paid: boolean) { return paid ? 20 : 2; }
 export function exportFilename(prefix: string, filterLabel?: string | null, now = new Date()) {
   const slug = String(filterLabel || "tat-ca").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/gi, "d").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "tat-ca";
   const d = now.toISOString().slice(0, 10);
