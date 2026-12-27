@@ -176,25 +176,6 @@ export function FacebookAdsFilters(props: FacebookAdsFiltersProps) {
               </div>
             </div>
           </button>
-
-          {/* Preset 3: Weekly Winner */}
-          <button
-            type="button"
-            onClick={() => props.setSelectedPreset(props.selectedPreset === "weekly_winner" ? "" : "weekly_winner")}
-            title={presetBadgeGlobalTitle(isZh)}
-            className={`w-full p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${props.selectedPreset === "weekly_winner"
-              ? "bg-rose-50 border-rose-400 text-rose-900 font-bold shadow-2xs ring-1 ring-rose-300"
-              : "bg-white border-slate-200 text-slate-700 hover:bg-slate-100/80 hover:border-slate-300"
-              }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="text-sm">🏆</span>
-              <div>
-                <p className="text-xs font-bold leading-tight">{isZh ? "本周爆发广告" : "Quảng cáo bứt phá tuần"}</p>
-                <p className="text-[10px] text-slate-500">{isZh ? "本周表现突出的广告活动" : "Chiến dịch bứt phá trong tuần"}</p>
-              </div>
-            </div>
-          </button>
         </div>
       </div>
 

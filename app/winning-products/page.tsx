@@ -13,6 +13,7 @@ import { ProductGridSkeleton } from "@/components/winning-products/product-skele
 import { ProductDetailModal } from "@/components/winning-products/product-detail-modal";
 import { LandingEditor } from "@/components/landing/landing-editor";
 import { ChinaProductDetailModal } from "@/components/winning-products/china-product-detail-modal";
+import { WinningPagination } from "@/components/winning-products/winning-pagination";
 import { useAuth } from "@/contexts/auth-context";
 import { useSearchQuota } from "@/hooks/use-search-quota";
 import { SearchQuotaBadge } from "@/components/search-quota-badge";
@@ -729,7 +730,7 @@ function WinningProductsContent() {
                   </div>
 
                   {/* China Product Grid */}
-                  {chinaLoading && chinaProducts.length === 0 ? (
+                  {chinaLoading || refreshing ? (
                     <ProductGridSkeleton count={12} />
                   ) : chinaProducts.length === 0 ? (
                     <Card className="p-12 text-center rounded-3xl border-dashed border-slate-200 bg-white shadow-2xs">
@@ -834,29 +835,12 @@ function WinningProductsContent() {
 
                   {/* Pagination for China Tab */}
                   {isUnlimited && chinaTotalPages > 1 && (
-                    <div className="flex justify-center items-center gap-3 pt-6 pb-4">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={chinaPage <= 1}
-                        onClick={() => setChinaPage(Math.max(chinaPage - 1, 1))}
-                        className="h-9 px-4 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-40"
-                      >
-                        {isZh ? "上一页" : "Trang trước"}
-                      </Button>
-                      <span className="text-xs text-slate-600 font-semibold px-2">
-                        Trang <strong className="text-slate-900">{chinaPage}</strong> / {chinaTotalPages}
-                      </span>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        disabled={chinaPage >= chinaTotalPages}
-                        onClick={() => setChinaPage(Math.min(chinaPage + 1, chinaTotalPages))}
-                        className="h-9 px-4 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-40"
-                      >
-                        {isZh ? "下一页" : "Trang sau"}
-                      </Button>
-                    </div>
+                    <WinningPagination
+                      currentPage={chinaPage}
+                      totalPages={chinaTotalPages}
+                      onPageChange={setChinaPage}
+                      isLoading={chinaLoading || refreshing}
+                    />
                   )}
                 </div>
               ) : (
@@ -1160,7 +1144,7 @@ function WinningProductsContent() {
               </div>
 
               {/* Product Grid / Loading / Empty */}
-              {loading && products.length === 0 ? (
+              {loading || refreshing ? (
                 <ProductGridSkeleton count={12} />
               ) : products.length === 0 ? (
                 <Card className="p-12 text-center rounded-3xl border-dashed border-slate-200 bg-white shadow-2xs">
@@ -1254,31 +1238,12 @@ function WinningProductsContent() {
 
               {/* Pagination Controls - CHỈ HIỂN THỊ KHI IS_UNLIMITED */}
               {isUnlimited && totalPages > 1 && (
-                <div className="flex justify-center items-center gap-3 pt-6 pb-4">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={page <= 1}
-                    onClick={() => setPage(Math.max(page - 1, 1))}
-                    className="h-9 px-4 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-40"
-                  >
-                    {isZh ? "上一页" : "Trang trước"}
-                  </Button>
-
-                  <span className="text-xs text-slate-600 font-semibold px-2">
-                    Trang <strong className="text-slate-900">{page}</strong> / {totalPages}
-                  </span>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage(Math.min(page + 1, totalPages))}
-                    className="h-9 px-4 rounded-xl border-slate-200 text-xs font-semibold cursor-pointer disabled:opacity-40"
-                  >
-                    {isZh ? "下一页" : "Trang sau"}
-                  </Button>
-                </div>
+                <WinningPagination
+                  currentPage={page}
+                  totalPages={totalPages}
+                  onPageChange={setPage}
+                  isLoading={loading || refreshing}
+                />
               )}
                 </>
               )}

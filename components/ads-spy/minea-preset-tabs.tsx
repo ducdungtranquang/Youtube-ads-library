@@ -61,15 +61,6 @@ export function PresetTabs({
       badgeColor: "bg-amber-100 text-amber-800",
       activeColor: "bg-amber-600 text-white border-amber-600 shadow-md shadow-amber-200",
     },
-    {
-      id: "weekly_winner",
-      label: isZh ? "本周爆款广告" : "Quảng cáo bứt phá tuần",
-      sublabel: isZh ? "本周表现突出" : "Bứt phá trong tuần",
-      icon: Trophy,
-      count: stats?.presets?.weekly_winner,
-      badgeColor: "bg-rose-100 text-rose-800",
-      activeColor: "bg-rose-600 text-white border-rose-600 shadow-md shadow-rose-200",
-    },
   ];
 
   return (

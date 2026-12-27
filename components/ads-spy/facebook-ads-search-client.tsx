@@ -1684,8 +1684,8 @@ function FacebookAdsSearchContent({
                         </h3>
                         <p className="text-sm text-slate-500 mt-2 leading-relaxed">
                           {isZh
-                            ? "请尝试选择投放策略（新上线广告、准备放量、本周爆发）或调整关键词及国家/地区筛选器以查看更多广告。"
-                            : "Thử chọn chiến lược (Ads mới lên, Sẵn sàng Scale, Weekly Winner) hoặc thay đổi từ khóa/bộ lọc quốc gia để tìm thêm quảng cáo."}
+                            ? "请尝试选择投放策略（新上线广告、准备放量）或调整关键词及国家/地区筛选器以查看更多广告。"
+                            : "Thử chọn chiến lược (Ads mới lên, Sẵn sàng Scale) hoặc thay đổi từ khóa/bộ lọc quốc gia để tìm thêm quảng cáo."}
                         </p>
                       </div>
                     </Card>

@@ -559,6 +559,16 @@ export async function revalidateWinningProductsCache(): Promise<{
 /**
  * Lọc và phân trang cho danh sách (chỉ trả về các trường cơ bản cho card để tối ưu băng thông và tốc độ)
  */
+const DEDICATED_MARKET_CODES = new Set(["vn", "th", "la"]);
+
+function isGlobalOtherMarket(item: SheetWinningProduct): boolean {
+  if (item.market_type === "VN") return false;
+  if (item.country_code && DEDICATED_MARKET_CODES.has(item.country_code.toLowerCase())) {
+    return false;
+  }
+  return item.market_type === "GLOBAL";
+}
+
 export async function getWinningProductsList(params: {
   q?: string;
   market?: "ALL" | "VN" | "TH" | "LA" | "GLOBAL";
@@ -599,7 +609,7 @@ export async function getWinningProductsList(params: {
   const vnCount = allItems.filter((i) => i.market_type === "VN").length;
   const thCount = allItems.filter((i) => i.country_code === "th").length;
   const laCount = allItems.filter((i) => i.country_code === "la").length;
-  const globalCount = allItems.filter((i) => i.market_type === "GLOBAL").length;
+  const globalCount = allItems.filter(isGlobalOtherMarket).length;
   const landingCount = allItems.filter((i) => i.platform_type === "LANDING").length;
   const messengerCount = allItems.filter((i) => i.platform_type === "MESSENGER").length;
   const whatsappCount = allItems.filter((i) => i.platform_type === "WHATSAPP").length;
@@ -615,7 +625,7 @@ export async function getWinningProductsList(params: {
   } else if (marketFilter === "LA") {
     filtered = filtered.filter((i) => i.country_code === "la");
   } else if (marketFilter === "GLOBAL") {
-    filtered = filtered.filter((i) => i.market_type === "GLOBAL");
+    filtered = filtered.filter(isGlobalOtherMarket);
   }
 
   // 2. Lọc theo Dạng chạy / Nền tảng: Landing Page vs Messenger vs WhatsApp
