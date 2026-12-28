@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { Image as ImageIcon, Film } from "lucide-react";
+import { THUMBNAIL_SIZES, thumbnailAttempts } from "@/lib/thumbnail-url";
 
 interface FacebookMediaFallbackProps {
   src?: string | null;
@@ -13,6 +14,10 @@ interface FacebookMediaFallbackProps {
   poster?: string | null;
   videoClassName?: string;
   containerClassName?: string;
+  /** Above-the-fold card: load eagerly with high fetch priority. Default lazy. */
+  priority?: boolean;
+  /** Responsive sizes hint for the optimized srcset. */
+  sizes?: string;
 }
 
 export function FacebookMediaFallback({
@@ -25,12 +30,31 @@ export function FacebookMediaFallback({
   poster,
   videoClassName,
   containerClassName,
+  priority = false,
+  sizes = THUMBNAIL_SIZES,
 }: FacebookMediaFallbackProps) {
-  const [hasError, setHasError] = useState(false);
+  // Load attempts: optimized (/_next/image 320w/480w srcset) first,
+  // then the untouched original; placeholder only after both fail.
+  const attempts = useMemo(() => thumbnailAttempts(src), [src]);
+  // Keyed by src so a recycled card never renders the previous ad's
+  // attempt index (or error state) against the new thumbnail.
+  const [attemptState, setAttemptState] = useState<{ src?: string | null; index: number }>({
+    src,
+    index: 0,
+  });
+  const [failedSrc, setFailedSrc] = useState<string | null | undefined>(undefined);
+  const attemptIndex = attemptState.src === src ? attemptState.index : 0;
+  const hasError = Boolean(src) && failedSrc === src;
+  const setHasError = (failed: boolean) => setFailedSrc(failed ? src : undefined);
 
-  useEffect(() => {
-    setHasError(false);
-  }, [src]);
+  const attempt = attempts[attemptIndex];
+  const advanceAttempt = () => {
+    if (attemptIndex < attempts.length - 1) {
+      setAttemptState({ src, index: attemptIndex + 1 });
+    } else {
+      setHasError(true);
+    }
+  };
 
   if (!src || hasError) {
     const isVideoType = isVideo || (Boolean(fallbackText) && fallbackText.toLowerCase().includes("video"));
@@ -77,11 +101,27 @@ export function FacebookMediaFallback({
         src={src}
         poster={poster || undefined}
         controls
+        preload={priority ? "metadata" : "none"}
         className={videoClassName || className}
         onError={() => setHasError(true)}
       />
     );
   }
 
-  return <img src={src} alt={alt} className={className} onError={() => setHasError(true)} />;
+  if (!attempt) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={attempt.src}
+      src={attempt.src}
+      srcSet={attempt.srcSet}
+      sizes={attempt.srcSet ? sizes : undefined}
+      alt={alt}
+      className={className}
+      loading={priority ? "eager" : "lazy"}
+      fetchPriority={priority ? "high" : undefined}
+      decoding="async"
+      onError={advanceAttempt}
+    />
+  );
 }

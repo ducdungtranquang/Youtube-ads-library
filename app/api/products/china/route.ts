@@ -7,6 +7,7 @@ import { authorizeWinningRefresh, getWinningAccess } from "@/lib/winning-product
 import { syncMaterializedWinningCatalog } from "@/lib/services/winning-catalog-sync";
 import {
   redactChinaProductForTeaser,
+  WINNING_TEASER_LIMIT,
   WINNING_PRIVATE_CACHE_HEADERS,
 } from "@/lib/winning-products-policy";
 
@@ -72,15 +73,15 @@ export async function GET(request: NextRequest) {
           page: isNaN(page) ? 1 : page,
           limit: isNaN(limit) ? 24 : limit,
         })
-      : await getChinaWinningProductsList({ page: 1, limit: 1 });
+      : await getChinaWinningProductsList({ page: 1, limit: WINNING_TEASER_LIMIT });
     catalogMs = Date.now() - catalogStartedAt;
 
     const data = access.paid
       ? result.items
-      : result.items.slice(0, 1).map((item) => redactChinaProductForTeaser(item));
+      : result.items.slice(0, WINNING_TEASER_LIMIT).map((item) => redactChinaProductForTeaser(item));
     const pagination = access.paid
       ? result.pagination
-      : { total: result.stats.total, page: 1, limit: 1, pages: 1 };
+      : { total: result.stats.total, page: 1, limit: WINNING_TEASER_LIMIT, pages: 1 };
 
     return NextResponse.json(
       {
@@ -88,7 +89,7 @@ export async function GET(request: NextRequest) {
         data,
         pagination,
         stats: result.stats,
-        access: { plan: access.plan, paid: access.paid, teaser: !access.paid },
+        access: { plan: access.plan, paid: access.paid, teaser: !access.paid, teaser_limit: access.paid ? null : WINNING_TEASER_LIMIT },
         meta: result.meta,
       },
       { status: 200, headers: { ...WINNING_PRIVATE_CACHE_HEADERS, "Server-Timing": `auth;dur=${authMs}, catalog;dur=${catalogMs}, total;dur=${Date.now() - requestStartedAt}` } }

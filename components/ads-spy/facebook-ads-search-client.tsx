@@ -156,6 +156,9 @@ function FacebookAdsSearchContent({
   }, []);
 
   const { user, loading: authLoading } = useAuth();
+  const isPreview = !authLoading && !user;
+  const loginRedirect = pathname + (searchParams.toString() ? "?" + searchParams.toString() : "");
+  const loginHref = "/login?redirect=" + encodeURIComponent(loginRedirect);
   const {
     quota,
     loading: quotaLoading,
@@ -393,9 +396,11 @@ function FacebookAdsSearchContent({
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
+    // Freshness is decorative: keep it off the critical path and let the
+    // browser/CDN cache (server sends SWR headers) absorb repeat visits.
+    const timer = setTimeout(async () => {
       try {
-        const res = await fetch("/api/freshness", { cache: "no-store" });
+        const res = await fetch("/api/freshness");
         if (!res.ok) return;
         const payload = await res.json().catch(() => null);
         if (cancelled || !payload) return;
@@ -408,9 +413,10 @@ function FacebookAdsSearchContent({
       } catch {
         // Không lấy được độ tươi -> ẩn chip, không làm phiền user
       }
-    })();
+    }, 1500);
     return () => {
       cancelled = true;
+      clearTimeout(timer);
     };
   }, []);
 
@@ -1026,11 +1032,12 @@ function FacebookAdsSearchContent({
   );
 
   useEffect(() => {
-    if (userId) {
+    if (userId || isPreview) {
       executeSearch(true);
     }
   }, [
     userId,
+    isPreview,
     currentPage,
     selectedPreset,
     selectedCountry,
@@ -1048,6 +1055,10 @@ function FacebookAdsSearchContent({
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreview) {
+      router.push(loginHref);
+      return;
+    }
     const rawVal = searchQueryRef.current?.value || "";
     if (rawVal.length > 100) {
       if (searchQueryRef.current) {
@@ -1082,7 +1093,7 @@ function FacebookAdsSearchContent({
       text?: string;
     }
   ) => {
-    if (!checkCanSearch()) {
+    if (!isPreview && !checkCanSearch()) {
       return;
     }
 
@@ -1183,8 +1194,11 @@ function FacebookAdsSearchContent({
         );
         const adsData = Array.isArray(result.data) ? result.data : [];
         setResults(adsData);
-        if (adsData.length > 0) {
+        if (adsData.length > 0 && !isPreview) {
           consumeSearch();
+        }
+        if (typeof result.data_as_of_ms === "number" && result.data_as_of_ms > 0) {
+          setFreshness((prev) => prev ?? { last_updated_at: result.data_as_of_ms!, new_ads_today: null });
         }
         if (result.pagination) {
           const total = typeof result.pagination.total === "number" ? result.pagination.total : (adsData.length === 0 ? 0 : null);
@@ -1249,39 +1263,6 @@ function FacebookAdsSearchContent({
     );
   }
 
-  if (!authLoading && !user) {
-    return (
-      <div className="min-h-screen bg-slate-50 text-slate-900">
-        <Header />
-        <main className="container py-12">
-          <Card className="max-w-md mx-auto border border-slate-200 bg-white shadow-xl rounded-2xl">
-            <CardContent className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-indigo-50 text-indigo-600 mb-6 border border-indigo-100">
-                <LogIn className="h-8 w-8" />
-              </div>
-              <h3 className="mb-2 text-xl font-bold text-slate-900">
-                {t.adsSpy.loginRequiredFbTitle}
-              </h3>
-              <p className="mb-6 text-sm text-slate-500">
-                {t.adsSpy.loginRequiredFbDesc}
-              </p>
-              <Button asChild className="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-md shadow-indigo-200 w-full max-w-[200px] transition-all">
-                <Link
-                  href={`/login?redirect=${encodeURIComponent(
-                    `${pathname}${searchParams.toString() ? `?${searchParams.toString()}` : ""}`
-                  )}`}
-                >
-                  {t.adsSpy.loginBtn}
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </main>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-500 selection:text-white">
       <Header />
@@ -1290,9 +1271,20 @@ function FacebookAdsSearchContent({
       <AdsSpyHero platform="facebook" quota={quota} onUpgradeClick={openUpgradeModal} />
 
       <main className="container px-4 md:px-6 lg:px-8 py-8 relative z-20">
+        {isPreview && (
+          <div className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3">
+            <p className="text-sm text-indigo-950">
+              <span className="font-bold">{isZh ? "免费预览：" : "Xem trước miễn phí: "}</span>
+              {isZh ? "正在展示 18 条最新越南广告，链接与详情已隐藏。登录后可搜索、筛选并查看详情。" : "Đang hiện 18 ads Việt Nam mới nhất, link và chi tiết đã ẩn. Đăng nhập để tìm kiếm, lọc và xem chi tiết."}
+            </p>
+            <Button asChild className="shrink-0 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white">
+              <Link href={loginHref}><LogIn className="mr-2 h-4 w-4" />{t.adsSpy.loginBtn}</Link>
+            </Button>
+          </div>
+        )}
         <div className="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] items-start">
           {/* Vùng chứa bộ lọc Sidebar -  Standard */}
-          <div className="lg:sticky lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent">
+          <div aria-disabled={isPreview} className={`${isPreview ? "pointer-events-none opacity-60 " : ""}lg:sticky lg:top-24 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto pr-1 [&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:bg-slate-200 hover:[&::-webkit-scrollbar-thumb]:bg-slate-300 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-track]:bg-transparent`}>
             <AdsSpyFilterPanel
               title={isZh ? "Facebook 广告筛选" : "Bộ lọc Facebook Ads"}
               activeCount={activeFilterCount}
@@ -1657,13 +1649,13 @@ function FacebookAdsSearchContent({
                     <ArrowUpDown className="h-3.5 w-3.5 mr-1 text-slate-500" />
                     {sortOrder === -1 ? (isZh ? "降序" : "Giảm dần") : (isZh ? "升序" : "Tăng dần")}
                   </Button>
-                  <ExportExcelButton endpoint="/api/export/ads" params={(() => { const p = new URLSearchParams(); const text = (searchQueryRef.current?.value || searchText || "").trim().slice(0,100); if (text) p.set("text", text); if (selectedPreset) p.set("filter", selectedPreset); if (selectedCountry) p.set("country", selectedCountry); if (selectedIndustry) p.set("industry", selectedIndustry); if (isActive) p.set("is_active", isActive); if (pageName.trim()) p.set("page_name", pageName.trim()); if (domain.trim()) p.set("domain", domain.trim()); if (publicDateFrom.trim()) p.set("date_from", publicDateFrom.trim()); if (publicDateTo.trim()) p.set("date_to", publicDateTo.trim()); if (selectedSpends.length) p.set("estimated_spend", selectedSpends.join(",")); if (scalingLevel && scalingLevel !== "ALL") p.set("scaling_level", scalingLevel); const sd = resolveClientSort({ text, sortBy, sortOrder, isSortExplicit, preset: selectedPreset }); if (sd.sortBy) { p.set("sort_by", sd.sortBy); p.set("sort_order", String(sd.sortOrder)); } return p; })()} />
+                  {!isPreview && <ExportExcelButton endpoint="/api/export/ads" params={(() => { const p = new URLSearchParams(); const text = (searchQueryRef.current?.value || searchText || "").trim().slice(0,100); if (text) p.set("text", text); if (selectedPreset) p.set("filter", selectedPreset); if (selectedCountry) p.set("country", selectedCountry); if (selectedIndustry) p.set("industry", selectedIndustry); if (isActive) p.set("is_active", isActive); if (pageName.trim()) p.set("page_name", pageName.trim()); if (domain.trim()) p.set("domain", domain.trim()); if (publicDateFrom.trim()) p.set("date_from", publicDateFrom.trim()); if (publicDateTo.trim()) p.set("date_to", publicDateTo.trim()); if (selectedSpends.length) p.set("estimated_spend", selectedSpends.join(",")); if (scalingLevel && scalingLevel !== "ALL") p.set("scaling_level", scalingLevel); const sd = resolveClientSort({ text, sortBy, sortOrder, isSortExplicit, preset: selectedPreset }); if (sd.sortBy) { p.set("sort_by", sd.sortBy); p.set("sort_order", String(sd.sortOrder)); } return p; })()} />}
                 </div>
               </AdsSpyResultsToolbar>
 
               <AdsReferenceNote />
 
-              {loading ? (
+              {loading && results.length === 0 ? (
                 <div className="mt-4">
                   <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
                     {Array.from({ length: 6 }).map((_, idx) => (
@@ -1672,7 +1664,13 @@ function FacebookAdsSearchContent({
                   </div>
                 </div>
               ) : (
-                <div className="mt-4 relative">
+                <div className={`mt-4 relative ${loading ? "opacity-70" : ""}`} aria-busy={loading}>
+                  {loading && results.length > 0 && (
+                    <div className="absolute right-3 top-3 z-20 inline-flex items-center gap-2 rounded-full bg-slate-950/85 px-3 py-1.5 text-xs font-bold text-white">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      {isZh ? "正在更新…" : "Đang cập nhật…"}
+                    </div>
+                  )}
                   {results.length === 0 ? (
                     <Card className="border border-slate-200 bg-white shadow-sm rounded-2xl mt-4">
                       <div className="p-10 sm:p-14 text-center max-w-md mx-auto">
@@ -1695,15 +1693,16 @@ function FacebookAdsSearchContent({
                         <FacebookAdCard
                           key={ad.ad_archive_id || ad._id || ad.id || idx}
                           ad={ad}
-                          onClick={() => handleAdClick(ad)}
-                          onFilterByPage={handleFilterByPage}
+                          priority={idx < 6}
+                          onClick={() => (isPreview ? router.push(loginHref) : handleAdClick(ad))}
+                          onFilterByPage={isPreview ? undefined : handleFilterByPage}
                         />
                       ))}
                     </div>
                   )}
 
                   {/* Server-Side Pagination Controller */}
-                  {visibleTotalPages > 1 && (
+                  {!isPreview && visibleTotalPages > 1 && (
                     <div className="flex flex-col justify-center items-center gap-3 mt-10 pt-6 border-t border-slate-200/80">
                       <div className="flex items-center gap-1.5 flex-wrap justify-center">
                         <Button

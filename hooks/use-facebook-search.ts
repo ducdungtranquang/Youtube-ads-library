@@ -55,6 +55,7 @@ interface FacebookSearchResult {
   data_as_of_ms?: number | null;
   data_stale_days?: number;
   preset_anchor_applied?: boolean;
+  preview?: boolean;
 }
 
 export function useFacebookAdsSearch() {
@@ -92,22 +93,16 @@ export function useFacebookAdsSearch() {
       try {
         const { data: { session }, error: sessionError } = await supabase.auth.getSession();
 
-        // Nếu không có session hoặc token của user đã hết hạn, chặn ngay lập tức tại Client
-        if (sessionError || !session?.access_token) {
-          clearTimeout(timeoutId);
-          const authErrMsg = "Yêu cầu đăng nhập. Vui lòng đăng nhập lại để tìm kiếm.";
-          if (currentRequestId === latestRequestIdRef.current) {
-            setError(authErrMsg);
-          }
-          return { success: false, error: authErrMsg };
-        }
+        // No session: the server returns only its fixed redacted preview
+        // slice (query params are discarded server-side). Authenticated
+        // requests keep sending the bearer token as before.
 
         // Gọi route NextJS nội bộ để ẩn endpoint thật và kèm xác thực server-side
         const res = await fetch(`/api/search/facebook-ads?${queryString}`, {
           method: "GET",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-          },
+          headers: session?.access_token
+            ? { Authorization: `Bearer ${session.access_token}` }
+            : {},
           signal: controller.signal,
         });
 
@@ -221,6 +216,7 @@ export function useFacebookAdsSearch() {
           data_as_of_ms: result?.data_as_of_ms ?? undefined,
           data_stale_days: result?.data_stale_days ?? undefined,
           preset_anchor_applied: result?.preset_anchor_applied ?? undefined,
+          preview: result?.preview ?? undefined,
         };
 
         if (currentRequestId === latestRequestIdRef.current) {

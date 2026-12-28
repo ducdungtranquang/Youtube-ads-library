@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
+
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FavoriteButton } from "@/components/favorite-button";
 import { FacebookMediaFallback } from "@/components/facebook-media-fallback";
+import { optimizedThumbnailUrl } from "@/lib/thumbnail-url";
 import {
   ExternalLink,
   Heart,
@@ -60,9 +63,11 @@ interface FacebookAdCardProps {
   ad: any;
   onClick?: () => void;
   onFilterByPage?: (pageName: string) => void;
+  /** Above-the-fold card: eager/high-priority thumbnail. Default lazy. */
+  priority?: boolean;
 }
 
-export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardProps) {
+export function FacebookAdCard({ ad, onClick, onFilterByPage, priority = false }: FacebookAdCardProps) {
   const { isZh } = useLanguage();
   const images = Array.isArray(ad?.images) ? ad.images : [];
   const videos = Array.isArray(ad?.videos) ? ad.videos : [];
@@ -118,6 +123,11 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
   const description = cleanAdText(rawDescription, pageName);
   const link = ad?.link || ad?.link_url || snapshot?.link_url || "";
   const pageProfile = ad?.page_profile_image_url || snapshot?.page_profile_picture_url;
+  // Avatar attempts keyed by URL: optimized 64w -> original -> placeholder.
+  const [avatarState, setAvatarState] = useState<{ src?: string; stage: number }>({ stage: 0 });
+  const avatarStage = avatarState.src === pageProfile ? avatarState.stage : 0;
+  const avatarSrc =
+    avatarStage === 0 ? optimizedThumbnailUrl(pageProfile, 64) : pageProfile;
 
   // Dựng link Page trực tiếp từ Page ID (hoặc view_all_page_id), ưu tiên page_profile_uri nếu có
   const pageId =
@@ -199,6 +209,7 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
                   : "Ảnh đang được cập nhật"
             }
             isVideo={isDirectVideoSource}
+            priority={priority}
             poster={mediaPoster}
             videoClassName="h-full w-full object-cover"
           />
@@ -254,10 +265,15 @@ export function FacebookAdCard({ ad, onClick, onFilterByPage }: FacebookAdCardPr
           {/* Page Info & Title */}
           <div className="flex items-center justify-between gap-2 mb-2">
             <div className="flex items-center gap-2 min-w-0">
-              {pageProfile ? (
+              {pageProfile && avatarStage < 2 ? (
+                // eslint-disable-next-line @next/next/no-img-element
                 <img
-                  src={pageProfile}
+                  key={avatarSrc}
+                  src={avatarSrc || pageProfile}
                   alt={pageName}
+                  loading={priority ? "eager" : "lazy"}
+                  decoding="async"
+                  onError={() => setAvatarState({ src: pageProfile, stage: avatarStage + 1 })}
                   className="w-6 h-6 rounded-full object-cover border border-slate-200 shrink-0"
                 />
               ) : (

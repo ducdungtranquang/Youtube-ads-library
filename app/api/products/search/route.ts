@@ -7,6 +7,7 @@ import { authorizeWinningRefresh, getWinningAccess } from "@/lib/winning-product
 import { syncMaterializedWinningCatalog } from "@/lib/services/winning-catalog-sync";
 import {
   redactWinningProductForTeaser,
+  WINNING_TEASER_LIMIT,
   WINNING_PRIVATE_CACHE_HEADERS,
 } from "@/lib/winning-products-policy";
 
@@ -66,7 +67,7 @@ export async function GET(request: NextRequest) {
     const page = parseInt(searchParams.get("page") || "1", 10);
     const limit = parseInt(searchParams.get("limit") || "24", 10);
 
-    // Free/unauthenticated: exactly one deterministic teaser. Query/filter/page
+    // Free/unauthenticated: a fixed deterministic teaser slice. Query/filter/page
     // parameters are ignored so the catalog cannot be enumerated one item at a time.
     const catalogStartedAt = Date.now();
     const result = access.paid
@@ -80,15 +81,15 @@ export async function GET(request: NextRequest) {
           page: isNaN(page) ? 1 : page,
           limit: isNaN(limit) ? 24 : limit,
         })
-      : await getWinningProductsList({ page: 1, limit: 1 });
+      : await getWinningProductsList({ page: 1, limit: WINNING_TEASER_LIMIT });
     catalogMs = Date.now() - catalogStartedAt;
 
     const data = access.paid
       ? result.items
-      : result.items.slice(0, 1).map((item) => redactWinningProductForTeaser(item));
+      : result.items.slice(0, WINNING_TEASER_LIMIT).map((item) => redactWinningProductForTeaser(item));
     const pagination = access.paid
       ? result.pagination
-      : { total: result.stats.total, page: 1, limit: 1, pages: 1 };
+      : { total: result.stats.total, page: 1, limit: WINNING_TEASER_LIMIT, pages: 1 };
 
     return NextResponse.json(
       {
@@ -96,7 +97,7 @@ export async function GET(request: NextRequest) {
         data,
         pagination,
         stats: result.stats,
-        access: { plan: access.plan, paid: access.paid, teaser: !access.paid },
+        access: { plan: access.plan, paid: access.paid, teaser: !access.paid, teaser_limit: access.paid ? null : WINNING_TEASER_LIMIT },
         meta: result.meta,
       },
       { status: 200, headers: { ...WINNING_PRIVATE_CACHE_HEADERS, "Server-Timing": `auth;dur=${authMs}, catalog;dur=${catalogMs}, total;dur=${Date.now() - requestStartedAt}` } }
