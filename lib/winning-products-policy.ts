@@ -1,6 +1,8 @@
 import { createHash, timingSafeEqual } from "crypto";
 import type { ChinaWinningProduct, WinningProduct } from "../types/winning-product";
 
+export const WINNING_TEASER_LIMIT = 12;
+
 export type WinningAccessPlan = "free" | "unlimited" | "ultra";
 
 export function normalizeWinningAccessPlan(raw: unknown): WinningAccessPlan {
@@ -122,6 +124,8 @@ export function redactWinningProductForTeaser<T extends Partial<WinningProduct>>
     landing_url: null,
     ads_spy_url: null,
     win_reason: null,
+    domain: null,
+    product_key: undefined,
   };
 }
 

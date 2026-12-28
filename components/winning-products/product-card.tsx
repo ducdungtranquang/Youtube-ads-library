@@ -30,6 +30,8 @@ interface ProductCardProps {
   onUpgrade?: () => void;
   winStatus?: "active" | "expired";
   onCreateLanding?: (product: WinningProduct) => void;
+  /** Above-the-fold card: eager/high-priority thumbnail. Default lazy. */
+  priority?: boolean;
 }
 
 export function ProductCard({
@@ -39,6 +41,7 @@ export function ProductCard({
   onUpgrade,
   winStatus,
   onCreateLanding,
+  priority = false,
 }: ProductCardProps) {
   const [flagError, setFlagError] = useState(false);
   const { isZh } = useLanguage();
@@ -79,6 +82,7 @@ export function ProductCard({
               ...(product.thumbnail_candidates || []),
             ]}
             alt={product.title || "Winning Product Thumbnail"}
+            priority={priority}
             className="absolute inset-0 h-full w-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
             onAllCandidatesFailed={() => setImageFailed(true)}
             placeholder={(

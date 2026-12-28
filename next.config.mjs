@@ -9,7 +9,24 @@ const nextConfig = {
     ignoreBuildErrors: true,
   },
   images: {
-    unoptimized: true,
+    // Card thumbnails go through /_next/image (lib/thumbnail-url.ts
+    // builds 320w/480w srcsets) instead of shipping full-size
+    // originals. AVIF first, WebP fallback; 320/480 must stay in
+    // imageSizes or the optimizer rejects those widths with 400.
+    formats: ['image/avif', 'image/webp'],
+    deviceSizes: [640, 750, 828, 1080, 1200, 1920],
+    imageSizes: [64, 96, 128, 256, 320, 480],
+    minimumCacheTTL: 86400,
+    // Thumbnails span R2, Facebook CDN and hundreds of Sheet hosts,
+    // so any https host is allowed; components fall back to the
+    // original URL when optimization fails. Note this makes
+    // /_next/image an https image proxy — watch optimizer usage.
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: '**',
+      },
+    ],
   },
   turbopack: {},
   webpack: (config, { dev }) => {

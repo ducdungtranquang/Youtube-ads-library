@@ -28,6 +28,8 @@ interface ChinaProductCardProps {
   isLocked?: boolean;
   onLockedClick?: () => void;
   winStatus?: "active" | "expired";
+  /** Above-the-fold card: eager/high-priority thumbnail. Default lazy. */
+  priority?: boolean;
 }
 
 export function ChinaProductCard({
@@ -37,6 +39,7 @@ export function ChinaProductCard({
   isLocked = false,
   onLockedClick,
   winStatus,
+  priority = false,
 }: ChinaProductCardProps) {
   const { isZh } = useLanguage();
   const [imageFailed, setImageFailed] = useState(false);
@@ -64,6 +67,7 @@ export function ChinaProductCard({
         <ProductImage
           candidates={[product.thumbnail, ...(product.thumbnail_candidates || [])]}
           alt={product.title}
+          priority={priority}
           className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-500"
           onAllCandidatesFailed={() => setImageFailed(true)}
           placeholder={(

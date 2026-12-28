@@ -22,6 +22,16 @@ export interface CacheStats {
  * 10 giờ = 10 * 60 * 60 * 1000 = 36,000,000 ms
  */
 export const FACEBOOK_ADS_CACHE_TTL_MS = 10 * 60 * 60 * 1000;
+
+/**
+ * Cửa sổ "stale grace" sau khi entry hết TTL: get() vẫn coi là miss như
+ * cũ, nhưng getStale() còn trả entry trong 24 giờ tiếp theo để caller
+ * (search route) phục vụ bản cũ ngay trong lúc revalidate / khi backend
+ * lỗi, thay vì bắt user chờ cold fetch. Quan trọng với preset TTL chỉ
+ * 30 phút: prewarm 23:05 VN hết hạn tươi 23:35 nhưng bản stale còn
+ * dùng được cho lượt xem sáng hôm sau. Entry quá grace mới bị dọn.
+ */
+export const FACEBOOK_ADS_CACHE_STALE_GRACE_MS = 24 * 60 * 60 * 1000;
 const MAX_LRU_ENTRIES = 1500;
 
 class FacebookAdsCacheService {
@@ -162,9 +172,9 @@ class FacebookAdsCacheService {
 
         this.stats.cacheHits++;
         return memEntry;
-      } else {
-        this.memoryStore.delete(key);
       }
+      // Hết TTL tươi: KHÔNG xóa ở đây — entry còn phục vụ getStale()
+      // trong cửa sổ grace; cleanupExpired() dọn khi quá grace.
     }
 
     // 2. Kiểm tra L2 Redis (nếu có Upstash REST URL)
@@ -197,6 +207,57 @@ class FacebookAdsCacheService {
   }
 
   /**
+   * Lấy entry kể cả đã hết TTL tươi, miễn còn trong cửa sổ stale grace
+   * (mặc định FACEBOOK_ADS_CACHE_STALE_GRACE_MS sau expiresAt). Trả
+   * null khi không có entry hoặc đã quá grace. Caller tự quyết định
+   * phục vụ stale + revalidate nền; get() giữ nguyên semantics cũ.
+   * L1 memory trước, L2 Redis sau (set() giữ key Redis thêm grace).
+   */
+  public async getStale<T>(
+    key: string,
+    graceMs: number = FACEBOOK_ADS_CACHE_STALE_GRACE_MS
+  ): Promise<CacheEntry<T> | null> {
+    this.stats.totalRequests++;
+    const deadline = (entry: CacheEntry<any>) => entry.expiresAt + Math.max(0, graceMs);
+
+    const memEntry = this.memoryStore.get(key);
+    if (memEntry) {
+      if (Date.now() < deadline(memEntry)) {
+        this.memoryStore.delete(key);
+        this.memoryStore.set(key, memEntry);
+        this.stats.cacheHits++;
+        return memEntry;
+      }
+      this.memoryStore.delete(key);
+    }
+
+    if (this.upstashUrl && this.upstashToken) {
+      try {
+        const res = await fetch(`${this.upstashUrl}/get/${encodeURIComponent(key)}`, {
+          headers: { Authorization: `Bearer ${this.upstashToken}` },
+          cache: "no-store",
+        });
+        if (res.ok) {
+          const json = await res.json();
+          if (json?.result) {
+            const parsed: CacheEntry<T> = typeof json.result === "string" ? JSON.parse(json.result) : json.result;
+            if (parsed && Date.now() < deadline(parsed)) {
+              this.setMemory(key, parsed);
+              this.stats.cacheHits++;
+              return parsed;
+            }
+          }
+        }
+      } catch (redisErr) {
+        console.warn("[Cache] Không thể kết nối Upstash Redis:", (redisErr as Error).message);
+      }
+    }
+
+    this.stats.cacheMisses++;
+    return null;
+  }
+
+  /**
    * Lưu dữ liệu vào Cache với TTL 10 giờ
    */
   public async set<T>(key: string, data: T, ttlMs: number = FACEBOOK_ADS_CACHE_TTL_MS): Promise<void> {
@@ -213,7 +274,10 @@ class FacebookAdsCacheService {
     // 2. Ghi vào L2 Redis (nếu có Upstash REST URL)
     if (this.upstashUrl && this.upstashToken) {
       try {
-        const ttlSeconds = Math.ceil(ttlMs / 1000);
+        // Giữ key Redis thêm cửa sổ stale grace: expiresAt trong entry
+        // vẫn là mốc tươi cho get(), phần dư chỉ để getStale() đọc được
+        // từ instance khác sau khi hết TTL.
+        const ttlSeconds = Math.ceil((ttlMs + FACEBOOK_ADS_CACHE_STALE_GRACE_MS) / 1000);
         await fetch(
           `${this.upstashUrl}/set/${encodeURIComponent(key)}?ex=${ttlSeconds}`,
           {
@@ -253,7 +317,9 @@ class FacebookAdsCacheService {
   private cleanupExpired(): void {
     const now = Date.now();
     for (const [key, entry] of this.memoryStore.entries()) {
-      if (now >= entry.expiresAt) {
+      // Chỉ dọn khi quá cả cửa sổ stale grace, không dọn ngay khi hết
+      // TTL tươi (getStale còn cần entry).
+      if (now >= entry.expiresAt + FACEBOOK_ADS_CACHE_STALE_GRACE_MS) {
         this.memoryStore.delete(key);
       }
     }
@@ -294,6 +360,7 @@ const globalCache = globalThis as unknown as {
 export const facebookAdsCache =
   globalCache.__facebookAdsCache || new FacebookAdsCacheService();
 
-if (process.env.NODE_ENV !== "production") {
-  globalCache.__facebookAdsCache = facebookAdsCache;
-}
+// Luôn gán global (kể cả production): Next có thể bundle mỗi route một
+// module instance riêng trong cùng process, và cron prewarm phải ghi
+// vào đúng cache mà search route đọc.
+globalCache.__facebookAdsCache = facebookAdsCache;

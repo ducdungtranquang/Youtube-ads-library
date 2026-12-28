@@ -5,6 +5,7 @@ import {
   hasUsableWinningImageDimensions,
   winningImageCandidates,
 } from "@/lib/winning-product-image";
+import { THUMBNAIL_SIZES, thumbnailAttempts } from "@/lib/thumbnail-url";
 
 interface ProductImageProps {
   candidates: Array<string | null | undefined>;
@@ -12,16 +13,21 @@ interface ProductImageProps {
   className?: string;
   placeholder: ReactNode;
   loading?: "eager" | "lazy";
+  /** Above-the-fold card: eager + high fetch priority (overrides loading). */
+  priority?: boolean;
   /** List cards hide themselves when every candidate fails in the browser. */
   onAllCandidatesFailed?: () => void;
 }
 
 /**
- * Plain <img> on purpose: Sheet thumbnails span hundreds of hosts, so
- * next/image remotePatterns would need an ever-growing allowlist. The app
- * already runs images.unoptimized. Candidate state is keyed by the candidate
- * list, so a failed image for one product cannot blank the next product when
- * React reuses a card during filtering/pagination.
+ * Plain <img> on purpose (candidate fallback chain + 0x0 detection are
+ * easier to control than next/image), but each candidate is first tried
+ * through the Next optimizer (/_next/image 320w/480w srcset, AVIF/WebP;
+ * next.config allows any https host for the hundreds of Sheet hosts),
+ * then as the untouched original, then the next candidate. Candidate
+ * state is keyed by the candidate list, so a failed image for one
+ * product cannot blank the next product when React reuses a card
+ * during filtering/pagination.
  */
 export function ProductImage({
   candidates,
@@ -29,6 +35,7 @@ export function ProductImage({
   className,
   placeholder,
   loading = "lazy",
+  priority = false,
   onAllCandidatesFailed,
 }: ProductImageProps) {
   const urls = useMemo(() => winningImageCandidates(...candidates), [candidates]);
@@ -39,7 +46,8 @@ export function ProductImage({
       alt={alt}
       className={className}
       placeholder={placeholder}
-      loading={loading}
+      loading={priority ? "eager" : loading}
+      priority={priority}
       onAllCandidatesFailed={onAllCandidatesFailed}
     />
   );
@@ -51,6 +59,7 @@ function ProductImageInner({
   className,
   placeholder,
   loading,
+  priority,
   onAllCandidatesFailed,
 }: {
   urls: string[];
@@ -58,23 +67,29 @@ function ProductImageInner({
   className?: string;
   placeholder: ReactNode;
   loading: "eager" | "lazy";
+  priority: boolean;
   onAllCandidatesFailed?: () => void;
 }) {
+  // Expand candidates into load attempts: optimized + original per
+  // candidate, preserving candidate order. onAllCandidatesFailed only
+  // fires after the last attempt (the last original) fails.
+  const attempts = useMemo(() => urls.flatMap((url) => thumbnailAttempts(url)), [urls]);
   const [index, setIndex] = useState(0);
   const [loadedIndex, setLoadedIndex] = useState(-1);
   const imageRef = useRef<HTMLImageElement | null>(null);
-  const src = urls[index];
+  const attempt = attempts[index];
+  const src = attempt?.src;
 
   const advanceFrom = (failedIndex: number) => {
-    if (failedIndex >= urls.length - 1) onAllCandidatesFailed?.();
+    if (failedIndex >= attempts.length - 1) onAllCandidatesFailed?.();
     setIndex((current) => (current === failedIndex ? current + 1 : current));
   };
 
   useEffect(() => {
-    if (urls.length === 0) onAllCandidatesFailed?.();
+    if (attempts.length === 0) onAllCandidatesFailed?.();
     // Only the initial empty-candidate state matters; parent hides the card.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urls.length]);
+  }, [attempts.length]);
 
   // Some dead CDNs return HTTP 200 with an empty body. That can produce a
   // 0x0 "loaded" image rather than an error event, and slow hosts may hang
@@ -123,9 +138,12 @@ function ProductImageInner({
       key={src}
       ref={imageRef}
       src={src}
+      srcSet={attempt?.srcSet}
+      sizes={attempt?.srcSet ? THUMBNAIL_SIZES : undefined}
       alt={alt}
       className={className}
       loading={loading}
+      fetchPriority={priority ? "high" : undefined}
       decoding="async"
       referrerPolicy="no-referrer"
       onLoad={(event) => {
