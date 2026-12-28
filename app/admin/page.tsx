@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { toast } from "sonner";
 import { Header } from "@/components/header";
 import { useAuth } from "@/contexts/auth-context";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -28,9 +29,11 @@ import { supabase } from "@/lib/supabase";
 import { ONLINE_PRESENCE_CHANNEL } from "@/components/presence-tracker";
 import {
   Activity,
+  AlertTriangle,
   BarChart3,
   CreditCard,
   Crown,
+  Download,
   Loader2,
   Lock,
   Radio,
@@ -243,6 +246,22 @@ function getUseCaseLabel(val?: string | null): string {
   return USE_CASE_OPTIONS.find((u) => u.value === val)?.label || val;
 }
 
+const THREE_DAYS_MS = 3 * 24 * 60 * 60 * 1000;
+
+function getDaysUntilExpiry(u: AdminUserItem): number | null {
+  if (!u.isPaidActive || u.isAdmin || !u.subscriptionEnd) return null;
+  const endMs = Date.parse(u.subscriptionEnd);
+  if (isNaN(endMs)) return null;
+  return Math.ceil((endMs - Date.now()) / (24 * 60 * 60 * 1000));
+}
+
+function isExpiringWithinDays(u: AdminUserItem, days = 3): boolean {
+  if (!u.isPaidActive || u.isAdmin || !u.subscriptionEnd) return false;
+  const endMs = Date.parse(u.subscriptionEnd);
+  const nowMs = Date.now();
+  return !isNaN(endMs) && endMs >= nowMs && endMs - nowMs <= days * 24 * 60 * 60 * 1000;
+}
+
 export default function AdminPage() {
   const { user, session, loading: authLoading } = useAuth();
   const [loading, setLoading] = useState(true);
@@ -251,10 +270,16 @@ export default function AdminPage() {
   const [data, setData] = useState<AdminOverviewData | null>(null);
 
   // Filters & sorting
+  const [activeTab, setActiveTab] = useState<string>("users");
   const [userQuery, setUserQuery] = useState("");
-  const [paidFilter, setPaidFilter] = useState<"all" | "online" | "paid" | "free" | "expired" | "admin">("all");
-  const [userSort, setUserSort] = useState<"last_visit" | "searches" | "today_searches" | "paid" | "last_paid" | "created">("last_visit");
+  const [paidFilter, setPaidFilter] = useState<
+    "all" | "online" | "paid" | "expiring_soon" | "free" | "expired" | "admin"
+  >("all");
+  const [userSort, setUserSort] = useState<
+    "last_visit" | "searches" | "today_searches" | "paid" | "last_paid" | "created" | "expiring_soon"
+  >("last_visit");
   const [growthDays, setGrowthDays] = useState<14 | 30>(14);
+  const [exportingKind, setExportingKind] = useState<"users" | "keywords" | null>(null);
 
   // Realtime Presence state
   const [onlineUserMap, setOnlineUserMap] = useState<
@@ -263,6 +288,7 @@ export default function AdminPage() {
   const [onlineGuestCount, setOnlineGuestCount] = useState(0);
 
   const [keywordQuery, setKeywordQuery] = useState("");
+  const [keywordSort, setKeywordSort] = useState<"searches" | "users" | "recent">("searches");
   const [prefQuery, setPrefQuery] = useState("");
   const [prefStatusFilter, setPrefStatusFilter] = useState<"all" | "onboarded" | "skipped">("all");
   const [paymentStatusFilter, setPaymentStatusFilter] = useState<"all" | "completed" | "pending" | "expired">("all");
@@ -377,6 +403,11 @@ export default function AdminPage() {
     return data.users.filter((u) => isUserOnline(u)).length;
   }, [data?.users, onlineUserMap, isUserOnline]);
 
+  const expiringSoonCount = useMemo(() => {
+    if (!data?.users) return 0;
+    return data.users.filter((u) => isExpiringWithinDays(u, 3)).length;
+  }, [data?.users]);
+
   const filteredUsers = useMemo(() => {
     if (!data?.users) return [];
     const q = userQuery.trim().toLowerCase();
@@ -384,6 +415,7 @@ export default function AdminPage() {
     const list = data.users.filter((u) => {
       if (paidFilter === "online" && !isUserOnline(u)) return false;
       if (paidFilter === "paid" && !u.isPaidActive) return false;
+      if (paidFilter === "expiring_soon" && !isExpiringWithinDays(u, 3)) return false;
       if (paidFilter === "free" && u.isPaidActive) return false;
       if (paidFilter === "expired" && !u.isExpired) return false;
       if (paidFilter === "admin" && !u.isAdmin) return false;
@@ -396,6 +428,11 @@ export default function AdminPage() {
     });
 
     list.sort((a, b) => {
+      if (userSort === "expiring_soon" || (paidFilter === "expiring_soon" && userSort === "last_visit")) {
+        const aEnd = a.subscriptionEnd && a.isPaidActive && !a.isAdmin ? Date.parse(a.subscriptionEnd) : Number.MAX_SAFE_INTEGER;
+        const bEnd = b.subscriptionEnd && b.isPaidActive && !b.isAdmin ? Date.parse(b.subscriptionEnd) : Number.MAX_SAFE_INTEGER;
+        return aEnd - bEnd;
+      }
       if (userSort === "searches") {
         return b.totalSearches - a.totalSearches || b.todaySearches - a.todaySearches;
       }
@@ -426,11 +463,119 @@ export default function AdminPage() {
   const filteredKeywords = useMemo(() => {
     if (!data?.keywordStats) return [];
     const q = keywordQuery.trim().toLowerCase();
-    if (!q) return data.keywordStats;
-    return data.keywordStats.filter(
-      (k) => k.keyword.toLowerCase().includes(q) || k.keywordNorm.includes(q)
-    );
-  }, [data?.keywordStats, keywordQuery]);
+    const list = q
+      ? data.keywordStats.filter(
+          (k) => k.keyword.toLowerCase().includes(q) || k.keywordNorm.includes(q)
+        )
+      : [...data.keywordStats];
+
+    list.sort((a, b) => {
+      if (keywordSort === "users") {
+        return b.distinctUsers - a.distinctUsers || b.searches - a.searches;
+      }
+      if (keywordSort === "recent") {
+        return (
+          Date.parse(b.lastSearchedAt || "1970-01-01") -
+          Date.parse(a.lastSearchedAt || "1970-01-01")
+        );
+      }
+      return b.searches - a.searches || b.distinctUsers - a.distinctUsers;
+    });
+
+    return list;
+  }, [data?.keywordStats, keywordQuery, keywordSort]);
+
+  const topSearchedKeywords = useMemo(() => {
+    if (!data?.keywordStats) return [];
+    return [...data.keywordStats]
+      .sort((a, b) => b.searches - a.searches || b.distinctUsers - a.distinctUsers)
+      .slice(0, 8);
+  }, [data?.keywordStats]);
+
+  const handleExportExcel = useCallback(
+    async (kind: "users" | "keywords") => {
+      if (!session?.access_token || exportingKind) return;
+      setExportingKind(kind);
+      try {
+        const rows =
+          kind === "users"
+            ? filteredUsers.map((u) => {
+                const daysLeft = getDaysUntilExpiry(u);
+                const statusLabel = u.isAdmin
+                  ? "Admin 2099"
+                  : isExpiringWithinDays(u, 3)
+                    ? `Sắp hết hạn (${daysLeft ?? 0} ngày)`
+                    : u.isPaidActive
+                      ? "Đang hoạt động"
+                      : u.isExpired
+                        ? "Hết hạn"
+                        : "Miễn phí";
+                return [
+                  u.email || "",
+                  u.fullName || "",
+                  u.provider || "",
+                  u.referredBy || "",
+                  u.isAdmin ? "Admin" : u.isPaidActive ? "Unlimited" : "Free",
+                  statusLabel,
+                  formatDateVi(u.subscriptionEnd),
+                  daysLeft !== null ? daysLeft : "",
+                  formatDateTimeVi(u.lastSeenAt || u.lastVisitAt),
+                  u.totalSearches,
+                  u.todaySearches,
+                  u.totalPaid,
+                  u.paymentCount,
+                  formatDateVi(u.createdAt),
+                ];
+              })
+            : filteredKeywords.map((kw, idx) => [
+                idx + 1,
+                kw.keyword,
+                kw.keywordNorm,
+                kw.searches,
+                kw.distinctUsers,
+                kw.countries.length > 0 ? kw.countries.join(", ") : "Tất cả",
+                kw.avgResults != null ? kw.avgResults : "",
+                formatDateTimeVi(kw.lastSearchedAt),
+              ]);
+
+        const res = await fetch("/api/admin/export", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            kind,
+            label: kind === "users" ? paidFilter : keywordSort,
+            rows,
+          }),
+        });
+
+        if (!res.ok) {
+          const j = await res.json().catch(() => null);
+          throw new Error(j?.error || "Không xuất được Excel.");
+        }
+
+        const blob = await res.blob();
+        const cd = res.headers.get("content-disposition") || "";
+        const filename = cd.match(/filename="([^"]+)"/)?.[1] || `admin-${kind}.xlsx`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        toast.success(`Đã xuất ${rows.length} dòng Excel.`);
+      } catch (err: any) {
+        toast.error(err?.message || "Không xuất được Excel.");
+      } finally {
+        setExportingKind(null);
+      }
+    },
+    [session?.access_token, exportingKind, filteredUsers, filteredKeywords, paidFilter, keywordSort]
+  );
 
   const filteredPersonalizations = useMemo(() => {
     if (!data?.personalizations) return [];
@@ -622,8 +767,56 @@ export default function AdminPage() {
               </Card>
             </div>
 
+            {/* Top Searched Keywords Quick Strip */}
+            {topSearchedKeywords.length > 0 && (
+              <Card className="border-slate-200 bg-white rounded-2xl shadow-xs">
+                <CardContent className="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2 shrink-0">
+                    <div className="h-8 w-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center border border-amber-200">
+                      <Search className="h-4 w-4" />
+                    </div>
+                    <div>
+                      <p className="text-xs font-bold text-slate-900">Từ khóa hay search (DB)</p>
+                      <p className="text-[11px] text-slate-500">Top tìm kiếm gần đây từ user_searches</p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-1.5 flex-1">
+                    {topSearchedKeywords.map((kw, idx) => (
+                      <button
+                        key={kw.keywordNorm}
+                        type="button"
+                        onClick={() => {
+                          setKeywordQuery(kw.keyword);
+                          setActiveTab("keywords");
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-300 text-xs transition-colors cursor-pointer"
+                      >
+                        <span className="font-mono text-[10px] font-bold text-slate-400">#{idx + 1}</span>
+                        <span className="font-semibold text-slate-800">{kw.keyword}</span>
+                        <span className="text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-indigo-100 text-indigo-700">
+                          {kw.searches}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setKeywordQuery("");
+                      setActiveTab("keywords");
+                    }}
+                    className="h-8 px-3 rounded-xl text-xs font-semibold border-slate-200 hover:bg-slate-100 cursor-pointer shrink-0"
+                  >
+                    Xem tất cả ({data.summary.uniqueKeywords})
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
             {/* Main Tabs */}
-            <Tabs defaultValue="users" className="space-y-4">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-4">
               <TabsList className="bg-white border border-slate-200 p-1 rounded-xl h-auto flex-wrap justify-start">
                 <TabsTrigger value="users" className="rounded-lg text-xs sm:text-sm font-semibold px-3.5 py-2 cursor-pointer">
                   Khách hàng ({filteredUsers.length})
@@ -676,6 +869,7 @@ export default function AdminPage() {
                           <SelectContent>
                             <SelectItem value="all">Tất cả tài khoản</SelectItem>
                             <SelectItem value="online">Đang online ({onlineUsersCount})</SelectItem>
+                            <SelectItem value="expiring_soon">Sắp hết hạn ≤ 3 ngày ({expiringSoonCount})</SelectItem>
                             <SelectItem value="paid">Đã trả phí (Unlimited)</SelectItem>
                             <SelectItem value="free">Miễn phí (Free)</SelectItem>
                             <SelectItem value="expired">Đã hết hạn gói</SelectItem>
@@ -692,6 +886,7 @@ export default function AdminPage() {
                           </SelectTrigger>
                           <SelectContent>
                             <SelectItem value="last_visit">Truy cập gần nhất</SelectItem>
+                            <SelectItem value="expiring_soon">Sắp hết hạn trước</SelectItem>
                             <SelectItem value="searches">Tổng lượt search</SelectItem>
                             <SelectItem value="today_searches">Search hôm nay</SelectItem>
                             <SelectItem value="paid">Tổng tiền đã trả</SelectItem>
@@ -699,6 +894,22 @@ export default function AdminPage() {
                             <SelectItem value="created">Ngày đăng ký mới nhất</SelectItem>
                           </SelectContent>
                         </Select>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={exportingKind === "users" || filteredUsers.length === 0}
+                          onClick={() => handleExportExcel("users")}
+                          className="h-9 px-3 rounded-xl border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 text-emerald-700 text-xs font-bold cursor-pointer shrink-0"
+                        >
+                          {exportingKind === "users" ? (
+                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5 mr-1.5" />
+                          )}
+                          Xuất Excel ({filteredUsers.length})
+                        </Button>
                       </div>
                     </div>
                   </CardHeader>
@@ -757,6 +968,14 @@ export default function AdminPage() {
                                   ) : (
                                     <Badge variant="outline" className="text-slate-600 text-[10px]">
                                       Miễn phí
+                                    </Badge>
+                                  )}
+                                  {isExpiringWithinDays(u, 3) && (
+                                    <Badge className="bg-amber-100 text-amber-800 border-amber-300 text-[10px] font-bold">
+                                      <AlertTriangle className="h-3 w-3 mr-1" />
+                                      {(getDaysUntilExpiry(u) ?? 0) <= 1
+                                        ? "Hết hạn ≤ 24h"
+                                        : `Còn ${getDaysUntilExpiry(u)} ngày`}
                                     </Badge>
                                   )}
                                 </div>
@@ -1093,14 +1312,46 @@ export default function AdminPage() {
                           Gom nhóm từ bảng user_searches theo keyword chuẩn hóa (top 200 từ khóa gần nhất).
                         </CardDescription>
                       </div>
-                      <div className="relative w-full sm:w-64">
-                        <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                        <Input
-                          value={keywordQuery}
-                          onChange={(e) => setKeywordQuery(e.target.value)}
-                          placeholder="Lọc theo từ khóa..."
-                          className="pl-9 h-9 text-xs rounded-xl bg-white border-slate-200"
-                        />
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <div className="relative w-full sm:w-64">
+                          <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                          <Input
+                            value={keywordQuery}
+                            onChange={(e) => setKeywordQuery(e.target.value)}
+                            placeholder="Lọc theo từ khóa..."
+                            className="pl-9 h-9 text-xs rounded-xl bg-white border-slate-200"
+                          />
+                        </div>
+
+                        <Select
+                          value={keywordSort}
+                          onValueChange={(v) => setKeywordSort(v as typeof keywordSort)}
+                        >
+                          <SelectTrigger className="h-9 w-[175px] text-xs rounded-xl bg-white border-slate-200">
+                            <SelectValue placeholder="Sắp xếp từ khóa" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="searches">Tìm nhiều nhất</SelectItem>
+                            <SelectItem value="users">Nhiều user tìm nhất</SelectItem>
+                            <SelectItem value="recent">Tìm gần nhất</SelectItem>
+                          </SelectContent>
+                        </Select>
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={exportingKind === "keywords" || filteredKeywords.length === 0}
+                          onClick={() => handleExportExcel("keywords")}
+                          className="h-9 px-3 rounded-xl border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 text-emerald-700 text-xs font-bold cursor-pointer shrink-0"
+                        >
+                          {exportingKind === "keywords" ? (
+                            <Loader2 className="h-3.5 w-3.5 mr-1.5 animate-spin" />
+                          ) : (
+                            <Download className="h-3.5 w-3.5 mr-1.5" />
+                          )}
+                          Xuất Excel ({filteredKeywords.length})
+                        </Button>
                       </div>
                     </div>
                   </CardHeader>
