@@ -574,6 +574,24 @@ function TheoDoiPageContent() {
                     </button>
                   }
                 />
+
+                <VideoTutorialModal
+                  initialVideoId="quet-ads-1-nut"
+                  triggerButton={
+                    <button
+                      type="button"
+                      className="group inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs sm:text-sm font-bold text-white bg-violet-600/90 hover:bg-violet-500 shadow-lg shadow-violet-600/20 border border-violet-400/40 transition-all duration-200 hover:scale-[1.02] active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400 cursor-pointer"
+                    >
+                      <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white/15 text-white group-hover:scale-110 transition-transform">
+                        <Play className="h-2.5 w-2.5 fill-white ml-0.5" />
+                      </span>
+                      <span>{isZh ? "一键扫描器教程" : "Hướng Dẫn Bộ Quét 1 Nút"}</span>
+                      <span className="px-1.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-white/15 text-violet-100 border border-white/20">
+                        Video
+                      </span>
+                    </button>
+                  }
+                />
               </div>
             </div>
 

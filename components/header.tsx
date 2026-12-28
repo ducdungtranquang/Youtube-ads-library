@@ -77,6 +77,7 @@ export function Header() {
     { href: "/winning-products", icon: Trophy, label: t.header.nav.winningProducts },
     { href: "/data-scraper", icon: Radar, label: t.header.nav.dataScraper, badge: "Sắp ra mắt" },
     { href: "/theo-doi", icon: Bell, label: t.header.nav.theoDoi },
+    { href: "/tutorials", icon: MonitorPlay, label: t.header.nav.tutorials },
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
@@ -244,20 +245,18 @@ export function Header() {
           </div>
 
           {/* Desktop Navigation - Hidden on 1024px and below */}
-          <nav className="hidden xl:flex items-center gap-0.5 2xl:gap-1.5 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+          <nav className="hidden xl:flex items-center gap-1 2xl:gap-1.5 min-w-0 overflow-x-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
             {navigationItems.map((item) => {
-              const Icon = item.icon
               const isActive = pathname === item.href
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`shrink-0 flex items-center gap-1.5 px-2 2xl:px-2.5 py-1.5 rounded-lg text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors ${isActive
+                  className={`shrink-0 flex items-center px-2.5 py-1.5 rounded-lg text-[13px] 2xl:text-sm font-medium whitespace-nowrap transition-colors cursor-pointer ${isActive
                     ? 'text-indigo-300 bg-indigo-500/15 border border-indigo-500/30'
                     : 'text-slate-300 hover:text-white hover:bg-slate-900'
                     }`}
                 >
-                  <Icon className="h-3.5 w-3.5 shrink-0 hidden 2xl:block" />
                   <span>{item.label}</span>
                   {/* {item.badge && (
                     <span className="text-xs sm:text-sm font-black px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 shadow-md shadow-amber-400/30 tracking-wider animate-pulse">
@@ -367,17 +366,6 @@ export function Header() {
                   >
                     <Gift className="h-4 w-4 text-emerald-400 shrink-0" />
                     <span>{t.header.logoMenu.affiliate}</span>
-                  </Link>
-                  <Link
-                    href="/tutorials"
-                    className={`flex items-center gap-3 rounded-xl px-3 min-h-[44px] text-sm font-medium transition-colors cursor-pointer ${pathname === "/tutorials"
-                      ? 'text-amber-400 bg-amber-500/10 border border-amber-500/20'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-900'
-                      }`}
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <MonitorPlay className="h-4 w-4 text-amber-400 shrink-0" />
-                    <span>{t.header.nav.tutorials}</span>
                   </Link>
                   <Link
                     href="/pricing"

@@ -235,6 +235,28 @@ export const TUTORIAL_VIDEOS: VideoTutorial[] = [
     ],
     actionLabel: "Mở Tự Động Hóa ngay",
     actionHref: "/theo-doi"
+  },
+  {
+    id: "quet-ads-1-nut",
+    youtubeId: "2gc0L_wHApo",
+    step: 11,
+    badge: "Bài 11 • Bộ Quét 1 Nút",
+    badgeColor: "bg-violet-500/15 text-violet-700 border-violet-400/60 dark:text-violet-300",
+    title: "Hướng Dẫn Quét Ads Tự Động Hoá Bằng 1 Nút - Tự Set Up Bộ Lọc Tự Động",
+    subtitle: "Tự tạo bộ lọc tự động theo ngành hàng, ngân sách, quốc gia và quét hàng WIN chỉ với 1 nút bấm",
+    category: "Tự động hóa",
+    duration: "Hướng dẫn chi tiết",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "Video hướng dẫn chi tiết cách thiết lập Bộ Quét Ads Tự Động Hóa (1 nút bấm): tùy chỉnh bộ lọc từ khóa, quốc gia, mức chi tiêu, tín hiệu scale và lưu thành bộ quét riêng để chạy lại nhanh chóng hoặc nhận kết quả qua Telegram.",
+    keyTakeaways: [
+      "Cách tạo mới và đặt tên Bộ Quét Ads theo từng ngách sản phẩm hoặc thị trường.",
+      "Tùy chỉnh bộ lọc chuyên sâu: từ khóa, quốc gia, mức chi tiêu ước tính, độ tuổi ads và tín hiệu Scale.",
+      "Bấm 1 nút để quét ngay trên kho dữ liệu và xem lại lịch sử các lần quét.",
+      "Kết hợp gửi báo cáo kết quả tự động về Telegram để không bỏ lỡ mẫu ads mới."
+    ],
+    actionLabel: "Mở Bộ Quét Ads 1 Nút",
+    actionHref: "/theo-doi"
   }
 ];
 
@@ -457,6 +479,28 @@ export const TUTORIAL_VIDEOS_ZH: VideoTutorial[] = [
       "在 Telegram 第一时间接收最新爆品广告提醒，告别繁琐手动筛选。"
     ],
     actionLabel: "立即打开自动化中心",
+    actionHref: "/theo-doi"
+  },
+  {
+    id: "quet-ads-1-nut",
+    youtubeId: "2gc0L_wHApo",
+    step: 11,
+    badge: "第 11 课 • 一键扫描器",
+    badgeColor: "bg-violet-500/15 text-violet-700 border-violet-400/60 dark:text-violet-300",
+    title: "一键自动化广告扫描器 – 自定义筛选条件全攻略",
+    subtitle: "按行业、预算与国家地区配置专属筛选规则，一键秒级扫描高潜力爆品广告",
+    category: "自动化监控",
+    duration: "详细操作",
+    author: "QUICKBLACK DIGITAL",
+    description:
+      "手把手演示如何搭建「一键自动化广告扫描器」：自定义关键词、国家/地区、预估消耗等级与放量信号等筛选条件，保存为专属扫描方案，实现一键极速复扫或自动推送至 Telegram。",
+    keyTakeaways: [
+      "按细分产品类目或目标市场创建并命名专属广告扫描器。",
+      "精细配置筛选条件：关键词、国家、预估预算、投放天数及扩量信号。",
+      "一键触发全库扫描，随时回看历史扫描记录与命中的高转化素材。",
+      "配合 Telegram 自动推送功能，第一时间获取符合条件的新上线广告。"
+    ],
+    actionLabel: "立即打开一键扫描器",
     actionHref: "/theo-doi"
   }
 ];
