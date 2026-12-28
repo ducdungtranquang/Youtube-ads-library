@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/winning-catalog",
       "schedule": "0 0 * * *"
+    },
+    {
+      "path": "/api/cron/search-prewarm",
+      "schedule": "5 16 * * *"
     }
   ]
 }

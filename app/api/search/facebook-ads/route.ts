@@ -1,9 +1,10 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
 import { facebookAdsCache } from "@/lib/cache/facebook-ads-cache";
 import { serverRateLimiter } from "@/lib/server-rate-limiter";
 import { getServerSessionUser } from "@/lib/supabase-server";
 import { ACCESS_TOKEN_COOKIE } from "@/lib/personalization";
 import { clampSearchPage, resolveRouteSortBy, resolveSearchCacheTtlMs } from "@/lib/ads-search-sort";
+import { buildAdsPreviewParams, buildAdsPreviewResponse } from "@/lib/ads-preview-policy";
 
 const SEARCH_API_URL = (process.env.SEARCH_API_URL || "http://192.168.0.125:80").replace(/\/+$/, "");
 const INTERNAL_SECRET_HEADER = "x-fb-internal-token";
@@ -21,6 +22,20 @@ export async function GET(request: NextRequest) {
     });
     if (!rateLimitResult.allowed) {
       return serverRateLimiter.createTooManyRequestsResponse(rateLimitResult);
+    }
+
+    // Auth is resolved before cache lookup. Unauthenticated callers only
+    // ever receive the fixed, redacted preview slice; their query string is
+    // discarded so it cannot enumerate filters/pages/text.
+    const authHeader = request.headers.get("Authorization");
+    const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
+    const accessToken = bearerToken || request.cookies.get(ACCESS_TOKEN_COOKIE)?.value || null;
+    const { user } = accessToken ? await getServerSessionUser(accessToken) : { user: null };
+    const isPreview = !user;
+    if (isPreview) {
+      const previewParams = buildAdsPreviewParams();
+      [...searchParams.keys()].forEach((key) => searchParams.delete(key));
+      previewParams.forEach((value, key) => searchParams.set(key, value));
     }
 
     // 🔒 Bắt buộc giới hạn tối đa 30 items / trang (limit <= 30)
@@ -82,7 +97,9 @@ export async function GET(request: NextRequest) {
     // không biết anchor trước khi gọi backend nên cache key không chứa
     // anchor; TTL ngắn là đánh đổi có chủ ý, chỉ áp cho preset.
     const cacheTtlMs = resolveSearchCacheTtlMs(searchParams);
-    const cacheKey = facebookAdsCache.createSearchKey(searchParams);
+    const cacheKeyParams = new URLSearchParams(searchParams);
+    if (isPreview) cacheKeyParams.set("preview", "1");
+    const cacheKey = facebookAdsCache.createSearchKey(cacheKeyParams);
     const cachedEntry = await facebookAdsCache.get<any>(cacheKey);
 
     if (cachedEntry) {
@@ -104,11 +121,40 @@ export async function GET(request: NextRequest) {
       return serverRateLimiter.applyHeaders(response, rateLimitResult);
     }
 
+    // Stale-while-revalidate: serve the last good grid immediately and
+    // refresh the shared cache after the response, instead of making the
+    // first visitor after TTL pay the full cold-search cost.
+    const staleEntry = typeof (facebookAdsCache as any).getStale === "function"
+      ? await (facebookAdsCache as any).getStale(cacheKey, 24 * 60 * 60 * 1000)
+      : null;
+    if (staleEntry) {
+      after(async () => {
+        try {
+          const qs = searchParams.toString();
+          const refreshRes = await fetch(`${SEARCH_API_URL}/api/ads/search${qs ? `?${qs}` : ""}`, {
+            headers: { [INTERNAL_SECRET_HEADER]: INTERNAL_SECRET_VALUE, ...(user?.id ? { "x-user-id": user.id } : {}) },
+            signal: AbortSignal.timeout(60000),
+          });
+          const refreshRaw = await refreshRes.json().catch(() => null);
+          if (refreshRes.ok && refreshRaw?.success) {
+            await facebookAdsCache.set(
+              cacheKey,
+              isPreview ? buildAdsPreviewResponse(refreshRaw) : refreshRaw,
+              cacheTtlMs
+            );
+          }
+        } catch {
+          // Keep serving stale; next request can retry revalidation.
+        }
+      });
+      const response = NextResponse.json(
+        { ...staleEntry.data, cached: true, stale: true, cached_at: staleEntry.cachedAt, expires_at: staleEntry.expiresAt },
+        { status: 200, headers: { "X-Cache": "STALE", "X-Cache-Expires-At": new Date(staleEntry.expiresAt).toISOString() } }
+      );
+      return serverRateLimiter.applyHeaders(response, rateLimitResult);
+    }
+
     // 🌐 Cache MISS -> Chuyển tiếp request sang Backend Search API
-    const authHeader = request.headers.get("Authorization");
-    const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.slice(7).trim() : null;
-    const accessToken = bearerToken || request.cookies.get(ACCESS_TOKEN_COOKIE)?.value || null;
-    const { user } = await getServerSessionUser(accessToken);
 
     const queryString = searchParams.toString();
     const targetUrl = `${SEARCH_API_URL}/api/ads/search${queryString ? `?${queryString}` : ""}`;
@@ -127,7 +173,8 @@ export async function GET(request: NextRequest) {
       signal: AbortSignal.timeout(timeoutMs),
     });
 
-    const data = await res.json().catch(() => ({ success: false, error: "Invalid proxy response" }));
+    const rawData = await res.json().catch(() => ({ success: false, error: "Invalid proxy response" }));
+    const data = isPreview && res.ok && rawData?.success ? buildAdsPreviewResponse(rawData) : rawData;
 
     // Chỉ lưu vào Cache khi Backend trả về thành công 200 và success === true
     if (res.status === 200 && data?.success) {

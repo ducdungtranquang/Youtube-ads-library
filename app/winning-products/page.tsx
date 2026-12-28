@@ -730,7 +730,7 @@ function WinningProductsContent() {
                   </div>
 
                   {/* China Product Grid */}
-                  {chinaLoading || refreshing ? (
+                  {chinaLoading && chinaProducts.length === 0 ? (
                     <ProductGridSkeleton count={12} />
                   ) : chinaProducts.length === 0 ? (
                     <Card className="p-12 text-center rounded-3xl border-dashed border-slate-200 bg-white shadow-2xs">
@@ -760,10 +760,11 @@ function WinningProductsContent() {
                   ) : (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                       {isUnlimited ? (
-                        chinaProducts.map((item) => (
+                        chinaProducts.map((item, idx) => (
                           <ChinaProductCard
                             key={item.id}
                             product={item}
+                              priority={idx < 6}
                             onViewDetails={(p) => {
                               setSelectedChinaProduct(p);
                               setChinaModalOpen(true);
@@ -773,24 +774,25 @@ function WinningProductsContent() {
                         ))
                       ) : (
                         <>
-                          {chinaProducts.length > 0 && (
+                          {chinaProducts.map((item, idx) => (
                             <ChinaProductCard
-                              key={chinaProducts[0].id}
-                              product={chinaProducts[0]}
+                              key={item.id}
+                              product={item}
+                              priority={idx < 6}
                               onViewDetails={(p) => {
                                 setSelectedChinaProduct(p);
                                 setChinaModalOpen(true);
                               }}
                               onCreateLanding={setLandingProduct}
                             />
-                          )}
+                          ))}
                           {Array.from({ length: 5 }).map((_, idx) => (
                             <LockedProductSkeletonCard
                               key={`china-locked-${idx}`}
-                              index={idx + 1}
+                              index={idx + 12}
                               onUpgrade={() =>
                                 handleLockedAction(
-                                  (isZh ? `使用 Unlimited 套餐解锁中国爆款 #${idx + 2}！` : `Mở khóa sản phẩm Win Trung Quốc #${idx + 2} với gói Unlimited!`)
+                                  (isZh ? `使用 Unlimited 套餐解锁中国爆款 #${idx + 13}！` : `Mở khóa sản phẩm Win Trung Quốc #${idx + 13} với gói Unlimited!`)
                                 )
                               }
                             />
@@ -810,7 +812,7 @@ function WinningProductsContent() {
                             <span>{isZh ? `解锁全部 ${chinaStats.total || chinaTotal} 个中国爆款` : `Mở khóa toàn bộ ${chinaStats.total || chinaTotal} Hàng Win Trung Quốc`}</span>
                           </div>
                           <h3 className="text-xl sm:text-2xl font-black text-white">
-                            {isZh ? "您正在查看试用版（1 个产品）" : "Bạn đang xem bản dùng thử (1 sản phẩm)"}
+                            {isZh ? "您正在查看试用版（12 个产品）" : "Bạn đang xem bản dùng thử (12 sản phẩm)"}
                           </h3>
                           <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                             {isZh ? "升级至 Unlimited 套餐，查看全部中国爆款列表、复购率、进货价以及越南尚未销售的产品。" : "Nâng cấp lên gói Unlimited để xem toàn bộ danh sách hàng Win Trung Quốc, tỷ lệ mua lại, giá nhập và các sản phẩm chưa bán tại Việt Nam."}
@@ -1144,7 +1146,7 @@ function WinningProductsContent() {
               </div>
 
               {/* Product Grid / Loading / Empty */}
-              {loading || refreshing ? (
+              {loading && products.length === 0 ? (
                 <ProductGridSkeleton count={12} />
               ) : products.length === 0 ? (
                 <Card className="p-12 text-center rounded-3xl border-dashed border-slate-200 bg-white shadow-2xs">
@@ -1170,10 +1172,11 @@ function WinningProductsContent() {
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                   {isUnlimited ? (
-                    products.map((product) => (
+                    products.map((product, idx) => (
                       <ProductCard
                         key={product.id || product.title}
                         product={product}
+                        priority={idx < 6}
                         onSelect={handleSelectProduct}
                         isUnlimited={isUnlimited}
                         onUpgrade={() => handleLockedAction((isZh ? "请升级 Unlimited 套餐以打开详情链接！" : "Vui lòng nâng cấp gói Unlimited để mở link xem chi tiết!"))}
@@ -1182,23 +1185,24 @@ function WinningProductsContent() {
                     ))
                   ) : (
                     <>
-                      {/* User Free: Chỉ hiện 1 product thật duy nhất */}
-                      {products.length > 0 && (
+                      {/* Free: 12 teaser thật, link/lý do win đã redact server-side */}
+                      {products.map((product, idx) => (
                         <ProductCard
-                          key={products[0].id || products[0].title}
-                          product={products[0]}
+                          key={product.id || product.title}
+                          product={product}
+                        priority={idx < 6}
                           onSelect={handleSelectProduct}
                           isUnlimited={isUnlimited}
                           onUpgrade={() => handleLockedAction((isZh ? "请升级 Unlimited 套餐以打开详情链接！" : "Vui lòng nâng cấp gói Unlimited để mở link xem chi tiết!"))}
                           onCreateLanding={setLandingProduct}
                         />
-                      )}
+                      ))}
                       {/* Các ad còn lại hiển thị dạng Skeleton với biểu tượng khóa */}
                       {Array.from({ length: 5 }).map((_, idx) => (
                         <LockedProductSkeletonCard
                           key={`locked-skeleton-${idx}`}
-                          index={idx + 1}
-                          onUpgrade={() => handleLockedAction((isZh ? `使用 Unlimited 套餐解锁爆款产品 #${idx + 2}！` : `Mở khóa sản phẩm chiến thắng #${idx + 2} với gói Unlimited!`))}
+                          index={idx + 12}
+                          onUpgrade={() => handleLockedAction((isZh ? `使用 Unlimited 套餐解锁爆款产品 #${idx + 13}！` : `Mở khóa sản phẩm chiến thắng #${idx + 13} với gói Unlimited!`))}
                         />
                       ))}
                     </>
@@ -1217,7 +1221,7 @@ function WinningProductsContent() {
                         <span>{isZh ? `解锁全部 ${stats.total || "—"} 个爆款产品` : `Mở khóa toàn bộ ${stats.total || "—"} Sản Phẩm Chiến Thắng`}</span>
                       </div>
                       <h3 className="text-xl sm:text-2xl font-black text-white">
-                        {isZh ? "您正在查看试用版（1 个产品）" : "Bạn đang xem bản dùng thử (1 sản phẩm)"}
+                        {isZh ? "您正在查看试用版（12 个产品）" : "Bạn đang xem bản dùng thử (12 sản phẩm)"}
                       </h3>
                       <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
                         {isZh ? "升级至 Unlimited 套餐，解锁全部爆款产品列表、查看所有 Facebook 广告库链接并拆解竞争对手落地页。" : "Nâng cấp lên gói Unlimited để mở khóa toàn bộ danh sách sản phẩm chiến thắng, xem toàn bộ liên kết Facebook Ad Library và bóc tách Landing Page đối thủ."}
