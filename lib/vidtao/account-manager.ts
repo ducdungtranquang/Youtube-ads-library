@@ -1,77 +1,49 @@
-// VidTao Account Manager
-
+// VidTao Account Manager — least-recently-used rotation, hourly window reset.
 import { VidTaoAccount } from './types'
 import { VIDTAO_CONFIG } from './config'
 
 export class VidTaoAccountManager {
   private accounts: VidTaoAccount[]
+  constructor(accounts: VidTaoAccount[]) { this.accounts = accounts }
 
-  constructor(accounts: VidTaoAccount[]) {
-    this.accounts = accounts
-  }
-
-  /**
-   * Get the best available account for making requests
-   */
-  getAvailableAccount(): VidTaoAccount | null {
+  getAvailableAccount(excludeIds: Set<string> = new Set()): VidTaoAccount | null {
     const now = Date.now()
-    
-    // Filter out blocked accounts
-    const availableAccounts = this.accounts.filter(account => {
-      if (account.isBlocked && account.blockUntil && now < account.blockUntil) {
-        return false
-      }
+    const available = this.accounts.filter((account) => {
+      if (excludeIds.has(account.id) || !account.email || !account.password) return false
       if (account.isBlocked && account.blockUntil && now >= account.blockUntil) {
         account.isBlocked = false
         account.blockUntil = undefined
         account.requestCount = 0
+        account.requestWindowStart = now
+      }
+      if (!account.requestWindowStart || now - account.requestWindowStart >= 60 * 60 * 1000) {
+        account.requestWindowStart = now
+        account.requestCount = 0
       }
       return !account.isBlocked && account.requestCount < VIDTAO_CONFIG.REQUEST_LIMIT
     })
-
-    if (availableAccounts.length === 0) {
-      return null
-    }
-
-    // Sort by last used time (least recently used first)
-    availableAccounts.sort((a, b) => a.lastUsed - b.lastUsed)
-    
-    return availableAccounts[0]
+    available.sort((a, b) => a.lastUsed - b.lastUsed)
+    return available[0] || null
   }
 
-  /**
-   * Reset request counts for all accounts
-   */
-  resetRequestCounts(): void {
-    console.log('Resetting request counts for all accounts')
-    this.accounts.forEach(account => {
-      account.requestCount = 0
-    })
-  }
+  resetRequestCounts(): void { this.accounts.forEach((a) => { a.requestCount = 0 }) }
 
-  /**
-   * Get status of all accounts
-   */
   getAccountsStatus() {
-    return this.accounts.map(account => ({
+    return this.accounts.map((account) => ({
       id: account.id,
-      email: account.email,
+      // Do not expose full email/proxy credentials in status endpoints.
+      email: account.email ? account.email.replace(/^(.).*(@.*)$/, '$1***$2') : '',
+      hasProxy: !!account.proxyUrl,
       hasToken: !!account.token,
       hasRefreshToken: !!account.refreshToken,
       tokenExpiry: account.tokenExpiry,
-      isTokenExpired: !account.token || !account.tokenExpiry || 
-        (Date.now() + 5 * 60 * 1000) >= account.tokenExpiry,
+      isTokenExpired: !account.token || !account.tokenExpiry || Date.now() + 5 * 60 * 1000 >= account.tokenExpiry,
       lastUsed: account.lastUsed,
       requestCount: account.requestCount,
       isBlocked: account.isBlocked,
-      blockUntil: account.blockUntil
+      blockUntil: account.blockUntil,
     }))
   }
 
-  /**
-   * Get all accounts
-   */
-  getAccounts(): VidTaoAccount[] {
-    return this.accounts
-  }
+  getAccounts(): VidTaoAccount[] { return this.accounts }
 }
