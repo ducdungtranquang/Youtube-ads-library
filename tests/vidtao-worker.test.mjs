@@ -85,3 +85,17 @@ test('VidTaoClient abort does not rotate accounts', async () => {
   await assert.rejects(() => client.call('https://x', {}, undefined), /aborted/)
   assert.equal(calls, 1)
 })
+
+import { createPingHandler } from '../worker/vidtao-worker.mjs'
+test('ping endpoint: lightweight immediate response, drain async single-flight', async () => {
+  let drains = 0
+  const { handler } = createPingHandler({ accounts: 2, drain: async () => { drains++; await new Promise(r => setTimeout(r, 30)) } })
+  const mkRes = () => ({ status: 0, body: '', writeHead(s) { this.status = s }, end(b) { this.body = b } })
+  const r1 = mkRes(); handler({}, r1)
+  const r2 = mkRes(); handler({}, r2)
+  assert.equal(r1.status, 200)
+  assert.equal(JSON.parse(r1.body).drainTriggered, true)
+  assert.equal(JSON.parse(r2.body).drainTriggered, false)
+  await new Promise(r => setTimeout(r, 60))
+  assert.equal(drains, 1)
+})

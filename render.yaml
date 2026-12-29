@@ -5,7 +5,7 @@
 #   NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY,
 #   VIDTAO_EMAIL_1, VIDTAO_PASSWORD_1 [, VIDTAO_PROXY_1, ...]
 # Web app env: VIDTAO_WORKER_MODE=external
-#              VIDTAO_WORKER_WAKE_URL=https://<this-service>.onrender.com/health
+#              VIDTAO_WORKER_WAKE_URL=https://<this-service>.onrender.com/ping
 services:
   - type: web
     name: vidtao-worker
@@ -14,7 +14,7 @@ services:
     branch: main
     buildCommand: npm install --omit=dev undici || true
     startCommand: node worker/vidtao-worker.mjs
-    healthCheckPath: /health
+    healthCheckPath: /ping
     envVars:
       - key: NODE_VERSION
         value: "20"

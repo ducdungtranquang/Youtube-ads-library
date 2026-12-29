@@ -9,7 +9,7 @@ không còn pending kẹt im lặng. Không proxy ảnh (bỏ để nhẹ).
 Web app env:
 ```
 VIDTAO_WORKER_MODE=external
-VIDTAO_WORKER_WAKE_URL=https://<worker>.onrender.com/health   # chỉ Render free
+VIDTAO_WORKER_WAKE_URL=https://<worker>.onrender.com/ping   # chỉ Render free
 ```
 Chưa set `external` thì web chạy inline như cũ nhưng đã fix timeout/stale —
 deploy code trước, dựng worker sau cũng không vỡ.
@@ -26,8 +26,12 @@ Proxy chỉ cho VidTao API, sticky theo account; dùng proxy thì worker host c�
 
 ## Option A — Render free web service (0đ, yếu nhất)
 Dùng `render.yaml` ở root, plan `free`, start `node worker/vidtao-worker.mjs`.
-- Ngủ sau ~15 phút không traffic; FE poll `/api/cache/status` sẽ ping
-  `VIDTAO_WORKER_WAKE_URL` để đánh thức, wake mất khoảng 1 phút.
+- Bryan đã có uptime ping mỗi 5 phút nên instance gần như không ngủ.
+  Ping vào `/ping` (hoặc `/health`): endpoint nhẹ, trả JSON ngay, chỉ trigger
+  drain queue async single-flight (tối đa 20 job/lần, một job một lúc) +
+  kiểm tra pending stale qua lease heartbeat — không làm việc nặng trong ping.
+- Nếu ping ngừng >15 phút thì vẫn ngủ như free tier thường; FE poll
+  `/api/cache/status` ping `VIDTAO_WORKER_WAKE_URL` để đánh thức (~1 phút).
 - 750 giờ/tháng, 512MB RAM. Job đang chạy mà instance bị spin-down/restart
   thì pending thành stale (>150s không heartbeat) và tự requeue khi FE poll
   tiếp — không mất job, chỉ chậm thêm một vòng.

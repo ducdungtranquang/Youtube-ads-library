@@ -276,6 +276,26 @@ export async function pollOnce({ db, client }) {
   return processEntry(entry, { db, client })
 }
 
+// Lightweight ping: returns immediately, never does heavy work inline.
+// It only nudges an async single-flight queue drain (stale pending rows are
+// claimable because claim is CAS on updated_at and heartbeat lease expires).
+export function createPingHandler({ drain, accounts = 0 }) {
+  let draining = false
+  const triggerDrain = () => {
+    if (draining) return false
+    draining = true
+    Promise.resolve().then(drain).catch((e) => console.error('[vidtao-worker] ping drain error', e.message))
+      .finally(() => { draining = false })
+    return true
+  }
+  const handler = (req, res) => {
+    const triggered = triggerDrain()
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' })
+    res.end(JSON.stringify({ ok: true, service: 'vidtao-worker', accounts, drainTriggered: triggered, ts: Date.now() }))
+  }
+  return { handler, triggerDrain, isDraining: () => draining }
+}
+
 async function main() {
   const db = new SupabaseRest()
   const client = new VidTaoClient()
@@ -284,6 +304,15 @@ async function main() {
   let stopping = false
   let wakeResolve = null
   const wake = () => { if (wakeResolve) { wakeResolve(); wakeResolve = null } }
+  const drainQueue = async () => {
+    // Bounded drain: at most 20 jobs per ping/wake, one at a time.
+    for (let i = 0; i < 20 && !stopping; i++) {
+      const outcome = await pollOnce({ db, client })
+      if (outcome === 'idle') break
+      console.log('[vidtao-worker] drain', outcome)
+    }
+  }
+  const ping = createPingHandler({ drain: drainQueue, accounts: client.accounts.length })
   // Render free web service: must bind $PORT. Any HTTP hit (health check,
   // FE poll wake ping) wakes the sleeping instance and nudges the poll loop.
   // On a VM (Oracle Always Free / Bryan bot) set VIDTAO_WORKER_HTTP=0 or keep
@@ -292,8 +321,9 @@ async function main() {
     const port = Number(process.env.PORT || 10000)
     const server = createServer((req, res) => {
       wake()
-      res.writeHead(200, { 'Content-Type': 'application/json' })
-      res.end(JSON.stringify({ ok: true, service: 'vidtao-worker', accounts: client.accounts.length }))
+      // /ping and /health are identical lightweight wake+drain triggers;
+      // uptime ping every 5 min keeps Render free awake.
+      ping.handler(req, res)
     })
     server.listen(port, () => console.log(`[vidtao-worker] http wake server on :${port}`))
     process.on('SIGTERM', () => server.close())
