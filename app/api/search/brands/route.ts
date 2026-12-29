@@ -1,7 +1,7 @@
 export const runtime = "nodejs"
 export const maxDuration = 300
 
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest, NextResponse, after } from 'next/server'
 import { supabaseCacheManager, SearchPayload } from '@/lib/supabase-cache'
 import { vidTaoManager } from '@/lib/vidtao/manager'
 import { supabase } from '@/lib/supabase'
@@ -170,8 +170,7 @@ export async function POST(request: NextRequest) {
     const timeoutId = setTimeout(() => controller.abort(), 120000) // 2 minute timeout
 
     // Don't await this - run in background
-    performBackgroundSearch(pendingEntry.id, searchParams, controller.signal)
-      .finally(() => clearTimeout(timeoutId))
+    after(() => performBackgroundSearch(pendingEntry.id, searchParams, controller.signal).finally(() => clearTimeout(timeoutId)))
 
     // Return pending response immediately
     return withCORS(NextResponse.json({

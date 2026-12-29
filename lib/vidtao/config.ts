@@ -9,29 +9,15 @@ export const VIDTAO_CONFIG = {
   API_KEY: 'AIzaSyBT1Pf100i5fUrcOo9CzFZv3Yb5-xwq-Og'
 }
 
-export const DEFAULT_ACCOUNTS = [
-  {
-    id: 'account1',
-    email: process.env.VIDTAO_EMAIL_1 || '',
-    password: process.env.VIDTAO_PASSWORD_1 || '',
+export const DEFAULT_ACCOUNTS = Array.from({ length: 10 }, (_, i) => {
+  const n = i + 1
+  return {
+    id: `account${n}`,
+    email: process.env[`VIDTAO_ACCOUNT_${n}_EMAIL`] || process.env[`VIDTAO_EMAIL_${n}`] || '',
+    password: process.env[`VIDTAO_ACCOUNT_${n}_PASSWORD`] || process.env[`VIDTAO_PASSWORD_${n}`] || '',
+    proxyUrl: process.env[`VIDTAO_PROXY_${n}`] || undefined,
     lastUsed: 0,
     requestCount: 0,
-    isBlocked: false
-  },
-  {
-    id: 'account2', 
-    email: process.env.VIDTAO_EMAIL_2 || '',
-    password: process.env.VIDTAO_PASSWORD_2 || '',
-    lastUsed: 0,
-    requestCount: 0,
-    isBlocked: false
-  },
-  {
-    id: 'account3',
-    email: process.env.VIDTAO_EMAIL_3 || '',
-    password: process.env.VIDTAO_PASSWORD_3 || '',
-    lastUsed: 0,
-    requestCount: 0,
-    isBlocked: false
+    isBlocked: false,
   }
-]
+}).filter((account) => account.email && account.password)

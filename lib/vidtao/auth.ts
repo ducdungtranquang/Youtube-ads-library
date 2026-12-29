@@ -7,12 +7,13 @@ export class VidTaoAuth {
   /**
    * Login to VidTao using Firebase Authentication
    */
-  static async loginToVidTao(account: VidTaoAccount): Promise<string | null> {
+  static async loginToVidTao(account: VidTaoAccount, signal?: AbortSignal): Promise<string | null> {
     try {
       console.log(`Logging in to VidTao with Firebase account: ${account.id}`)
       
       const response = await fetch(VIDTAO_CONFIG.FIREBASE_AUTH_URL, {
         method: 'POST',
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
         headers: {
           'Content-Type': 'application/json',
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
@@ -66,10 +67,10 @@ export class VidTaoAuth {
   /**
    * Refresh Firebase token using refresh token
    */
-  static async refreshToken(account: VidTaoAccount): Promise<string | null> {
+  static async refreshToken(account: VidTaoAccount, signal?: AbortSignal): Promise<string | null> {
     if (!account.refreshToken) {
       console.log(`No refresh token available for account ${account.id}, performing full login`)
-      return this.loginToVidTao(account)
+      return this.loginToVidTao(account, signal)
     }
 
     try {
@@ -78,6 +79,7 @@ export class VidTaoAuth {
       const refreshUrl = `https://securetoken.googleapis.com/v1/token?key=${VIDTAO_CONFIG.API_KEY}`
       const response = await fetch(refreshUrl, {
         method: 'POST',
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
         headers: {
           'Content-Type': 'application/json'
         },
@@ -90,7 +92,7 @@ export class VidTaoAuth {
       if (!response.ok) {
         console.error(`Token refresh failed: ${response.status}`)
         // If refresh fails, try full login
-        return this.loginToVidTao(account)
+        return this.loginToVidTao(account, signal)
       }
 
       const data = await response.json()
@@ -107,21 +109,21 @@ export class VidTaoAuth {
     } catch (error) {
       console.error(`Failed to refresh token for account ${account.id}:`, error)
       // Fallback to full login
-      return this.loginToVidTao(account)
+      return this.loginToVidTao(account, signal)
     }
   }
 
   /**
    * Ensure account has valid token
    */
-  static async ensureValidToken(account: VidTaoAccount): Promise<boolean> {
+  static async ensureValidToken(account: VidTaoAccount, signal?: AbortSignal): Promise<boolean> {
     // Check if token is still valid
     if (!this.isTokenExpired(account)) {
       return true
     }
 
     // Token is expired or about to expire, try to refresh
-    const token = await this.refreshToken(account)
+    const token = await this.refreshToken(account, signal)
     return token !== null
   }
 }

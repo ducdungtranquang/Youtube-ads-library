@@ -77,7 +77,7 @@ export class VidTaoSecurityUtils {
   /**
    * Create secure fetch options with randomized headers and proxy support
    */
-  static createSecureFetchOptions(baseHeaders: Record<string, string> = {}): RequestInit {
+  static createSecureFetchOptions(baseHeaders: Record<string, string> = {}, signal?: AbortSignal, timeoutMs = 90000): RequestInit {
     const userAgent = this.getRandomUserAgent();
     const naturalHeaders = this.getNaturalHeaders();
 
@@ -88,7 +88,7 @@ export class VidTaoSecurityUtils {
         ...baseHeaders
       },
       // Add timeout to prevent hanging requests
-      signal: AbortSignal.timeout(30000) // 30 seconds
+      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) : AbortSignal.timeout(timeoutMs)
     };
 
     // Apply proxy configuration if available

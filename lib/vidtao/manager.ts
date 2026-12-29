@@ -102,9 +102,9 @@ export class VidTaoManager {
     return this.apiService.quickSearch(params)
   }
 
-  async mktSearch(params: MKTSearchParams): Promise<VidTaoResponse> {
-    await this.ensureInitialized()
-    return this.apiService.mktSearch(params)
+  async mktSearch(params: MKTSearchParams, signal?: AbortSignal): Promise<VidTaoResponse> {
+    if (this.accountManager.getAccounts().length === 0) return { success: false, error: 'No VidTao accounts configured. Set VIDTAO_ACCOUNT_1_EMAIL/PASSWORD (or VIDTAO_EMAIL_1/VIDTAO_PASSWORD_1) on Vercel.' }
+    return this.apiService.mktSearch(params, signal)
   }
 
   async searchBrands(params: MKTSearchParams): Promise<VidTaoResponse> {

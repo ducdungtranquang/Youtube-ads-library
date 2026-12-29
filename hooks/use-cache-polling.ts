@@ -51,7 +51,7 @@ export function useCachePolling<T = any>(
 
   const checkCacheStatus = useCallback(async (cacheId: string): Promise<boolean> => {
     try {
-      const response = await fetch(`https://youtube-ads-library.onrender.com/api/cache/status?cacheId=${encodeURIComponent(cacheId)}`, {
+      const response = await fetch(`/api/cache/status?cacheId=${encodeURIComponent(cacheId)}`, {
         method: 'GET',
         mode: 'cors',
         headers: {
@@ -91,10 +91,8 @@ export function useCachePolling<T = any>(
       
       return false
     } catch (err) {
-      console.error('Cache status check error:', err)
-      setStatus('error')
-      setError(err instanceof Error ? err.message : 'Failed to check cache status')
-      return true // Stop polling on error
+      console.error('Cache status check error (will retry):', err)
+      return false // transient: keep polling; server retriggers stale jobs
     }
   }, [])
 
@@ -114,7 +112,7 @@ export function useCachePolling<T = any>(
     // Set max duration timeout
     maxDurationTimeoutRef.current = setTimeout(() => {
       setStatus('error')
-      setError('Polling timeout - search took too long')
+      setError('Search timed out on server, please retry')
       stopPolling()
     }, actualMaxDuration)
     
@@ -220,17 +218,17 @@ function useSearchWithCache(apiEndpoint: string) {
 
 // Specialized hook for MKT search with cache polling
 export function useMKTSearchWithCache() {
-  return useSearchWithCache('https://youtube-ads-library.onrender.com/api/search/mkt')
+  return useSearchWithCache('/api/search/mkt')
 }
 
 // Specialized hook for Brands search with cache polling
 export function useBrandsSearchWithCache() {
-  return useSearchWithCache('https://youtube-ads-library.onrender.com/api/search/brands')
+  return useSearchWithCache('/api/search/brands')
 }
 
 // Specialized hook for Companies search with cache polling
 export function useCompaniesSearchWithCache() {
-  return useSearchWithCache('https://youtube-ads-library.onrender.com/api/search/companies')
+  return useSearchWithCache('/api/search/companies')
 }
 
 // Specialized hook for QuickSearch with cache polling
@@ -249,7 +247,7 @@ export function useQuickSearchWithCache() {
         throw new Error('Authentication required. Please log in again.')
       }
       
-      const response = await fetch('https://youtube-ads-library.onrender.com/api/search/quicksearch', {
+      const response = await fetch('/api/search/quicksearch', {
         method: 'POST',
         mode: 'cors',
         headers: {

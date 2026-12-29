@@ -1,0 +1,39 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+
+const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8')
+
+test('no Render dependency in YT hooks', () => {
+  for (const p of ['hooks/use-cache-polling.ts', 'hooks/use-vidtao-search.ts']) {
+    assert.doesNotMatch(read(p), /onrender\.com/)
+    assert.match(read(p), /\/api\//)
+  }
+})
+
+test('YT thumbnails use Cloudflare proxy, not /api/proxy-image', () => {
+  assert.doesNotMatch(read('components/youtube-image.tsx'), /proxy-image/)
+  assert.match(read('lib/image-proxy.ts'), /yt-image-proxy\.tranquangducdung\.workers\.dev/)
+  assert.match(read('lib/image-proxy.ts'), /NEXT_PUBLIC_IMAGE_PROXY_URL/)
+})
+
+test('mkt route returns pending fast and uses after()', () => {
+  const s = read('app/api/search/mkt/route.ts')
+  assert.match(s, /after\(\(\) => runMktSearchJob/)
+  assert.match(s, /isStalePending/)
+  assert.match(s, /isRetryableError/)
+})
+
+test('job always terminal + heartbeat + stale claim', () => {
+  const s = read('lib/yt-search-job.ts')
+  assert.match(s, /updateCacheEntry\(\s*cacheId, 'error'/)
+  assert.match(s, /setInterval/)
+  assert.match(s, /claimStalePending/)
+})
+
+test('account rotation env 1-10, no hardcoded accounts', () => {
+  const s = read('lib/vidtao/config.ts')
+  assert.match(s, /VIDTAO_ACCOUNT_/)
+  assert.match(s, /VIDTAO_EMAIL_/)
+  assert.match(read('lib/vidtao/api-service.ts'), /429/)
+})
