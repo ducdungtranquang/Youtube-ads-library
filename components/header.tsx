@@ -10,6 +10,7 @@ import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { supabase } from "@/lib/supabase"
 import { isAdminSubscriptionEnd } from "@/lib/search-quota"
+import { QUICKBLACK_FANPAGE_URL } from "@/lib/subscription-plans"
 import { buildAuthPageUrl } from "@/lib/auth-redirect"
 import { Search, Video, TrendingUp, Heart, LayoutDashboard, User, LogOut, Menu, X, NotebookText, Sparkles, Gift, ChevronDown, Trophy, MonitorPlay, SlidersHorizontal, Radar, ShieldCheck, Trash2, Bell, Globe } from "lucide-react"
 import {
@@ -81,21 +82,25 @@ export function Header() {
   ]
   return (
     <header className="sticky top-0 z-50 w-full border-b border-slate-800 bg-slate-950/90 backdrop-blur-md supports-[backdrop-filter]:bg-slate-950/80">
-      {/* Year-end Promo Announcement Bar (31/12) */}
-      <Link
-        href="/pricing"
-        className="block w-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 text-white hover:brightness-110 transition-all"
+      {/* Discount Fanpage Announcement Bar */}
+      <a
+        href={QUICKBLACK_FANPAGE_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="block w-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 text-white hover:brightness-110 transition-all cursor-pointer"
       >
         <div className="container px-4 md:px-6 lg:px-8 py-1.5 flex items-center justify-center gap-2 text-[11px] sm:text-xs font-bold text-center">
           <Sparkles className="h-3.5 w-3.5 text-amber-200 fill-amber-200 shrink-0 hidden sm:inline" />
           <span className="truncate sm:whitespace-normal">
-            {t.header.promoTextPrefix} <strong className="underline decoration-amber-200 underline-offset-2">99k–119k/th</strong> {t.header.promoTextMiddle}
+            {locale === "zh"
+              ? "私信 QuickBlack Facebook 粉丝专页领取优惠码，立减 10k–60k！"
+              : <>Liên hệ <strong className="underline decoration-amber-200 underline-offset-2">Fanpage FB QuickBlack</strong> để nhận mã Discount giảm <strong className="underline decoration-amber-200 underline-offset-2">10k–60k</strong>!</>}
           </span>
-          <span className="shrink-0 rounded-full bg-slate-950/30 border border-white/25 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
-            {t.header.promoCta}
+          <span className="shrink-0 rounded-full bg-slate-950/30 border border-white/25 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wide">
+            {locale === "zh" ? "领取优惠码 →" : "Nhận mã ngay →"}
           </span>
         </div>
-      </Link>
+      </a>
       <div className="mx-auto max-w-[1440px] px-4 md:px-6 lg:px-8 flex h-16 items-center justify-between gap-3">
         <div className="flex items-center gap-3 2xl:gap-5 min-w-0 flex-1">
           <div className="flex items-center gap-2.5 shrink-0">

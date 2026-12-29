@@ -18,23 +18,22 @@ export const BILLING_CYCLES: Record<BillingCycle, BillingCycleDetail> = {
     id: 'monthly',
     name: '1 Tháng',
     months: 1,
-    monthlyPrice: 119000,
-    totalPrice: 119000,
-    monthlyPriceFormatted: '119.000₫',
-    totalPriceFormatted: '119.000₫',
-    label: '119k/tháng',
-    savings: 'Giảm từ 159k (Hết tháng về giá cũ)',
+    monthlyPrice: 159000,
+    totalPrice: 159000,
+    monthlyPriceFormatted: '159.000₫',
+    totalPriceFormatted: '159.000₫',
+    label: '159k/tháng',
   },
   quarterly: {
     id: 'quarterly',
     name: 'Theo Quý (3 Tháng)',
     months: 3,
-    monthlyPrice: 109000,
-    totalPrice: 327000, // 109k * 3
-    monthlyPriceFormatted: '109.000₫',
-    totalPriceFormatted: '327.000₫',
-    label: '109k/tháng (327k/quý)',
-    savings: 'Tiết kiệm 31%',
+    monthlyPrice: 119000,
+    totalPrice: 357000, // 119k * 3
+    monthlyPriceFormatted: '119.000₫',
+    totalPriceFormatted: '357.000₫',
+    label: '119k/tháng (357k/quý)',
+    savings: 'Tiết kiệm 25%',
   },
   yearly: {
     id: 'yearly',
@@ -48,6 +47,53 @@ export const BILLING_CYCLES: Record<BillingCycle, BillingCycleDetail> = {
     savings: 'Tiết kiệm 38% - Tối ưu nhất',
     popular: true,
   },
+}
+
+export const QUICKBLACK_FANPAGE_URL =
+  'https://www.facebook.com/profile.php?id=61578489945935'
+
+export const DISCOUNT_CODES: Record<
+  string,
+  {
+    code: string
+    discountByCycle: Record<BillingCycle, number>
+    label: string
+  }
+> = {
+  QUICKBLACK2027: {
+    code: 'QUICKBLACK2027',
+    discountByCycle: {
+      monthly: 10000,
+      quarterly: 30000,
+      yearly: 60000,
+    },
+    label: 'Giảm 10k (1T) • 30k (3T) • 60k (12T)',
+  },
+}
+
+export function calculateDiscountedPricing(
+  cycleKey: BillingCycle,
+  discountCode?: string | null
+) {
+  const cycle = BILLING_CYCLES[cycleKey]
+  const normalized = (discountCode || '').trim().toUpperCase()
+  const rule = normalized ? DISCOUNT_CODES[normalized] : undefined
+  const discountAmount = rule ? rule.discountByCycle[cycleKey] : 0
+  const finalTotalPrice = Math.max(0, cycle.totalPrice - discountAmount)
+  const finalMonthlyPrice = Math.round(finalTotalPrice / cycle.months)
+
+  return {
+    appliedCode: rule ? rule.code : null,
+    isValidCode: Boolean(rule),
+    discountAmount,
+    originalTotalPrice: cycle.totalPrice,
+    originalMonthlyPrice: cycle.monthlyPrice,
+    finalTotalPrice,
+    finalMonthlyPrice,
+    finalMonthlyPriceFormatted: `${finalMonthlyPrice.toLocaleString('vi-VN')}₫`,
+    finalTotalPriceFormatted: `${finalTotalPrice.toLocaleString('vi-VN')}₫`,
+    discountAmountFormatted: `${discountAmount.toLocaleString('vi-VN')}₫`,
+  }
 }
 
 // Subscription Plans (2 Plans: Free, Unlimited)
@@ -72,7 +118,7 @@ export const SUBSCRIPTION_PLANS = {
   unlimited: {
     id: 'unlimited',
     name: 'Không Giới Hạn',
-    price: 119000,
+    price: 159000,
     description: 'Tìm kiếm không giới hạn, xem Winning Products & nhận 3–5 sản phẩm tiềm năng mỗi tuần',
     features: [
       'Tìm kiếm KHÔNG GIỚI HẠN (Unlimited searches)',

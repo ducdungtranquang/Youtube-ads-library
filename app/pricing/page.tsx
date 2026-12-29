@@ -4,14 +4,15 @@ import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Header } from "@/components/header"
 import { SiteFooter } from "@/components/site-footer"
-import { Check, CheckCircle, X, Sparkles, ArrowRight, Zap, Shield, Users, Loader2, CreditCard, Clock, Send } from "lucide-react"
+import { Check, CheckCircle, X, Sparkles, ArrowRight, Zap, Shield, Users, Loader2, CreditCard, Clock, Send, Tag } from "lucide-react"
 import { useAuth } from "@/contexts/auth-context"
 import { useLanguage } from "@/contexts/language-context"
 import { toast } from "sonner"
-import { BILLING_CYCLES, BillingCycle } from "@/lib/subscription-plans"
+import { BILLING_CYCLES, BillingCycle, DISCOUNT_CODES, QUICKBLACK_FANPAGE_URL, calculateDiscountedPricing } from "@/lib/subscription-plans"
 
 export default function PricingPage() {
   const router = useRouter()
@@ -19,6 +20,9 @@ export default function PricingPage() {
   const { t, isZh } = useLanguage()
   const [hasMounted, setHasMounted] = useState(false)
   const [billingCycle, setBillingCycle] = useState<BillingCycle>('quarterly')
+  const [discountInput, setDiscountInput] = useState('')
+  const [appliedDiscountCode, setAppliedDiscountCode] = useState<string | null>(null)
+  const [discountError, setDiscountError] = useState<string | null>(null)
   const [showModal, setShowModal] = useState(false)
   const [processingPlan, setProcessingPlan] = useState<'unlimited' | null>(null)
   const [formData, setFormData] = useState({
@@ -37,6 +41,29 @@ export default function PricingPage() {
   }, [])
 
   const activeCycle = BILLING_CYCLES[billingCycle]
+  const discountPricing = calculateDiscountedPricing(billingCycle, appliedDiscountCode)
+
+  const handleApplyDiscount = () => {
+    const code = discountInput.trim().toUpperCase()
+    if (!code) {
+      setDiscountError(isZh ? '请输入优惠码' : 'Vui lòng nhập mã giảm giá')
+      return
+    }
+    if (!DISCOUNT_CODES[code]) {
+      setDiscountError(isZh ? '优惠码无效或已过期' : 'Mã giảm giá không hợp lệ hoặc đã hết hạn')
+      return
+    }
+    setAppliedDiscountCode(code)
+    setDiscountInput(code)
+    setDiscountError(null)
+    toast.success(isZh ? `已应用优惠码 ${code}` : `Đã áp dụng mã giảm giá ${code}`)
+  }
+
+  const handleRemoveDiscount = () => {
+    setAppliedDiscountCode(null)
+    setDiscountInput('')
+    setDiscountError(null)
+  }
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target
@@ -66,6 +93,7 @@ export default function PricingPage() {
           planId,
           billingCycle: cycle,
           referralCode: refCode || undefined,
+          discountCode: appliedDiscountCode || undefined,
         }),
       })
 
@@ -162,23 +190,18 @@ export default function PricingPage() {
       </section>
 
       <main className="container py-12 -mt-10 relative z-20">
-        {/* Year-end Promo Banner (31/12) */}
-        <div className="mb-8 max-w-4xl mx-auto px-4">
-          <div className="relative overflow-hidden rounded-2xl border-2 border-rose-400/80 bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 p-4 sm:p-5 text-white shadow-xl shadow-rose-500/20">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-white/20 backdrop-blur-xs px-3 py-0.5 text-[11px] font-black uppercase tracking-wider">
-                  <Sparkles className="h-3.5 w-3.5 text-amber-200 fill-amber-200" />
-                  {t.pricing.flashSaleBadge}
-                </div>
-                <p className="text-sm sm:text-base font-black leading-snug">
-                  {t.pricing.flashSaleTitle}
-                </p>
-              </div>
-              <div className="shrink-0 rounded-xl bg-slate-950/30 border border-white/25 px-3.5 py-2 text-xs font-extrabold whitespace-nowrap">
-                {t.pricing.flashSaleDeadline}
-              </div>
-            </div>
+        {/* Discount Info Notice */}
+        <div className="mb-8 max-w-3xl mx-auto px-4">
+          <div className="rounded-2xl border border-indigo-200/90 bg-gradient-to-r from-indigo-50 via-white to-sky-50 px-4 py-3.5 shadow-sm flex flex-col sm:flex-row items-center justify-center gap-2 text-center">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-white shrink-0">
+              <Tag className="h-3 w-3" />
+              Discount
+            </span>
+            <p className="text-xs sm:text-sm font-semibold text-slate-800">
+              {isZh
+                ? <>联系 <a href={QUICKBLACK_FANPAGE_URL} target="_blank" rel="noopener noreferrer" className="text-indigo-700 font-extrabold underline hover:text-indigo-900">Facebook 粉丝专页 QuickBlack</a> 即可领取优惠码（1个月减 10k，3个月减 30k，年付减 60k）！</>
+                : <>Liên hệ <a href={QUICKBLACK_FANPAGE_URL} target="_blank" rel="noopener noreferrer" className="text-indigo-700 font-extrabold underline hover:text-indigo-900">Fanpage Facebook QuickBlack</a> để nhận mã Discount (giảm <strong className="text-emerald-700 font-extrabold">10k</strong> gói 1T, <strong className="text-emerald-700 font-extrabold">30k</strong> gói 3T, <strong className="text-emerald-700 font-extrabold">60k</strong> gói 12T)!</>}
+            </p>
           </div>
         </div>
 
@@ -199,12 +222,9 @@ export default function PricingPage() {
                 : 'text-slate-600 hover:text-slate-900 hover:bg-white/50 font-semibold'
                 }`}
             >
-              <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold shadow-sm whitespace-nowrap">
-                {isZh ? "立减 159K → 119K" : "GIẢM 159K → 119K"}
-              </span>
               <div className="text-xs sm:text-sm">{t.pricing.cycles.monthly}</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'monthly' ? 'text-indigo-600 font-extrabold' : 'text-slate-500 font-medium'}`}>
-                119k/{isZh ? "月" : "tháng"}
+                {discountPricing.isValidCode && billingCycle === 'monthly' ? '149k' : '159k'}/{isZh ? "月" : "tháng"}
               </div>
             </button>
 
@@ -222,7 +242,7 @@ export default function PricingPage() {
               </span>
               <div className="text-xs sm:text-sm">{t.pricing.cycles.quarterly}</div>
               <div className={`text-[11px] sm:text-xs mt-0.5 ${billingCycle === 'quarterly' ? 'text-emerald-600 font-extrabold' : 'text-emerald-700 font-medium'}`}>
-                109k/{isZh ? "月" : "tháng"}
+                {discountPricing.isValidCode && billingCycle === 'quarterly' ? '109k' : '119k'}/{isZh ? "月" : "tháng"}
               </div>
             </button>
 
@@ -376,9 +396,13 @@ export default function PricingPage() {
                 {/* Price Display Box */}
                 <div className="mt-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-50/80 via-white to-purple-50/80 border border-indigo-100">
                   <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-                    <span className="text-sm xl:text-base font-bold text-slate-400 line-through whitespace-nowrap">159.000₫</span>
+                    {(discountPricing.isValidCode || billingCycle !== 'monthly') && (
+                      <span className="text-sm xl:text-base font-bold text-slate-400 line-through whitespace-nowrap">
+                        {discountPricing.isValidCode ? activeCycle.monthlyPriceFormatted : '159.000₫'}
+                      </span>
+                    )}
                     <span className="text-3xl sm:text-4xl lg:text-3xl xl:text-4xl font-black text-indigo-600 tracking-tight whitespace-nowrap">
-                      {activeCycle.monthlyPriceFormatted}
+                      {discountPricing.finalMonthlyPriceFormatted}
                     </span>
                     <span className="text-slate-500 text-sm font-bold whitespace-nowrap">{t.pricing.cycles.slashMonth}</span>
                   </div>
@@ -389,9 +413,87 @@ export default function PricingPage() {
                       {billingCycle === 'quarterly' && t.pricing.cycles.payQuarterly}
                       {billingCycle === 'yearly' && t.pricing.cycles.payYearly}
                     </span>
-                    <span className="font-black text-indigo-700 text-sm shrink-0 whitespace-nowrap">
-                      {activeCycle.totalPriceFormatted}
-                    </span>
+                    <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                      {discountPricing.isValidCode && (
+                        <span className="text-xs font-semibold text-slate-400 line-through">
+                          {activeCycle.totalPriceFormatted}
+                        </span>
+                      )}
+                      <span className="font-black text-indigo-700 text-sm">
+                        {discountPricing.finalTotalPriceFormatted}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Discount Code Input */}
+                  <div className="mt-3 pt-3 border-t border-indigo-100/60 space-y-2">
+                    <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                      <Tag className="h-3.5 w-3.5 text-indigo-600" />
+                      <span>{isZh ? '优惠码 (Discount)' : 'Mã giảm giá (Discount)'}</span>
+                    </label>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="text"
+                        value={discountInput}
+                        onChange={(e) => {
+                          setDiscountInput(e.target.value.toUpperCase())
+                          if (discountError) setDiscountError(null)
+                        }}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault()
+                            handleApplyDiscount()
+                          }
+                        }}
+                        disabled={Boolean(appliedDiscountCode)}
+                        placeholder={isZh ? '输入优惠码...' : 'Nhập mã giảm giá...'}
+                        className="h-9 text-xs font-bold uppercase rounded-xl bg-white border-indigo-200 focus-visible:ring-indigo-500"
+                      />
+                      {appliedDiscountCode ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={handleRemoveDiscount}
+                          className="h-9 px-3 rounded-xl border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-bold cursor-pointer shrink-0"
+                        >
+                          <X className="h-3.5 w-3.5 mr-1" />
+                          {isZh ? '移除' : 'Xóa'}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          size="sm"
+                          onClick={handleApplyDiscount}
+                          className="h-9 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer shrink-0"
+                        >
+                          {isZh ? '应用' : 'Áp dụng'}
+                        </Button>
+                      )}
+                    </div>
+                    {discountError && (
+                      <p className="text-[11px] font-semibold text-rose-600">{discountError}</p>
+                    )}
+                    {!discountPricing.isValidCode && (
+                      <p className="text-[11px] text-slate-500 leading-relaxed">
+                        {isZh
+                          ? <>还没有优惠码？联系 <a href={QUICKBLACK_FANPAGE_URL} target="_blank" rel="noopener noreferrer" className="text-indigo-700 font-bold underline hover:text-indigo-900">Facebook 粉丝专页 QuickBlack</a> 领取。</>
+                          : <>Chưa có mã? Liên hệ <a href={QUICKBLACK_FANPAGE_URL} target="_blank" rel="noopener noreferrer" className="text-indigo-700 font-bold underline hover:text-indigo-900">Fanpage FB QuickBlack</a> để nhận mã Discount.</>}
+                      </p>
+                    )}
+                    {discountPricing.isValidCode && (
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800">
+                        <span className="inline-flex items-center gap-1">
+                          <CheckCircle className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                          <span>
+                            {isZh
+                              ? `已应用 ${discountPricing.appliedCode}`
+                              : `Đã áp dụng ${discountPricing.appliedCode}`}
+                          </span>
+                        </span>
+                        <span className="text-emerald-700 shrink-0">-{discountPricing.discountAmountFormatted}</span>
+                      </div>
+                    )}
                   </div>
 
                   <div className={`mt-3 rounded-xl px-3 py-2 text-[11px] font-bold leading-snug border ${

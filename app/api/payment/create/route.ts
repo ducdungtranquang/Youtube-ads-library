@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
-import { payos, BILLING_CYCLES, BillingCycle, generateOrderCode } from '@/lib/payos'
+import { payos, BILLING_CYCLES, BillingCycle, calculateDiscountedPricing, generateOrderCode } from '@/lib/payos'
 
 // Use service role for server-side operations
 const supabaseAdmin = createClient(
@@ -11,7 +11,7 @@ const supabaseAdmin = createClient(
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json()
-    const { userId, userEmail, planId = 'unlimited', billingCycle = 'monthly', referralCode } = body
+    const { userId, userEmail, planId = 'unlimited', billingCycle = 'monthly', referralCode, discountCode } = body
     let activeRefCode = (referralCode || request.cookies.get('ads_spy_ref')?.value || null)?.toString().trim().toUpperCase() || null
 
     // Fallback: Nếu không có trong request/cookie, kiểm tra xem user này từng đăng ký bằng mã giới thiệu nào không
@@ -49,8 +49,9 @@ export async function POST(request: NextRequest) {
     const resolvedPlanId = 'unlimited'
     const cycleKey: BillingCycle = (billingCycle in BILLING_CYCLES) ? (billingCycle as BillingCycle) : 'monthly'
     const cycle = BILLING_CYCLES[cycleKey]
+    const pricing = calculateDiscountedPricing(cycleKey, discountCode)
     const orderCode = generateOrderCode()
-    const amount = cycle.totalPrice
+    const amount = pricing.finalTotalPrice
 
     // Get base URL
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL ||
