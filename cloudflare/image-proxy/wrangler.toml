@@ -1,0 +1,8 @@
+name = "yt-image-proxy"
+main = "worker.js"
+compatibility_date = "2026-12-29"
+workers_dev = true
+
+# Optional extra thumbnail hosts, comma separated. Supports *.example.com
+# [vars]
+# ALLOWED_HOSTS = "cdn.example.com"

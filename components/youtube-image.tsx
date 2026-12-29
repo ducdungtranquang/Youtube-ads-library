@@ -1,7 +1,8 @@
 "use client"
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import { proxyImageUrl } from '@/lib/image-proxy'
 
 interface YouTubeImageProps {
   src: string
@@ -12,25 +13,27 @@ interface YouTubeImageProps {
   fallback?: string
 }
 
-export function YouTubeImage({ 
-  src, 
-  alt, 
-  width = 320, 
-  height = 240, 
+export function YouTubeImage({
+  src,
+  alt,
+  width = 320,
+  height = 240,
   className = "",
   fallback = "/placeholder.svg"
 }: YouTubeImageProps) {
-  const [imageError, setImageError] = useState(false)
+  // Fallback chain: Cloudflare cache proxy -> original URL -> placeholder.
+  // When NEXT_PUBLIC_IMAGE_PROXY_URL is unset, proxyImageUrl returns src,
+  // so stage 0 is already the original and behavior is unchanged.
+  const [stage, setStage] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
 
-  // Check if it's a YouTube image URL that needs proxying
-  const needsProxy = src && (src.includes('yt3.ggpht.com') || src.includes('i.ytimg.com'))
-  
-  const imageSrc = imageError 
-    ? fallback 
-    : needsProxy 
-      ? `/api/proxy-image?url=${encodeURIComponent(src)}`
-      : src || fallback
+  useEffect(() => {
+    setStage(0)
+    setIsLoading(true)
+  }, [src])
+
+  const proxied = proxyImageUrl(src || fallback, width * 2)
+  const imageSrc = stage === 0 ? proxied : stage === 1 ? (src || fallback) : fallback
 
   return (
     <div className={`relative ${className}`} style={{ width, height }}>
@@ -45,10 +48,14 @@ export function YouTubeImage({
         className={`${className} ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
         onLoad={() => setIsLoading(false)}
         onError={() => {
-          setImageError(true)
-          setIsLoading(false)
+          if (stage === 0 && proxied !== src) {
+            setStage(1) // proxy failed: retry original
+          } else {
+            setStage(2)
+            setIsLoading(false)
+          }
         }}
-        unoptimized={Boolean(needsProxy)} // Disable Next.js optimization for proxied images
+        unoptimized
       />
     </div>
   )

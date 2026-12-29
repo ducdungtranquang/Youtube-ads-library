@@ -4,15 +4,23 @@ export interface VidTaoAccount {
   id: string
   email: string
   password: string
+  /** Sticky proxy URL for this account only (env VIDTAO_PROXY_<n>). */
+  proxyUrl?: string
   token?: string
   refreshToken?: string
   tokenExpiry?: number
   lastUsed: number
   requestCount: number
+  requestWindowStart?: number
   isBlocked: boolean
   blockUntil?: number
-  accessToken?: string // Alias for token to support both naming conventions
-  lastRequestTime?: number // Optional for backward compatibility
+  accessToken?: string
+  lastRequestTime?: number
+}
+
+export interface VidTaoRequestOptions {
+  signal?: AbortSignal
+  timeoutMs?: number
 }
 
 export interface VidTaoResponse {
@@ -76,6 +84,8 @@ export interface VidTaoConfig {
   TOKEN_EXPIRY_TIME: number
   REQUEST_LIMIT: number
   BLOCK_TIME: number
+  FETCH_TIMEOUT_MS: number
+  AUTH_TIMEOUT_MS: number
   VIDTAO_BASE_URL: string
   FIREBASE_AUTH_URL: string
   API_KEY: string
