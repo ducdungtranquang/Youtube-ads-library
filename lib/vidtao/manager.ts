@@ -14,6 +14,10 @@ export class VidTaoManager {
   private initializingPromise: Promise<void> | null = null
 
   constructor() {
+    // Surface env pairing warnings once (env var names only, no values).
+    for (const account of DEFAULT_ACCOUNTS) {
+      if (account.envWarning) console.warn(`[VidTao] ${account.envWarning}`)
+    }
     this.accountManager = new VidTaoAccountManager(DEFAULT_ACCOUNTS)
     this.apiService = new VidTaoAPIService(this.accountManager)
   }
@@ -45,20 +49,21 @@ export class VidTaoManager {
         const id = await VidTaoAuth.loginToVidTao(account)
 
         if (id) {
-          console.log(`✅ Account ${account.email} initialized`)
+          console.log(`✅ Account ${account.id} [${account.envSource || 'env-source-unknown'}] initialized`)
           success = true
           break // dừng khi có 1 account pass
         }
       } catch (err) {
-        console.log(`❌ Login failed: ${account.email}`)
+        console.log(`❌ Login failed: ${account.id} [${account.envSource || 'env-source-unknown'}] ${account.lastAuthError || ''}`)
       }
 
       await this.sleep(500)
     }
 
     if (!success) {
-      console.error('❌ No account could login')
-      throw new Error('VidTao initialization failed')
+      const detail = accounts.map(a => `${a.id}[${a.envSource || 'env-source-unknown'}]:${a.lastAuthError || 'unknown'}${a.envWarningCode ? `;env-warning=${a.envWarningCode}` : ''}`).join(', ')
+      console.error(`❌ No account could login: ${detail}`)
+      throw new Error(`VidTao initialization failed: ${detail}`)
     }
 
     this.isInitialized = true
@@ -80,7 +85,7 @@ export class VidTaoManager {
       try {
         await VidTaoAuth.refreshToken(account)
       } catch {
-        console.log(`Refresh failed → re-login ${account.email}`)
+        console.log(`Refresh failed → re-login ${account.id}`)
         await VidTaoAuth.loginToVidTao(account)
       }
 

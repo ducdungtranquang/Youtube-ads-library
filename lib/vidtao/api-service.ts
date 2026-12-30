@@ -4,6 +4,7 @@ import { VidTaoResponse, QuickSearchParams, MKTSearchParams } from './types'
 import { VIDTAO_CONFIG } from './config'
 import { VidTaoAccountManager } from './account-manager'
 import { VidTaoAuth } from './auth'
+import { formatVidTaoAuthFailure, sanitizeAuthErrorMessage } from './auth-diagnostics'
 import { VidTaoSecurityUtils } from './security-utils'
 
 export class VidTaoAPIService {
@@ -495,8 +496,8 @@ export class VidTaoAPIService {
       if (!hasValidToken) {
         account.isBlocked = true
         account.blockUntil = Date.now() + 30 * 60 * 1000
-        failures.push(`${account.id}:auth`)
-        console.warn(`[VidTao] ${account.id} auth failed, cooling down 30m, trying next account (${failures.length}/${candidates.length})`)
+        failures.push(formatVidTaoAuthFailure(account))
+        console.warn(`[VidTao] ${account.id} [${account.envSource || 'env-source-unknown'}] auth failed: ${account.lastAuthError || 'unknown'}, cooling down 30m, trying next account (${failures.length}/${candidates.length})`)
         continue
       }
       try {
@@ -534,14 +535,14 @@ export class VidTaoAPIService {
           account.token = undefined
           account.isBlocked = true
           account.blockUntil = Date.now() + 10 * 60 * 1000
-          failures.push(`${account.id}:auth-${response.status}`)
+          failures.push(formatVidTaoAuthFailure(account, 'vidtao-auth', `HTTP ${response.status}`))
           console.warn(`[VidTao] ${account.id} auth rejected ${response.status}, trying next account`)
           continue
         }
         if (response.status === 429) {
           account.isBlocked = true
           account.blockUntil = Date.now() + VIDTAO_CONFIG.BLOCK_TIME
-          failures.push(`${account.id}:429`)
+          failures.push(formatVidTaoAuthFailure(account, 'rate-limited', 'HTTP 429'))
           console.warn(`[VidTao] ${account.id} rate limited, trying next account`)
           continue
         }
@@ -551,14 +552,15 @@ export class VidTaoAPIService {
       } catch (error) {
         const name = error instanceof Error ? error.name : ''
         if (signal?.aborted || name === 'AbortError') return { success: false, error: 'VidTao search timed out', account: account.id }
-        lastError = error instanceof Error ? error.message : 'Unknown error'
-        failures.push(`${account.id}:${lastError.slice(0, 80)}`)
+        lastError = sanitizeAuthErrorMessage(error, [account.email, account.password])
+        failures.push(formatVidTaoAuthFailure(account, 'request', lastError.slice(0, 80)))
         account.isBlocked = true
         account.blockUntil = Date.now() + 5 * 60 * 1000
       }
     }
     if (failures.length) {
-      return { success: false, error: `VidTao failed on all ${candidates.length} configured account(s): ${failures.join(', ')}. Check VIDTAO_ACCOUNT_<n>_EMAIL/PASSWORD env values on Vercel (no spaces/quotes) and that accounts can sign in at vidtao.com.` }
+      const envWarnings = candidates.filter(a => a.envWarning).map(a => a.envWarning).join(' ')
+      return { success: false, error: `VidTao failed on all ${candidates.length} configured account(s): ${failures.join(', ')}. Firebase INVALID_LOGIN_CREDENTIALS means that email/password pair was rejected - check the env pairing named above on Vercel (VIDTAO_ACCOUNT_<n>_EMAIL/PASSWORD preferred, VIDTAO_EMAIL_<n>/VIDTAO_PASSWORD_<n> legacy) and that the accounts can sign in at vidtao.com.${envWarnings ? ` Env warnings: ${envWarnings}` : ''}` }
     }
     return { success: false, error: lastError }
   }

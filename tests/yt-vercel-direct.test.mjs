@@ -45,5 +45,6 @@ test('rotation tries all accounts, auth-fail cooled down and skipped', () => {
   assert.match(s, /cooling down 30m, trying next account/)
   assert.match(s, /failed on all \$\{candidates\.length\} configured account/)
   assert.doesNotMatch(s, /failures\.push\(`\$\{account\.email\}/)
-  assert.match(read('lib/vidtao/config.ts'), /\.trim\(\)/)
+  assert.match(read('lib/vidtao/config.ts'), /loadVidTaoAccountsFromEnv/)
+  assert.match(read('lib/vidtao/auth-diagnostics.mjs'), /\.trim\(\)/)
 })
