@@ -475,17 +475,28 @@ export class VidTaoAPIService {
    * so VIDTAO_PROXY_<n> is reserved/documented, not silently faked.
    */
   async mktSearch(params: MKTSearchParams, signal?: AbortSignal): Promise<VidTaoResponse> {
-    const maxAttempts = Math.max(1, Math.min(3, this.accountManager.getAccounts().length || 1))
+    // Try EVERY configured account once. Auth-fail/429 accounts are cooled
+    // down and skipped; terminal error only when all accounts fail.
+    // Available accounts first, cooled-down accounts last (still tried if
+    // they are the only ones left, so a stale in-memory block cannot brick
+    // search on a warm serverless instance).
+    const now = Date.now()
+    const all = [...this.accountManager.getAccounts()]
+    const isCooling = (a: any) => a.isBlocked && a.blockUntil && now < a.blockUntil
+    const candidates = [
+      ...all.filter(a => !isCooling(a)).sort((a, b) => a.lastUsed - b.lastUsed),
+      ...all.filter(a => isCooling(a)).sort((a, b) => (a.blockUntil || 0) - (b.blockUntil || 0)),
+    ]
+    const failures: string[] = []
     let lastError = 'No available VidTao accounts'
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    for (const account of candidates) {
       if (signal?.aborted) return { success: false, error: 'VidTao search timed out' }
-      const account = this.accountManager.getAvailableAccount()
-      if (!account) break
       const hasValidToken = await VidTaoAuth.ensureValidToken(account, signal)
       if (!hasValidToken) {
         account.isBlocked = true
-        account.blockUntil = Date.now() + 10 * 60 * 1000
-        lastError = `VidTao auth failed for ${account.id}`
+        account.blockUntil = Date.now() + 30 * 60 * 1000
+        failures.push(`${account.id}:auth`)
+        console.warn(`[VidTao] ${account.id} auth failed, cooling down 30m, trying next account (${failures.length}/${candidates.length})`)
         continue
       }
       try {
@@ -523,13 +534,15 @@ export class VidTaoAPIService {
           account.token = undefined
           account.isBlocked = true
           account.blockUntil = Date.now() + 10 * 60 * 1000
-          lastError = `VidTao auth rejected (${response.status})`
+          failures.push(`${account.id}:auth-${response.status}`)
+          console.warn(`[VidTao] ${account.id} auth rejected ${response.status}, trying next account`)
           continue
         }
         if (response.status === 429) {
           account.isBlocked = true
           account.blockUntil = Date.now() + VIDTAO_CONFIG.BLOCK_TIME
-          lastError = 'VidTao rate limited (429)'
+          failures.push(`${account.id}:429`)
+          console.warn(`[VidTao] ${account.id} rate limited, trying next account`)
           continue
         }
         if (!response.ok) throw new Error(`MKT Search API error: ${response.status} ${response.statusText}`)
@@ -539,9 +552,13 @@ export class VidTaoAPIService {
         const name = error instanceof Error ? error.name : ''
         if (signal?.aborted || name === 'AbortError') return { success: false, error: 'VidTao search timed out', account: account.id }
         lastError = error instanceof Error ? error.message : 'Unknown error'
+        failures.push(`${account.id}:${lastError.slice(0, 80)}`)
         account.isBlocked = true
         account.blockUntil = Date.now() + 5 * 60 * 1000
       }
+    }
+    if (failures.length) {
+      return { success: false, error: `VidTao failed on all ${candidates.length} configured account(s): ${failures.join(', ')}. Check VIDTAO_ACCOUNT_<n>_EMAIL/PASSWORD env values on Vercel (no spaces/quotes) and that accounts can sign in at vidtao.com.` }
     }
     return { success: false, error: lastError }
   }
