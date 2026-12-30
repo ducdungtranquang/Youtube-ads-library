@@ -11,6 +11,7 @@ export interface VidTaoAccount {
   requestCount: number
   isBlocked: boolean
   blockUntil?: number
+  proxyUrl?: string
   accessToken?: string // Alias for token to support both naming conventions
   lastRequestTime?: number // Optional for backward compatibility
 }

@@ -468,117 +468,82 @@ export class VidTaoAPIService {
   }
 
   /**
-   * MKT Search using VidTao Enhanced Search API
+   * MKT Search using VidTao Enhanced Search API.
+   * Direct from Vercel server runtime; rotates accounts on auth/429/network.
+   * Sticky proxy per account is not applied: Node fetch on Vercel has no
+   * supported per-request proxy dispatcher without an extra agent dependency,
+   * so VIDTAO_PROXY_<n> is reserved/documented, not silently faked.
    */
-  async mktSearch(params: MKTSearchParams): Promise<VidTaoResponse> {
-    const account = this.accountManager.getAvailableAccount()
-    if (!account) {
-      return {
-        success: false,
-        error: 'No available 3rd accounts'
+  async mktSearch(params: MKTSearchParams, signal?: AbortSignal): Promise<VidTaoResponse> {
+    const maxAttempts = Math.max(1, Math.min(3, this.accountManager.getAccounts().length || 1))
+    let lastError = 'No available VidTao accounts'
+    for (let attempt = 0; attempt < maxAttempts; attempt++) {
+      if (signal?.aborted) return { success: false, error: 'VidTao search timed out' }
+      const account = this.accountManager.getAvailableAccount()
+      if (!account) break
+      const hasValidToken = await VidTaoAuth.ensureValidToken(account, signal)
+      if (!hasValidToken) {
+        account.isBlocked = true
+        account.blockUntil = Date.now() + 10 * 60 * 1000
+        lastError = `VidTao auth failed for ${account.id}`
+        continue
       }
-    }
-
-    // Ensure account has valid token
-    const hasValidToken = await VidTaoAuth.ensureValidToken(account)
-    if (!hasValidToken) {
-      // Block this account temporarily
-      account.isBlocked = true
-      account.blockUntil = Date.now() + (10 * 60 * 1000) // 10 minutes
-      return this.mktSearch(params) // Try with next account
-    }
-
-    try {
-      console.log(`Making MKT search request with account: ${account.id}`)
-
-      // Map parameters to VidTao Enriched Search API format
-      let normalizedSortProp = params.sortProp || "total"
-      if (normalizedSortProp === "totalSpend" || normalizedSortProp === "views") {
-        normalizedSortProp = "total"
-      }
-
-      const requestBody: Record<string, any> = {
-        searchTerm: params.searchTerm || "",
-        limit: params.limit || 210,
-        sortProp: normalizedSortProp,
-        orderAsc: params.orderAsc ?? false,
-        orientation: (params as any).orientation ?? 0,
-        durationRanges: (params as any).durationRanges || [],
-        dateFrom: params.dateFrom || "",
-        dateTo: params.dateTo || ""
-      }
-
-      if (params.countryId) requestBody.countryId = params.countryId
-      if (params.language) requestBody.language = params.language
-      if (params.categoryIds && params.categoryIds.length > 0) requestBody.categoryIds = params.categoryIds
-      if (params.showVideos) requestBody.showVideos = params.showVideos
-      if (params.page && params.page > 1) requestBody.page = params.page
-
-      const response = await fetch('https://apiv2.vidtao.com/search/videos/enriched', {
-        method: 'POST',
-        ...VidTaoSecurityUtils.createSecureFetchOptions({
-          'Authorization': `Bearer ${account.token}`,
-          'Content-Type': 'application/json',
-          'Referer': 'https://www.vidtao.com/',
-          'X-VidTao-Client': '3'
-        }),
-        body: JSON.stringify(requestBody)
-      })
-
-      // Update account usage
-      account.lastUsed = Date.now()
-      account.requestCount++
-
-      if (response.status === 401) {
-        console.warn(`Account ${account.id} received 401, attempting token refresh`)
-        const newToken = await VidTaoAuth.refreshToken(account)
-        if (newToken) {
-          return this.mktSearch(params)
-        } else {
-          account.isBlocked = true
-          account.blockUntil = Date.now() + (10 * 60 * 1000) // 10 minutes
-          return this.mktSearch(params) // Try with next account
+      try {
+        let normalizedSortProp = params.sortProp || "total"
+        if (normalizedSortProp === "totalSpend" || normalizedSortProp === "views") normalizedSortProp = "total"
+        const requestBody: Record<string, any> = {
+          searchTerm: params.searchTerm || "",
+          limit: params.limit || 210,
+          sortProp: normalizedSortProp,
+          orderAsc: params.orderAsc ?? false,
+          orientation: (params as any).orientation ?? 0,
+          durationRanges: (params as any).durationRanges || [],
+          dateFrom: params.dateFrom || "",
+          dateTo: params.dateTo || ""
         }
-      }
-
-      if (response.status === 429) {
-        // Too many requests - block this account
-        console.warn(`Account ${account.id} hit rate limit, blocking temporarily`)
+        if (params.countryId) requestBody.countryId = params.countryId
+        if (params.language) requestBody.language = params.language
+        if (params.categoryIds?.length) requestBody.categoryIds = params.categoryIds
+        if (params.showVideos) requestBody.showVideos = params.showVideos
+        if (params.page && params.page > 1) requestBody.page = params.page
+        const timeoutMs = Number(process.env.VIDTAO_FETCH_TIMEOUT_MS || 90000)
+        const response = await fetch('https://apiv2.vidtao.com/search/videos/enriched', {
+          method: 'POST',
+          ...VidTaoSecurityUtils.createSecureFetchOptions({
+            'Authorization': `Bearer ${account.token}`,
+            'Content-Type': 'application/json',
+            'Referer': 'https://www.vidtao.com/',
+            'X-VidTao-Client': '3'
+          }, signal, timeoutMs),
+          body: JSON.stringify(requestBody)
+        })
+        account.lastUsed = Date.now()
+        account.requestCount++
+        if (response.status === 401 || response.status === 403) {
+          account.token = undefined
+          account.isBlocked = true
+          account.blockUntil = Date.now() + 10 * 60 * 1000
+          lastError = `VidTao auth rejected (${response.status})`
+          continue
+        }
+        if (response.status === 429) {
+          account.isBlocked = true
+          account.blockUntil = Date.now() + VIDTAO_CONFIG.BLOCK_TIME
+          lastError = 'VidTao rate limited (429)'
+          continue
+        }
+        if (!response.ok) throw new Error(`MKT Search API error: ${response.status} ${response.statusText}`)
+        const data = await response.json()
+        return { success: true, data, account: account.id }
+      } catch (error) {
+        const name = error instanceof Error ? error.name : ''
+        if (signal?.aborted || name === 'AbortError') return { success: false, error: 'VidTao search timed out', account: account.id }
+        lastError = error instanceof Error ? error.message : 'Unknown error'
         account.isBlocked = true
-        account.blockUntil = Date.now() + VIDTAO_CONFIG.BLOCK_TIME
-        return this.mktSearch(params) // Try with next account
-      }
-
-      if (!response.ok) {
-        const errorText = await response.text()
-        console.error(`MKT Search API error: ${response.status} ${response.statusText}`, errorText)
-        throw new Error(`MKT Search API error: ${response.status} ${response.statusText}`)
-      }
-
-      const data = await response.json()
-
-      return {
-        success: true,
-        data,
-        account: account.id
-      }
-
-    } catch (error) {
-      console.error(`MKT Search failed with account ${account.id}:`, error)
-
-      // If error is network-related, try next account
-      if (error instanceof TypeError && error.message.includes('fetch')) {
-        account.isBlocked = true
-        account.blockUntil = Date.now() + (5 * 60 * 1000) // 5 minutes
-        return this.mktSearch(params)
-      }
-
-      return {
-        success: false,
-        error: error instanceof Error ? error.message : 'Unknown error',
-        account: account.id
+        account.blockUntil = Date.now() + 5 * 60 * 1000
       }
     }
+    return { success: false, error: lastError }
   }
 
   /**

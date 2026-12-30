@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
+import { needsImageProxy, proxyImageUrl } from '@/lib/image-proxy'
 
 interface YouTubeImageProps {
   src: string
@@ -12,33 +13,20 @@ interface YouTubeImageProps {
   fallback?: string
 }
 
-export function YouTubeImage({ 
-  src, 
-  alt, 
-  width, 
-  height, 
+export function YouTubeImage({
+  src,
+  alt,
   className = "",
   fallback = "/placeholder.svg"
 }: YouTubeImageProps) {
-  const [imageError, setImageError] = useState(false)
+  const [stage, setStage] = useState(0)
   const [isLoading, setIsLoading] = useState(true)
-
-  // Check if it's a YouTube image URL that needs proxying
-  const needsProxy = src && (src.includes('yt3.ggpht.com') || src.includes('i.ytimg.com'))
-  
-  const imageSrc = imageError 
-    ? fallback 
-    : needsProxy 
-      ? `/api/proxy-image?url=${encodeURIComponent(src)}`
-      : src || fallback
+  const proxied = needsImageProxy(src)
+  const imageSrc = stage >= 2 || !src ? fallback : stage === 1 || !proxied ? src : proxyImageUrl(src)
 
   return (
-    <div className={`relative ${className}`} 
-    // style={{ width, height }}
-    >
-      {isLoading && (
-        <div className="absolute inset-0 bg-muted animate-pulse rounded" />
-      )}
+    <div className={`relative ${className}`}>
+      {isLoading && <div className="absolute inset-0 bg-muted animate-pulse rounded" />}
       <Image
         src={imageSrc}
         alt={alt}
@@ -47,10 +35,10 @@ export function YouTubeImage({
         className={`${className} ${isLoading ? 'opacity-0' : 'opacity-100'} transition-opacity duration-200`}
         onLoad={() => setIsLoading(false)}
         onError={() => {
-          setImageError(true)
+          setStage((value) => Math.min(value + 1, 2))
           setIsLoading(false)
         }}
-        unoptimized={Boolean(needsProxy)} // Disable Next.js optimization for proxied images
+        unoptimized={proxied}
       />
     </div>
   )

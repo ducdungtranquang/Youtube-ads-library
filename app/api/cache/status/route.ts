@@ -1,4 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server'
+export const runtime = 'nodejs'
+export const maxDuration = 300
+import { NextRequest, NextResponse, after } from 'next/server'
+import { claimStalePending, isStalePending, payloadFromCacheKey, runMktSearchJob } from '@/lib/yt-search-job'
 import { cacheManager } from '@/lib/cache-manager'
 import { supabaseCacheManager, supabaseAdmin } from '@/lib/supabase-cache'
 
@@ -55,6 +58,10 @@ export async function GET(request: NextRequest) {
           updatedAt: data.updated_at
         }))
       } else if (data.status === 'pending') {
+        if (data.search_type === 'mkt' && isStalePending(data) && await claimStalePending(data.id, data.updated_at)) {
+          const payload = payloadFromCacheKey(data.cache_key || '')
+          if (payload) after(() => runMktSearchJob(data.id, payload))
+        }
         return withCORS(NextResponse.json({
           status: 'pending',
           message: 'Search is still processing',
@@ -66,7 +73,7 @@ export async function GET(request: NextRequest) {
           status: 'error',
           error: data.error_message || 'Search failed',
           updatedAt: data.updated_at
-        }, { status: 500 }))
+        }))
       }
 
       return NextResponse.json({
