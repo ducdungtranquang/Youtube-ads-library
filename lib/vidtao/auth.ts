@@ -2,7 +2,7 @@
 
 import { VidTaoAccount } from './types'
 import { VIDTAO_CONFIG } from './config'
-import { sanitizeAuthErrorMessage, sanitizeFirebaseAuthError } from './auth-diagnostics'
+import { describeVidTaoRefreshToken, normalizeVidTaoRefreshToken, sanitizeAuthErrorMessage, sanitizeFirebaseAuthError } from './auth-diagnostics'
 
 export class VidTaoAuth {
   /**
@@ -105,14 +105,20 @@ export class VidTaoAuth {
     try {
       console.log(`Refreshing token for account: ${account.id}`)
       
-      const refreshUrl = `https://securetoken.googleapis.com/v1/token?key=${VIDTAO_CONFIG.API_KEY}`
+      // Firebase Auth REST docs: securetoken exchange is
+      // application/x-www-form-urlencoded (NOT JSON) with
+      // grant_type=refresh_token&refresh_token=... and the Web API key
+      // of the same Firebase project that issued the token.
+      account.refreshToken = normalizeVidTaoRefreshToken(account.refreshToken)
+      account.refreshTokenShape = describeVidTaoRefreshToken(account.refreshToken)
+      const refreshUrl = `https://securetoken.googleapis.com/v1/token?key=${encodeURIComponent(VIDTAO_CONFIG.API_KEY)}`
       const response = await fetch(refreshUrl, {
         method: 'POST',
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(30000)]) : AbortSignal.timeout(30000),
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/x-www-form-urlencoded'
         },
-        body: JSON.stringify({
+        body: new URLSearchParams({
           grant_type: 'refresh_token',
           refresh_token: account.refreshToken
         })

@@ -71,9 +71,32 @@ test('refresh-token env accounts load without email/password', async () => {
 test('auth exchanges env refresh token via securetoken, password only without it', () => {
   const s = read('lib/vidtao/auth.ts')
   assert.match(s, /securetoken\.googleapis\.com\/v1\/token/)
-  assert.match(s, /grant_type: 'refresh_token'/)
+  // Firebase docs require form-urlencoded, not JSON, for securetoken.
+  assert.match(s, /'Content-Type': 'application\/x-www-form-urlencoded'/)
+  assert.match(s, /new URLSearchParams\(\{\s*grant_type: 'refresh_token',\s*refresh_token: account\.refreshToken/)
+  assert.doesNotMatch(s, /grant_type: 'refresh_token',\s*refresh_token: account\.refreshToken\s*\}\)\)\s*\}/)
   assert.match(s, /if \(account\.hasEnvRefreshToken && account\.refreshToken\) \{\s*return this\.exchangeRefreshToken/)
   assert.equal((s.match(/if \(account\.hasEnvRefreshToken\) return null/g) || []).length, 3)
   assert.match(read('docs/VIDTAO_REFRESH_TOKEN.md'), /VIDTAO_ACCOUNT_1_REFRESH_TOKEN/)
   assert.match(read('docs/VIDTAO_REFRESH_TOKEN.md'), /firebaseLocalStorageDb/)
+})
+
+test('refresh token normalization + safe shape diagnostics', async () => {
+  const { normalizeVidTaoRefreshToken, describeVidTaoRefreshToken, formatVidTaoAuthFailure } =
+    await import('../lib/vidtao/auth-diagnostics.mjs')
+  assert.equal(normalizeVidTaoRefreshToken('  "AMf-abc"  '), 'AMf-abc')
+  assert.equal(normalizeVidTaoRefreshToken('"refreshToken": "AMf-xyz",'), 'AMf-xyz')
+  assert.equal(normalizeVidTaoRefreshToken('Bearer AMf-a b\nc'), 'AMf-abc')
+  const shape = describeVidTaoRefreshToken('AMf-' + 'a'.repeat(180))
+  assert.match(shape, /^len=184,prefix=AMf-class,shape=firebase-refresh-like,chars=url-safe$/)
+  assert.doesNotMatch(shape, /aaaa/)
+  assert.match(describeVidTaoRefreshToken('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.signature'),
+    /prefix=eyJ-class,shape=jwt-access-token-like/)
+  const failure = formatVidTaoAuthFailure({
+    id: 'account1', envSourceKind: 'refresh-token',
+    envSource: 'VIDTAO_ACCOUNT_1_REFRESH_TOKEN', hasEnvRefreshToken: true,
+    refreshTokenShape: shape, lastAuthError: 'refresh:INVALID_REFRESH_TOKEN (HTTP 400)',
+  })
+  assert.match(failure, /token-shape=len=184,prefix=AMf-class/)
+  assert.doesNotMatch(failure, /aaaa/)
 })
