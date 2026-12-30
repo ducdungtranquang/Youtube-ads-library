@@ -10,6 +10,8 @@ export interface VidTaoAccount {
   // Such accounts never fall back to password login (Firebase now returns
   // MISSING_RECAPTCHA_TOKEN for signInWithPassword from Vercel).
   hasEnvRefreshToken?: boolean
+  // Safe diagnostic only: token length + prefix category, never the token.
+  refreshTokenShape?: string
   tokenExpiry?: number
   lastUsed: number
   requestCount: number
@@ -18,7 +20,7 @@ export interface VidTaoAccount {
   proxyUrl?: string
   // Diagnostics only: env var NAMES that supplied email/password
   // (e.g. 'VIDTAO_ACCOUNT_1_EMAIL+VIDTAO_ACCOUNT_1_PASSWORD'), never values.
-  envSourceKind?: 'ACCOUNT' | 'legacy' | 'mixed'
+  envSourceKind?: 'ACCOUNT' | 'legacy' | 'mixed' | 'refresh-token'
   envSource?: string
   envWarningCode?: string
   envWarning?: string

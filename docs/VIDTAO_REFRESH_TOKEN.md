@@ -21,7 +21,15 @@ VIDTAO_ACCOUNT_3_REFRESH_TOKEN=...
   token is added).
 - Rotation/cooldown unchanged: a failing account is cooled down 30 minutes
   and the next account is tried; terminal error lists per-account codes,
-  e.g. `account1[refresh-token:VIDTAO_ACCOUNT_1_REFRESH_TOKEN]:auth:refresh:TOKEN_EXPIRED (HTTP 400)`.
+  e.g. `account1[refresh-token:VIDTAO_ACCOUNT_1_REFRESH_TOKEN]:auth:refresh:TOKEN_EXPIRED (HTTP 400);token-shape=len=184,prefix=AMf-class,shape=firebase-refresh-like,chars=url-safe`.
+  The shape diagnostic is length + prefix category only (never token
+  characters): `AMf-class`/`firebase-refresh-like` is the expected shape,
+  `eyJ-class`/`jwt-access-token-like` means an ID/access token was pasted
+  by mistake, `short-truncated-like` means the paste was cut off.
+- The securetoken exchange follows the Firebase Auth REST docs:
+  `POST https://securetoken.googleapis.com/v1/token?key=<Web API key>` with
+  `Content-Type: application/x-www-form-urlencoded` and body
+  `grant_type=refresh_token&refresh_token=...` (not JSON).
 
 ## How Bryan captures a refresh token (per account, ~2 minutes)
 
