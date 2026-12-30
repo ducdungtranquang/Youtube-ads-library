@@ -9,6 +9,7 @@ import { YouTubeImage } from "@/components/youtube-image"
 import { Eye, Calendar, TrendingUp, ExternalLink, Building2, Play, Loader2 } from "lucide-react"
 import { VideoFavoriteData } from "@/lib/favorites"
 import { toast } from "sonner"
+import { resolveVideoThumbnail } from "@/lib/youtube-thumbnail"
 
 interface VideoCardProps {
   title: string
@@ -97,7 +98,7 @@ export function VideoCard({
       <CardContent className="flex h-full flex-col p-0">
         <div className="relative aspect-video overflow-hidden bg-muted">
           <YouTubeImage
-            src={thumbnail || "/placeholder.svg"}
+            src={resolveVideoThumbnail({ thumbnail, ytVideoId, url }) || "/placeholder.svg"}
             alt={title}
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
           />

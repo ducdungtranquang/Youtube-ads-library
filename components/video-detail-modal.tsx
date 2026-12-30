@@ -17,6 +17,7 @@ import { useVideoDetails } from "@/hooks/use-video-details"
 import { AdsReferenceNote } from "@/components/ads-spy/ads-reference-note"
 import { toast } from "sonner"
 import { VideoFavoriteData } from "@/lib/favorites"
+import { resolveVideoThumbnail } from "@/lib/youtube-thumbnail"
 
 function isRealYouTubeId(id?: string | null): boolean {
   if (!id) return false
@@ -398,7 +399,7 @@ export function VideoDetailModal({ open, onOpenChange, video, onCompanyClick, on
                       onClick={handlePlayVideo}
                     >
                       <YouTubeImage
-                        src={displayData.thumbnail || "/placeholder.svg"}
+                        src={resolveVideoThumbnail(displayData) || "/placeholder.svg"}
                         alt={displayData.title}
                         width={640}
                         height={360}
