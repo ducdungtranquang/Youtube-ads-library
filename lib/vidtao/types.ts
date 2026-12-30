@@ -2,10 +2,14 @@
 
 export interface VidTaoAccount {
   id: string
-  email: string
-  password: string
+  email?: string
+  password?: string
   token?: string
   refreshToken?: string
+  // True when refreshToken came from VIDTAO_ACCOUNT_<n>_REFRESH_TOKEN env.
+  // Such accounts never fall back to password login (Firebase now returns
+  // MISSING_RECAPTCHA_TOKEN for signInWithPassword from Vercel).
+  hasEnvRefreshToken?: boolean
   tokenExpiry?: number
   lastUsed: number
   requestCount: number

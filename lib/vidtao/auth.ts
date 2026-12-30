@@ -9,6 +9,16 @@ export class VidTaoAuth {
    * Login to VidTao using Firebase Authentication
    */
   static async loginToVidTao(account: VidTaoAccount, signal?: AbortSignal): Promise<string | null> {
+    // Preferred: exchange the env refresh token via securetoken. Firebase
+    // signInWithPassword from Vercel now fails MISSING_RECAPTCHA_TOKEN, so
+    // password login is only a fallback when NO refresh token is configured.
+    if (account.hasEnvRefreshToken && account.refreshToken) {
+      return this.exchangeRefreshToken(account, signal)
+    }
+    if (!account.email || !account.password) {
+      account.lastAuthError = 'NO_CREDENTIALS (set VIDTAO_ACCOUNT_<n>_REFRESH_TOKEN or EMAIL/PASSWORD)'
+      return null
+    }
     try {
       console.log(`Logging in to VidTao with Firebase account: ${account.id}`)
       
@@ -81,6 +91,16 @@ export class VidTaoAuth {
       console.log(`No refresh token available for account ${account.id}, performing full login`)
       return this.loginToVidTao(account, signal)
     }
+    return this.exchangeRefreshToken(account, signal)
+  }
+
+  /**
+   * Exchange account.refreshToken for a fresh ID token via
+   * securetoken.googleapis.com. On failure: env-refresh accounts stop here
+   * (diagnostics carry the Firebase code, e.g. TOKEN_EXPIRED /
+   * INVALID_REFRESH_TOKEN); password-only accounts fall back to full login.
+   */
+  static async exchangeRefreshToken(account: VidTaoAccount, signal?: AbortSignal): Promise<string | null> {
 
     try {
       console.log(`Refreshing token for account: ${account.id}`)
@@ -100,9 +120,9 @@ export class VidTaoAuth {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}))
-        account.lastAuthError = `refresh:${sanitizeFirebaseAuthError(errorData, response.status, [account.email, account.password])}`
-        console.error(`Token refresh failed for ${account.id}: ${account.lastAuthError}`)
-        // If refresh fails, try full login (its result/error wins)
+        account.lastAuthError = `refresh:${sanitizeFirebaseAuthError(errorData, response.status, [account.email, account.password, account.refreshToken])}`
+        console.error(`Token refresh failed for ${account.id} [${account.envSource || 'env-source-unknown'}]: ${account.lastAuthError}`)
+        if (account.hasEnvRefreshToken) return null
         return this.loginToVidTao(account, signal)
       }
 
@@ -110,7 +130,7 @@ export class VidTaoAuth {
       
       if (data.id_token) {
         account.token = data.id_token
-        account.refreshToken = data.refresh_token
+        if (data.refresh_token) account.refreshToken = data.refresh_token
         account.tokenExpiry = Date.now() + VIDTAO_CONFIG.TOKEN_EXPIRY_TIME
         account.lastAuthError = undefined
         console.log(`Successfully refreshed token for account: ${account.id}`)
@@ -119,11 +139,12 @@ export class VidTaoAuth {
 
       account.lastAuthError = `refresh:NO_ID_TOKEN (HTTP ${response.status})`
       console.error(`Token refresh failed for ${account.id}: ${account.lastAuthError}`)
+      if (account.hasEnvRefreshToken) return null
       return this.loginToVidTao(account, signal)
     } catch (error) {
-      account.lastAuthError = `refresh:${sanitizeAuthErrorMessage(error, [account.email, account.password])}`
+      account.lastAuthError = `refresh:${sanitizeAuthErrorMessage(error, [account.email, account.password, account.refreshToken])}`
       console.error(`Failed to refresh token for account ${account.id}: ${account.lastAuthError}`)
-      // Fallback to full login (its result/error wins)
+      if (account.hasEnvRefreshToken) return null
       return this.loginToVidTao(account, signal)
     }
   }

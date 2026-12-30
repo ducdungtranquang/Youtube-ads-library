@@ -48,3 +48,32 @@ test('rotation tries all accounts, auth-fail cooled down and skipped', () => {
   assert.match(read('lib/vidtao/config.ts'), /loadVidTaoAccountsFromEnv/)
   assert.match(read('lib/vidtao/auth-diagnostics.mjs'), /\.trim\(\)/)
 })
+
+test('refresh-token env accounts load without email/password', async () => {
+  const { loadVidTaoAccountsFromEnv } = await import('../lib/vidtao/auth-diagnostics.mjs')
+  const accounts = loadVidTaoAccountsFromEnv({
+    VIDTAO_ACCOUNT_1_REFRESH_TOKEN: '  "rt-one"  ',
+    VIDTAO_ACCOUNT_2_EMAIL: 'a@example.com',
+    VIDTAO_ACCOUNT_2_PASSWORD: 'pw',
+    VIDTAO_ACCOUNT_3_REFRESH_TOKEN: 'rt-three',
+    VIDTAO_ACCOUNT_3_EMAIL: 'c@example.com',
+    VIDTAO_ACCOUNT_3_PASSWORD: 'pw3',
+  })
+  assert.equal(accounts.length, 3)
+  assert.equal(accounts[0].hasEnvRefreshToken, true)
+  assert.equal(accounts[0].refreshToken, 'rt-one')
+  assert.equal(accounts[0].email, undefined)
+  assert.equal(accounts[0].envSource, 'VIDTAO_ACCOUNT_1_REFRESH_TOKEN')
+  assert.equal(accounts[1].hasEnvRefreshToken, false)
+  assert.equal(accounts[2].hasEnvRefreshToken, true)
+})
+
+test('auth exchanges env refresh token via securetoken, password only without it', () => {
+  const s = read('lib/vidtao/auth.ts')
+  assert.match(s, /securetoken\.googleapis\.com\/v1\/token/)
+  assert.match(s, /grant_type: 'refresh_token'/)
+  assert.match(s, /if \(account\.hasEnvRefreshToken && account\.refreshToken\) \{\s*return this\.exchangeRefreshToken/)
+  assert.equal((s.match(/if \(account\.hasEnvRefreshToken\) return null/g) || []).length, 3)
+  assert.match(read('docs/VIDTAO_REFRESH_TOKEN.md'), /VIDTAO_ACCOUNT_1_REFRESH_TOKEN/)
+  assert.match(read('docs/VIDTAO_REFRESH_TOKEN.md'), /firebaseLocalStorageDb/)
+})

@@ -560,7 +560,7 @@ export class VidTaoAPIService {
     }
     if (failures.length) {
       const envWarnings = candidates.filter(a => a.envWarning).map(a => a.envWarning).join(' ')
-      return { success: false, error: `VidTao failed on all ${candidates.length} configured account(s): ${failures.join(', ')}. Firebase INVALID_LOGIN_CREDENTIALS means that email/password pair was rejected - check the env pairing named above on Vercel (VIDTAO_ACCOUNT_<n>_EMAIL/PASSWORD preferred, VIDTAO_EMAIL_<n>/VIDTAO_PASSWORD_<n> legacy) and that the accounts can sign in at vidtao.com.${envWarnings ? ` Env warnings: ${envWarnings}` : ''}` }
+      return { success: false, error: `VidTao failed on all ${candidates.length} configured account(s): ${failures.join(', ')}. MISSING_RECAPTCHA_TOKEN means Firebase blocks password login from Vercel - set VIDTAO_ACCOUNT_<n>_REFRESH_TOKEN per account instead (see docs/VIDTAO_REFRESH_TOKEN.md). refresh:TOKEN_EXPIRED/INVALID_REFRESH_TOKEN means that refresh token must be re-captured from a fresh vidtao.com login. INVALID_LOGIN_CREDENTIALS means the email/password pair was rejected.${envWarnings ? ` Env warnings: ${envWarnings}` : ''}` }
     }
     return { success: false, error: lastError }
   }
