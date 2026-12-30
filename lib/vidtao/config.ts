@@ -1,5 +1,7 @@
 // VidTao Configuration Constants
 
+import { loadVidTaoAccountsFromEnv } from './auth-diagnostics'
+
 export const VIDTAO_CONFIG = {
   TOKEN_EXPIRY_TIME: 50 * 60 * 1000, // 50 minutes (Firebase tokens expire in 1 hour)
   REQUEST_LIMIT: 100, // requests per hour
@@ -9,15 +11,10 @@ export const VIDTAO_CONFIG = {
   API_KEY: 'AIzaSyBT1Pf100i5fUrcOo9CzFZv3Yb5-xwq-Og'
 }
 
-export const DEFAULT_ACCOUNTS = Array.from({ length: 10 }, (_, i) => {
-  const n = i + 1
-  return {
-    id: `account${n}`,
-    email: (process.env[`VIDTAO_ACCOUNT_${n}_EMAIL`] || process.env[`VIDTAO_EMAIL_${n}`] || '').trim().replace(/^["']|["']$/g, ''),
-    password: (process.env[`VIDTAO_ACCOUNT_${n}_PASSWORD`] || process.env[`VIDTAO_PASSWORD_${n}`] || '').trim().replace(/^["']|["']$/g, ''),
-    proxyUrl: process.env[`VIDTAO_PROXY_${n}`] || undefined,
-    lastUsed: 0,
-    requestCount: 0,
-    isBlocked: false,
-  }
-}).filter((account) => account.email && account.password)
+// Accounts 1-10 from env: VIDTAO_ACCOUNT_<n>_EMAIL/PASSWORD preferred,
+// VIDTAO_EMAIL_<n>/VIDTAO_PASSWORD_<n> legacy fallback. Values are trimmed
+// and a single matching quote pair is stripped (a lone quote is kept).
+// Each account records its env var names (envSource/envSourceKind) and an
+// envWarning when both naming schemes are set with different emails, so
+// auth failures can be diagnosed without ever printing secret values.
+export const DEFAULT_ACCOUNTS = loadVidTaoAccountsFromEnv()

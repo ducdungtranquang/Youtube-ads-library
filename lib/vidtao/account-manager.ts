@@ -64,7 +64,11 @@ export class VidTaoAccountManager {
       lastUsed: account.lastUsed,
       requestCount: account.requestCount,
       isBlocked: account.isBlocked,
-      blockUntil: account.blockUntil
+      blockUntil: account.blockUntil,
+      envSourceKind: account.envSourceKind,
+      envSource: account.envSource,
+      envWarningCode: account.envWarningCode,
+      lastAuthError: account.lastAuthError
     }))
   }
 

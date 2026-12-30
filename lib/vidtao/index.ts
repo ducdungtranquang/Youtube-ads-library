@@ -2,6 +2,7 @@
 
 export * from './types'
 export * from './config'
+export * from './auth-diagnostics'
 export * from './auth'
 export * from './account-manager'
 export * from './api-service'

@@ -12,6 +12,15 @@ export interface VidTaoAccount {
   isBlocked: boolean
   blockUntil?: number
   proxyUrl?: string
+  // Diagnostics only: env var NAMES that supplied email/password
+  // (e.g. 'VIDTAO_ACCOUNT_1_EMAIL+VIDTAO_ACCOUNT_1_PASSWORD'), never values.
+  envSourceKind?: 'ACCOUNT' | 'legacy' | 'mixed'
+  envSource?: string
+  envWarningCode?: string
+  envWarning?: string
+  // Sanitized Firebase auth error code/message from the last failed login,
+  // e.g. 'INVALID_LOGIN_CREDENTIALS (HTTP 400)'. No secrets/emails.
+  lastAuthError?: string
   accessToken?: string // Alias for token to support both naming conventions
   lastRequestTime?: number // Optional for backward compatibility
 }
