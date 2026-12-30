@@ -37,3 +37,13 @@ test('account rotation env 1-10, no hardcoded accounts', () => {
   assert.match(s, /VIDTAO_EMAIL_/)
   assert.match(read('lib/vidtao/api-service.ts'), /429/)
 })
+
+test('rotation tries all accounts, auth-fail cooled down and skipped', () => {
+  const s = read('lib/vidtao/api-service.ts')
+  assert.doesNotMatch(s, /Math\.min\(3,/)
+  assert.match(s, /for \(const account of candidates\)/)
+  assert.match(s, /cooling down 30m, trying next account/)
+  assert.match(s, /failed on all \$\{candidates\.length\} configured account/)
+  assert.doesNotMatch(s, /failures\.push\(`\$\{account\.email\}/)
+  assert.match(read('lib/vidtao/config.ts'), /\.trim\(\)/)
+})

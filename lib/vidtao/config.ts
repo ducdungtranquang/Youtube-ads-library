@@ -13,8 +13,8 @@ export const DEFAULT_ACCOUNTS = Array.from({ length: 10 }, (_, i) => {
   const n = i + 1
   return {
     id: `account${n}`,
-    email: process.env[`VIDTAO_ACCOUNT_${n}_EMAIL`] || process.env[`VIDTAO_EMAIL_${n}`] || '',
-    password: process.env[`VIDTAO_ACCOUNT_${n}_PASSWORD`] || process.env[`VIDTAO_PASSWORD_${n}`] || '',
+    email: (process.env[`VIDTAO_ACCOUNT_${n}_EMAIL`] || process.env[`VIDTAO_EMAIL_${n}`] || '').trim().replace(/^["']|["']$/g, ''),
+    password: (process.env[`VIDTAO_ACCOUNT_${n}_PASSWORD`] || process.env[`VIDTAO_PASSWORD_${n}`] || '').trim().replace(/^["']|["']$/g, ''),
     proxyUrl: process.env[`VIDTAO_PROXY_${n}`] || undefined,
     lastUsed: 0,
     requestCount: 0,
