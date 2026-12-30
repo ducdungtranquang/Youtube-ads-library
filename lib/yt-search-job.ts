@@ -1,6 +1,7 @@
 import { vidTaoManager } from '@/lib/vidtao-manager'
 import { supabaseAdmin, supabaseCacheManager } from '@/lib/supabase-cache'
 import type { MKTSearchResponse, TransformedVideoResult } from '@/types/mkt-search'
+import { resolveVideoThumbnail } from '@/lib/youtube-thumbnail'
 
 export const STALE_PENDING_MS = Number(process.env.YT_SEARCH_STALE_MS || 75000)
 export const ERROR_RETRY_MS = Number(process.env.YT_SEARCH_ERROR_RETRY_MS || 30000)
@@ -90,7 +91,7 @@ function transformVidTaoVideo(video: any): TransformedVideoResult {
   const isRealYtId = /^[a-zA-Z0-9_-]{11}$/.test(rawYtId) && !rawYtId.startsWith('v_')
   return {
     ytVideoId: rawYtId, title: video.title, description: video.description,
-    thumbnail: video.thumbnail, duration: video.duration, publishedAt: video.publishedAt,
+    thumbnail: resolveVideoThumbnail(video), duration: video.duration, publishedAt: video.publishedAt,
     totalSpend: video.totalSpend, is_unlisted: video.is_unlisted, language: video.language,
     category: video.category, last30Days: video.last30Days, last90Days: video.last90Days,
     brandName: video.brandName, brandId: video.brandId, similarity_score: video.similarity_score,

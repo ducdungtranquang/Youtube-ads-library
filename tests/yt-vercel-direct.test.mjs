@@ -100,3 +100,14 @@ test('refresh token normalization + safe shape diagnostics', async () => {
   assert.match(failure, /token-shape=len=184,prefix=AMf-class/)
   assert.doesNotMatch(failure, /aaaa/)
 })
+
+test('thumbnail derive from yt id / alternate fields, masked id stays empty', async () => {
+  const { resolveVideoThumbnail } = await import('../lib/youtube-thumbnail.mjs')
+  assert.equal(resolveVideoThumbnail({ ytVideoId: 'dQw4w9WgXcQ' }), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
+  assert.equal(resolveVideoThumbnail({ thumbnail: '/placeholder.svg', url: 'https://youtube.com/watch?v=dQw4w9WgXcQ' }), 'https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg')
+  assert.equal(resolveVideoThumbnail({ thumbnails: [{ url: 'https://i.ytimg.com/vi/abc123XYZ_-/hqdefault.jpg' }] }), 'https://i.ytimg.com/vi/abc123XYZ_-/hqdefault.jpg')
+  assert.equal(resolveVideoThumbnail({ imageUrl: 'https://example.com/a.jpg' }), 'https://example.com/a.jpg')
+  assert.equal(resolveVideoThumbnail({ ytVideoId: 'v_abcdefghijklmnopqrstuv' }), '')
+  assert.match(read('components/video-card.tsx'), /resolveVideoThumbnail/)
+  assert.match(read('lib/yt-search-job.ts'), /resolveVideoThumbnail\(video\)/)
+})
