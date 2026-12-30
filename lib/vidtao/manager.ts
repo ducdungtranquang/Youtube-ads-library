@@ -43,7 +43,7 @@ export class VidTaoManager {
     let success = false
 
     for (const account of accounts) {
-      if (!account.email || !account.password) continue
+      if (!account.hasEnvRefreshToken && (!account.email || !account.password)) continue
 
       try {
         const id = await VidTaoAuth.loginToVidTao(account)
@@ -108,7 +108,7 @@ export class VidTaoManager {
   }
 
   async mktSearch(params: MKTSearchParams, signal?: AbortSignal): Promise<VidTaoResponse> {
-    if (this.accountManager.getAccounts().length === 0) return { success: false, error: 'No VidTao accounts configured. Set VIDTAO_ACCOUNT_1_EMAIL/PASSWORD (or VIDTAO_EMAIL_1/VIDTAO_PASSWORD_1) on Vercel.' }
+    if (this.accountManager.getAccounts().length === 0) return { success: false, error: 'No VidTao accounts configured. Set VIDTAO_ACCOUNT_1_REFRESH_TOKEN (preferred) or VIDTAO_ACCOUNT_1_EMAIL/PASSWORD on Vercel.' }
     return this.apiService.mktSearch(params, signal)
   }
 
